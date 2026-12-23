@@ -21,4 +21,5 @@ law        = "law" NAME "(" parameters ")" guard? expr "==" expr ;
 guard      = "when" validity more_guard* ;
 more_guard = "and" validity ;
 validity   = "valid" "(" expr ")" ;
-orientation = "orient" NAME "left_to_right" "in" "movement_cleanup" ;
+orientation = "orient" NAME "left_to_right" "in" "movement_cleanup" use_guard? ;
+use_guard   = "if" "single_consumer" ;

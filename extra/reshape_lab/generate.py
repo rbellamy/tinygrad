@@ -511,7 +511,7 @@ def proof_links(lhs: Expr, rhs: Expr, captures: dict[Expr, str], bindings: dict[
     return links if rhs.args[1].args else [*links, ("root", 1, bindings[rhs.args[1].name])]
 
 def law(n: Node, *, eliminate_dead: bool = True, strategy: Strategy = "independent",
-        operation_spec: Node | None = None, backend: Backend = "upat") -> tuple[str, str]:
+        operation_spec: Node | None = None, backend: Backend = "upat", single: bool = False) -> tuple[str, str]:
     name, env = identifier(n[0]), parameters(n[1])
     lhs, rhs = (expr(t, env) for t in n.children[-2:])
     op = operation_spec[0].text if operation_spec else "RESHAPE"
@@ -541,6 +541,9 @@ def law(n: Node, *, eliminate_dead: bool = True, strategy: Strategy = "independe
             collect(arg, var)
 
     collect(lhs)
+    if single:
+        check(backend == "verified" and len(captures) == 2 and bool(rhs.args), n,
+              "single_consumer requires a verified two-node composition")
     check(set(bindings) == set(env), n, "all law variables must be captured by the pattern")
     if not eliminate_dead:
         live.update(bindings)
@@ -599,7 +602,10 @@ def law(n: Node, *, eliminate_dead: bool = True, strategy: Strategy = "independe
     if backend == "verified":
         from verification import guards as guard_graph, render
         links = proof_links(lhs, rhs, captures, bindings) if rhs.args else []
-        guard = render(guard_graph([captures[g] for g in guards], [(p, bindings[o.name]) for p, o in attributes], links, op))
+        edge = (captures[lhs.args[0]], captures[lhs]) if single else None
+        guard = render(guard_graph([captures[g] for g in guards], [(p, bindings[o.name]) for p, o in attributes], links, op, edge))
+        if single:
+            match += f'\nsetattr(pattern_{name}, "needs_consumers", True)'
     else:
         guard = emit_guards(guards, captures, tests, strategy)
     code = f'''
@@ -621,6 +627,9 @@ def generate(text: str, *, eliminate_dead: bool = True, strategy: Strategy = "in
         raise ValueError(f"unknown validation strategy {strategy}")
     tree = parse(text)
     output = operation(tree[0], strategy, backend)
+    restricted = {n[0].text for n in tree.children if n.tag == "orientation" and len(n.children) == 2}
+    if restricted:
+        output += "\nfrom tinygrad.uop.consumer import single_consumer\n"
     laws: dict[str, str] = {}
     enabled: list[str] = []
     for n in tree.children[1:]:
@@ -628,7 +637,8 @@ def generate(text: str, *, eliminate_dead: bool = True, strategy: Strategy = "in
         if n.tag == "law":
             check(name not in laws, n, f"duplicate law {name}")
             try:
-                laws[name] = law(n, eliminate_dead=eliminate_dead, strategy=strategy, operation_spec=tree[0], backend=backend)[1]
+                laws[name] = law(n, eliminate_dead=eliminate_dead, strategy=strategy, operation_spec=tree[0],
+                                 backend=backend, single=name in restricted)[1]
             except ValueError as error:
                 raise ValueError(f"{error} [law {name}]") from error
         else:

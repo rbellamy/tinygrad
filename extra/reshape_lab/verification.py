@@ -67,7 +67,8 @@ def requirement(left: Expr, relation: str, right: Expr | None, names: dict[str, 
 def certification(clauses: list[UOp]) -> UOp:
     return UOp(Ops.LINEAR, (UOp(Ops.STORE, (atom("complete"), atom("True"))), *clauses, atom("return complete")))
 
-def guards(nodes: list[str], attrs: list[tuple[str, str]], links: list[tuple[str, int, str]], op: str = "RESHAPE") -> UOp:
+def guards(nodes: list[str], attrs: list[tuple[str, str]], links: list[tuple[str, int, str]], op: str = "RESHAPE",
+           sole_edge: tuple[str, str] | None = None) -> UOp:
     """Keep the source order. The first unknown must short-circuit before the next shape read."""
     checks: list[UOp] = []
     for name in dict.fromkeys(nodes):
@@ -81,6 +82,9 @@ def guards(nodes: list[str], attrs: list[tuple[str, str]], links: list[tuple[str
         checks.append(call("{0} is {1}", atom(parent).index(index), atom(value)))
     if not checks:
         raise ValueError("unguarded rewrite")
+    # Profitability comes last. Even a skipped candidate must pass the original validity checks.
+    if sole_edge:
+        checks.append(call("single_consumer({0}, {1})", atom(sole_edge[0]), atom(sole_edge[1])))
     stop = UOp(Ops.IF, (call("not {0}", UOp(Ops.AND, tuple(checks))),))
     return UOp(Ops.LINEAR, (stop, atom("return None"), UOp(Ops.ENDIF, (stop,))))
 

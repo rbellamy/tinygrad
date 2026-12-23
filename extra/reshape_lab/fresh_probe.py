@@ -77,7 +77,9 @@ def main() -> None:
     parser.add_argument("repo", type=Path)
     parser.add_argument("--cpu", type=int)
     parser.add_argument("--blocks", type=int, default=10)
-    parser.add_argument("--expand", action="store_true", help="benchmark EXPAND with an independent handwritten cleanup control")
+    mode_group = parser.add_mutually_exclusive_group()
+    mode_group.add_argument("--expand", action="store_true", help="benchmark EXPAND with an independent handwritten cleanup control")
+    mode_group.add_argument("--composition", action="store_true", help="compare composition policies on both verified operations")
     parser.add_argument("--save", type=Path, required=True)
     args = parser.parse_args()
     if not __debug__ or sys.version_info[:2] != (3, 11) or args.blocks < 2:
@@ -85,21 +87,37 @@ def main() -> None:
     repo = args.repo.resolve()
     data = machine(args.cpu)
     keys, metrics, module, mode = VERIFICATION, METRICS, "reshape_generated.py", "--worker"
+    dev = "PYTHON"
+    if args.composition:
+        from composition import POLICIES
+        from composition_bench import METRICS as policy_metrics
+        keys, metrics, mode, dev = POLICIES, policy_metrics, "--composition-worker", "CPU:LLVM"
+        data["env"].update(DEV=dev, SCACHE=0, CACHELEVEL=0, CCACHE=0, PARALLEL=0)
     if args.expand:
         from expand_lab import CONFIGS, METRICS as expand_metrics
         keys, metrics, module, mode = CONFIGS, expand_metrics, "expand_generated.py", "--expand-worker"
     sequences = orders(args.blocks, configurations=keys)
     rows = []
     with TemporaryDirectory() as tmp:
-        if args.expand:
+        if args.composition:
+            from composition import prepare as prepare_policies
+            trees = prepare_policies(repo, Path(tmp))
+        elif args.expand:
             from expand_lab import prepare_expand
             trees = prepare_expand(repo, Path(tmp))
         else:
             trees = prepare(repo, Path(tmp), True, True)
         data.update(batch=BATCH, units="ns per graph", source_sha256=source_digest(repo),
-                    staged_sources={k: source_digest(v) for k,v in trees.items()},
-                    modules={k: hashlib.sha256((v / "tinygrad/uop" / module).read_bytes()).hexdigest()
-                             for k,v in trees.items() if k != "handwritten"})
+                    staged_sources={k: source_digest(v) for k,v in trees.items()})
+        if args.composition:
+            data.update(batch={"cleanup": BATCH, "compile": 1}, compile_n="11 warmup, then 12..21 + 16 * case index",
+                        modules={k: {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                                     for p in sorted((v / "tinygrad/uop").glob("*.py"))
+                                     if p.name in ("consumer.py", "reshape_generated.py", "expand_generated.py")}
+                                 for k, v in trees.items()})
+        else:
+            data.update(modules={k: hashlib.sha256((v / "tinygrad/uop" / module).read_bytes()).hexdigest()
+                                 for k,v in trees.items() if k != "handwritten"})
         for block in range(args.blocks):
             samples = {k: {"ns": {m: [] for m in metrics}} for k in keys}
             with ExitStack() as stack:
@@ -107,7 +125,7 @@ def main() -> None:
                 for k in sequences[10*block]:
                     tree = trees[k]
                     p = workers[k] = stack.enter_context(subprocess.Popen(
-                        [sys.executable, str(Path(__file__).resolve()), mode], cwd=tree, env=env(tree),
+                        [sys.executable, str(Path(__file__).resolve()), mode], cwd=tree, env=env(tree, dev),
                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True))
                     request(p)  # prime the matcher and all fixture types before switching workers
                 for order in sequences[10*block:10*(block+1)]:
@@ -132,5 +150,8 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["--expand-worker"]:
         from expand_lab import worker as expand_worker
         expand_worker(BATCH)
+    elif sys.argv[1:] == ["--composition-worker"]:
+        from composition_bench import worker as composition_worker
+        composition_worker(BATCH)
     else:
         main()
