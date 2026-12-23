@@ -30,15 +30,16 @@ index 44f6c61..e29f98c 100644
 +   lambda a,i,idx: a._stack_lane(i.val) if len(idx.src) == 2 else a._stack_lane(i.val).index(*idx.src[2:])),
    # INDEX into STACK past the first axis indexes each lane, then selects
 diff --git a/tinygrad/uop/ops.py b/tinygrad/uop/ops.py
-index d7f1a3d..fa4e390 100644
+index d7f1a3d..2c2ac0c 100644
 --- a/tinygrad/uop/ops.py
 +++ b/tinygrad/uop/ops.py
-@@ -537,5 +537,9 @@ class UOp(Mixin, metaclass=UOpMetaClass):
+@@ -537,5 +537,10 @@ class UOp(Mixin, metaclass=UOpMetaClass):
      return tuple(x.after(self) for x in self.src[1:] if (b:=x.unsharded_base).op is Ops.ALLOC and not b.arg.bind_on_realize)
 +  def _stack_lane(self, i:int) -> UOp:
 +    # A raw STACK may still contain a weak operand. Match the promotion in _mop when selecting it.
 +    x = self.src[i]
-+    return x.ccast(self.dtype) if x.dtype in (dtypes.weakint, dtypes.weakfloat) and x.dtype != self.dtype else x
++    dt = x.arg.dtype if x.op in GroupOp.Defines and isinstance(x.arg, ParamArg) else x.dtype
++    return x.ccast(self.dtype) if dt in dtypes.weaks and dt != self.dtype else x
    def index(self, *srcs:UOp|int|None, **kwargs):
      new_srcs: list[UOp] = [UOp.const(x) if isinstance(x, int) else x for x in srcs if x is not None]
 -    if len(new_srcs) == 1 and new_srcs[0].op is Ops.CONST and self.op is Ops.STACK: return self.src[new_srcs[0].val]

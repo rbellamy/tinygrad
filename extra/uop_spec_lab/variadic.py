@@ -166,7 +166,7 @@ def emit_law(n: Node, op: str) -> str:
         terms.extend(['*_node(uop, Ops.INDEX, 2)',
                       'UOp.native("{0}.op is {1}", fmt=True).call(uop.index(0), UOp(Ops.PYLITERAL, arg=Ops.STACK))',
                       '*_node(uop.index(1), Ops.CONST, 0)'])
-        imports = ("if __package__ == \"tinygrad.uop\":\n    from tinygrad.uop.stack_generated import defined as stack_defined, promoted_at\n"
+        imports = ("from typing import TYPE_CHECKING\nif TYPE_CHECKING or __package__ == \"tinygrad.uop\":\n    from tinygrad.uop.stack_generated import defined as stack_defined, promoted_at\n"
                    "else:\n    from stack_verified import defined as stack_defined, promoted_at\n")
         args = "root: UOp"
         # Specialize in_bounds for a single CONST. The leading extent is exactly the variadic arity.

@@ -43,7 +43,8 @@ structure_pattern = _Predicate(Ops.INDEX, set(), _lower_structure_pattern)
 
 TENSOR_RULE = (structure_pattern, structure)
 
-if __package__ == "tinygrad.uop":
+from typing import TYPE_CHECKING
+if TYPE_CHECKING or __package__ == "tinygrad.uop":
     from tinygrad.uop.stack_generated import defined as stack_defined, promoted_at
 else:
     from stack_verified import defined as stack_defined, promoted_at

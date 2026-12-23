@@ -139,7 +139,14 @@ def execute() -> dict[str, Any]:
     t = a.stack(b)
     assert t.tolist() == [[2, 3, 5], [7, 11, 13]]
     assert (t[1] * 2 + t[0]).tolist() == [16, 25, 31]
-    return {"counts": dict(counts), "promotion": witness()}
+    from tinygrad.uop.ops import ParamArg
+    image = UOp(Ops.PARAM, (UOp.const(24),), ParamArg(0, dtypes.half, image=(2, 3)))
+    rows = UOp.stack(image.index(0), image.index(1))
+    type_verify(rows, spec_tensor)
+    after = graph_rewrite(rows, mop_cleanup)
+    type_verify(after, spec_tensor)
+    assert rows.dtype == dtypes.float and after is (rows if Path.cwd().name in ("generated", "always") else image)
+    return {"counts": dict(counts), "promotion": witness(), "image": [str(rows.dtype), str(after.dtype)]}
 
 
 if __name__ == "__main__":

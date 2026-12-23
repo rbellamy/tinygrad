@@ -1,10 +1,29 @@
 # UOp specification lab
 
-Generate tinygrad shape inference, structural checks and movement rewrites for all five members of [GroupOp.Movement](../../tinygrad/uop/__init__.py). The [RESHAPE](reshape.tspec), [EXPAND](expand.tspec), [PERMUTE](permute.tspec), [PAD](pad.tspec) and [SHRINK](shrink.tspec) specifications share a parser and generator. [Read the original RESHAPE measurements and proof limits](reshape-transitivity.md).
+Generate tinygrad shape inference, structural checks and movement rewrites for all five members of [GroupOp.Movement](../../tinygrad/uop/__init__.py), plus [STACK](stack.tspec) and [INDEX](index.tspec). The [RESHAPE](reshape.tspec), [EXPAND](expand.tspec), [PERMUTE](permute.tspec), [PAD](pad.tspec) and [SHRINK](shrink.tspec) specifications share a parser and generator. [Read the original RESHAPE measurements and proof limits](reshape-transitivity.md).
 
 This directory is an opt-in lab. The installer stages copies of the tinygrad package in temporary directories. The default compiler in the checkout stays unchanged.
 
 For each UOp, [review findings against stock tinygrad](upstream.md). Record reproducible fixes, test opportunities, open questions and measurements separately from changes to the generator.
+
+## STACK and INDEX
+
+[Results and proof boundaries](lanes-results.md) · [Generated STACK](stack_verified.py) · [Generated INDEX](index_verified.py) · [Upstream candidates](upstream.md#stack-and-index)
+
+The operation grammar accepts a typed sequence with `Tensor*`. The two declarations, both laws, and their orientation are in [stack.tspec](stack.tspec) and [index.tspec](index.tspec). The [variadic backend](variadic.py) uses the existing typed expressions, host UOp renderer and tinygrad matcher compiler. Only disposable packages receive the new rules. Run on Linux from the repository root with Python 3.11, Git and CPU LLVM. Select an available logical CPU. The lab tests also use NumPy, pytest and pytest-xdist.
+
+```bash
+export PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 UPAT_COMPILE=1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+LAB=extra/uop_spec_lab
+for op in stack index; do
+  python3.11 -B -S "$LAB/generate.py" --spec "$LAB/$op.tspec" --strategy transitive --backend verified --check
+done
+python3.11 -m pytest -q -n12 "$LAB"/test_*.py
+python3.11 -B -S "$LAB/lanes_check.py" . --save /tmp/lanes-trace.json
+python3.11 -B -S "$LAB/fresh_probe.py" . --lanes --cpu 3 --blocks 12 --save /tmp/lanes-fresh.json
+```
+
+Remove `--check` to regenerate. The fixed timing control applies the [weak-lane patch](upstream-stack-index.diff) only. The separate [image test and patch](upstream-stack-rebuild.diff) stay outside those timings.
 
 ## PAD and SHRINK
 
@@ -27,7 +46,7 @@ Drop the check flag to regenerate. The [tests](test_windows.py) mutate the speci
 
 ## Self-hosting EBNF parser
 
-[metagrammar.ebnf](metagrammar.ebnf) describes the EBNF dialect used in both grammar files. [rules.ebnf](rules.ebnf) describes the operation language used in the five specifications. The two generated modules contain token and production tables for the same handwritten [lexer and parser engine](grammar.py). Regeneration and parsing use the Python standard library.
+[metagrammar.ebnf](metagrammar.ebnf) describes the EBNF dialect used in both grammar files. [rules.ebnf](rules.ebnf) describes the operation language used in the seven specifications. The two generated modules contain token and production tables for the same handwritten [lexer and parser engine](grammar.py). Regeneration and parsing use the Python standard library.
 
 1. The checked-in [metaparser](metaparser_generated.py) reads the metagrammar. This seed is required on a clean checkout. Restore it from Git if it is lost.
 2. The compiler builds a new metaparser and uses it to read the same file. It requires byte-identical Python from both generations before writing either module.
@@ -43,7 +62,7 @@ python3.11 -B -S extra/uop_spec_lab/compare_frontends.py
 
 The first command regenerates both parsers. The second checks both without writing files. The `generate.py` CLI also runs these steps in build or check mode for the selected operation. Calling `parse` directly compiles an edited grammar in memory when the saved operation parser is missing or stale.
 
-Only the [comparison](compare_frontends.py) needs Git history. It reads the previous handwritten EBNF reader at `9c240fe` and uses a simpler character class to read the new metagrammar independently. It checks the resulting seed, compares parse trees including source locations, removes each token in turn and checks all twelve operation modules against the checked-in outputs.
+Only the [comparison](compare_frontends.py) needs Git history. It reads the previous handwritten EBNF reader at `9c240fe` and uses a simpler character class to read the new metagrammar independently. It checks the resulting seed, compares parse trees including source locations, removes each token in turn and checks all fourteen operation modules against the checked-in outputs.
 
 ### Original three-operation results on Python 3.11
 

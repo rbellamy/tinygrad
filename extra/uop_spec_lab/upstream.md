@@ -80,3 +80,56 @@ These two independent proposals target [tinygrad 3020240](https://github.com/tin
 The first regression test failed on stock with two missing rejections and two index errors. The second failed for all four combinations. Each patch separately passed 140 tests in the five focused suites above. Together they passed 141, with one skip and seven expected failures. The raw test disables construction-time checks locally to isolate inference. It makes no claim about valid Tensor programs producing malformed raw operands.
 
 To replay, follow the earlier procedure on this revision and substitute `git apply "$LAB/upstream-window-args.diff" "$LAB/upstream-window-rank.diff"` for the three earlier patches. The [experiment](window-results.md) times generated verification and cleanup. The independent patches have no measured performance claim.
+
+## STACK and INDEX
+
+Checked the two patches independently against [upstream d7cce01](https://github.com/tinygrad/tinygrad/tree/d7cce01a1796b5a0bea1888c22c3986f1e64c043). The test tree was materialized from the fork base and the upstream file changes, checking each changed blob and the resulting Git tree. Both patches apply to the fork base as well. Neither needs a generator, grammar or extra runtime package. [Execution traces](lanes-trace.json) and [paired timings](lanes-results.md) are separate.
+
+### Selecting a weak operand can lose its width
+
+**Reproducible arithmetic discrepancy on verifier-accepted UOps.** The shared spec permits weak operands in a promoted STACK. The eager index shortcut and constant-index cleanup returned the original operand. Selecting a weak lane could therefore undo the promotion. Both the original graph and the wrong replacement passed tensor verification.
+
+The following uses the raw constructor to avoid normalization by the ordinary stack helper. The final cast makes the intermediate arithmetic visible.
+
+```python
+from tinygrad import Tensor, UOp, dtypes
+from tinygrad.uop import Ops
+from tinygrad.uop.spec import spec_tensor, type_verify
+
+x, y = UOp.const(255), UOp.const(0, dtypes.uint8)
+for s in (UOp(Ops.STACK, (x, y)), x.stack(y)):
+    i = UOp(Ops.INDEX, (s, UOp.const(0)))
+    expr = (i + UOp.const(1)).cast(dtypes.int)
+    type_verify(expr, spec_tensor)
+    print(Tensor(expr).item())
+```
+
+| Arithmetic before widening to int32 | Raw on stock | Normalized on stock | Raw with fix | Raw with generated rules |
+| --- | ---: | ---: | ---: | ---: |
+| uint8, 255 + 1 | 256 | 0 | 0 | 0 |
+| float16, 2048 + 1 | 2049 | 2048 | 2048 | 2048 |
+
+The CPU LLVM run evaluated Tensor expressions starting from raw UOps. Constant folding can account for the results. The ordinary stack helper normalizes operands before selection. These tests establish no failure through a public Tensor-only constructor sequence.
+
+[Standalone branch](https://github.com/rbellamy/tinygrad/tree/fix/stack-index-dtype) · [Patch](upstream-stack-index.diff)
+
+Both shortcuts now use a common selector. It checks the declared dtype directly where available, otherwise uses the operand dtype. A weak operand gets the STACK dtype when needed. The patch leaves strong and Invalid operands alone. The first generic implementation paid to infer each selected parameter dtype. The optimized version avoids that recursive work. The timing comparison exercised homogeneous integer parameters. Measure mixed expressions before claiming a general performance result.
+
+### Rebuilding an image can lose its access dtype
+
+**Reproducible graph discrepancy.** A half image with shape (2, 3, 4) has float32 indexed rows. Rebuilding it in order via STACK gives a float32 tensor with the same shape. Stock cleanup returns the float16 source. Both forms pass tensor verification. The generated guard keeps the original graph. The [independent patch](upstream-stack-rebuild.diff) checks access dtype, complete leading extent and integer order. It still folds a float32 image back to its source. This was tested at graph level. No GPU run or public API failure is claimed, and the patch itself was excluded from the timings.
+
+### Reproduction and scope
+
+Each added regression failed on unmodified upstream and passed with its corresponding patch. Each patched tree independently passed 445 tests and 50 subtests with nine expected failures across the following focused suites. The two patches also passed the four TestGraphRewriteConst tests when applied together. The Python test environment included NumPy, pytest, pytest-xdist and z3-solver.
+
+```bash
+# In a disposable checkout of d7cce01, point LAB to the absolute path of this lab.
+export PYTHONPATH="$PWD" DEV=CPU:LLVM SPEC=1 UPAT_COMPILE=1 PARALLEL=0 OPENBLAS_NUM_THREADS=1
+git apply "$LAB/upstream-stack-index.diff"
+# For the other patch, start from a clean checkout and apply upstream-stack-rebuild.diff.
+python3.11 -m pytest -n12 -q test/null/{test_uop_graph,test_uop_symbolic,test_dtype_weak,test_uop_vmin_vmax,test_indexing}.py \
+  test/runtime/{test_range_movement,test_export}.py
+```
+
+The GitHub search for STACK, INDEX, weak promotion and stack_lane returned no matching issues or PRs in the queries tried. Recheck before submitting. Start with the weak-lane correction because both the wrong values and the fix can be demonstrated without GPU hardware.

@@ -1,0 +1,26 @@
+diff --git a/test/null/test_uop_graph.py b/test/null/test_uop_graph.py
+index c75a42e..5d7a801 100644
+--- a/test/null/test_uop_graph.py
++++ b/test/null/test_uop_graph.py
+@@ -43,2 +43,11 @@ class TestGraphRewriteConst(unittest.TestCase):
+
++  def test_stack_image_indices_preserves_access_dtype(self):
++    from tinygrad.uop.movement import mop_cleanup
++    from tinygrad.uop.ops import ParamArg
++    for dtype in (dtypes.half, dtypes.float):
++      x = UOp(Ops.PARAM, (UOp.const(24),), ParamArg(0, dtype, image=(2,3)))
++      s = UOp.stack(x.index(0), x.index(1))
++      self.assertIs(s.dtype, dtypes.float)
++      self.assertIs(graph_rewrite(s, mop_cleanup), x if dtype is dtypes.float else s)
++
+   def test_add_const(self):
+diff --git a/tinygrad/uop/movement.py b/tinygrad/uop/movement.py
+index 44f6c61..0f0b0c3 100644
+--- a/tinygrad/uop/movement.py
++++ b/tinygrad/uop/movement.py
+@@ -17,3 +17,4 @@ mop_cleanup = PatternMatcher([
+   (UPat(Ops.STACK, src=UPat(Ops.INDEX, src=(UPat.var("src"), UPat(Ops.CONST))), name="stk"),
+-   lambda src,stk: src if stk.shape == src.shape and list(range(len(stk.src))) == [x.src[1].val for x in stk.src] else None),
++   lambda src,stk: src if src.shape and len(stk.src) == src.shape[0] and stk.src[0].dtype == src.dtype and
++                   all(type(x.src[1].arg) is int and x.src[1].arg == i for i,x in enumerate(stk.src)) else None),
+   # const INDEX into STACK is src

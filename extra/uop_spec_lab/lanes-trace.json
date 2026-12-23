@@ -1,10 +1,10 @@
 {
   "executed_lines": {
     "shared": {
-      "variadic.py": 76,
-      "verification.py": 33,
+      "generate.py": 75,
       "grammar.py": 53,
-      "generate.py": 75
+      "variadic.py": 76,
+      "verification.py": 33
     },
     "stack_only": {
       "variadic.py": 17,
@@ -15,15 +15,15 @@
       "generate.py": 3
     },
     "pair": {
-      "variadic.py": 108,
-      "verification.py": 34,
+      "grammar.py": 53,
       "generate.py": 78,
-      "grammar.py": 53
+      "variadic.py": 108,
+      "verification.py": 34
     },
     "also_used_by_prior_five": {
-      "verification.py": 34,
+      "generate.py": 71,
       "grammar.py": 53,
-      "generate.py": 71
+      "verification.py": 34
     }
   },
   "PYTHON": {
@@ -59,7 +59,11 @@
             "simplified": 2048
           }
         }
-      }
+      },
+      "image": [
+        "dtypes.f32",
+        "dtypes.f16"
+      ]
     },
     "fixed": {
       "counts": {
@@ -93,7 +97,11 @@
             "simplified": 2048
           }
         }
-      }
+      },
+      "image": [
+        "dtypes.f32",
+        "dtypes.f16"
+      ]
     },
     "generated": {
       "counts": {
@@ -127,7 +135,11 @@
             "simplified": 2048
           }
         }
-      }
+      },
+      "image": [
+        "dtypes.f32",
+        "dtypes.f32"
+      ]
     },
     "joint": {
       "counts": {
@@ -162,6 +174,10 @@
           }
         }
       },
+      "image": [
+        "dtypes.f32",
+        "dtypes.f32"
+      ],
       "other_five": {
         "certified": [
           "RESHAPE",
@@ -211,7 +227,11 @@
             "tensor": 2048
           }
         }
-      }
+      },
+      "image": [
+        "dtypes.f32",
+        "dtypes.f16"
+      ]
     },
     "fixed": {
       "counts": {
@@ -249,7 +269,11 @@
             "tensor": 2048
           }
         }
-      }
+      },
+      "image": [
+        "dtypes.f32",
+        "dtypes.f16"
+      ]
     },
     "generated": {
       "counts": {
@@ -287,7 +311,11 @@
             "tensor": 2048
           }
         }
-      }
+      },
+      "image": [
+        "dtypes.f32",
+        "dtypes.f32"
+      ]
     },
     "joint": {
       "counts": {
@@ -326,6 +354,10 @@
           }
         }
       },
+      "image": [
+        "dtypes.f32",
+        "dtypes.f32"
+      ],
       "other_five": {
         "certified": [
           "RESHAPE",

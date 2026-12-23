@@ -103,5 +103,7 @@ class TestLanes(unittest.TestCase):
             trees = prepare(HERE.parents[1], Path(tmp))
             reports = [run(tree, "lanes_check.py", "--python") for tree in trees.values()]
         self.assertEqual(reports[0]["counts"], reports[2]["counts"])
-        self.assertEqual(reports[1], reports[2])
+        self.assertEqual(reports[1]["promotion"], reports[2]["promotion"])
+        self.assertEqual(reports[0]["image"], reports[1]["image"])
+        self.assertNotEqual(reports[1]["image"], reports[2]["image"])
         self.assertNotEqual(reports[0]["promotion"], reports[2]["promotion"])
