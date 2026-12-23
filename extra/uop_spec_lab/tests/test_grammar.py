@@ -49,7 +49,7 @@ class TestGrammar(unittest.TestCase):
         self.assertEqual(self.dest.read_bytes(), GENERATED.read_bytes())
         sources = [RULES.with_name("types.tdecl"), *sorted(RULES.parent.glob("*.tspec"))]
         clean("-c", "from pathlib import Path; import sys; from generated.parser_generated import parse; "
-              "assert [parse(Path(p).read_text())[0].tag for p in sys.argv[1:]] == ['vocabulary'] + ['operation']*(len(sys.argv)-2)",
+              "assert [parse(Path(p).read_text())[0].tag for p in sys.argv[1:]] == ['vocabulary'] + ['import_decl']*(len(sys.argv)-2)",
               *map(str, sources))
 
     def test_metagrammar_edit_in_clean_interpreters(self) -> None:
@@ -91,7 +91,7 @@ class TestGrammar(unittest.TestCase):
         self.assertNotEqual(self.dest.read_bytes(), GENERATED.read_bytes())
 
     def test_generator_bootstraps_and_checks_the_parser(self) -> None:
-        for name in ("grammar.py", "generate.py", "types.tdecl", "reshape.tspec", "rules.ebnf", "metagrammar.ebnf", "metaparser_generated.py"):
+        for name in ("grammar.py", "generate.py", "vocabulary.py", "types.tdecl", "reshape.tspec", "rules.ebnf", "metagrammar.ebnf", "metaparser_generated.py"):
             self.copy(name)
         def build(*args: str) -> subprocess.CompletedProcess[str]:
             return subprocess.run([sys.executable, "-B", "-S", "generate.py", *args],
@@ -139,10 +139,10 @@ class TestGrammar(unittest.TestCase):
                   .replace("[0-9]+", "[0-7]+").replace(r"[\s]+", r"[\s~]+")
                   .replace('"#"', '"//"').replace('"==" | "!="', '"==" | "!=" | "@="'))
         self.path.write_text(edited)
-        spec = "operation~$X(s: Shape)->y: Tensor { // #\n requires rank(s)@=7 }"
+        spec = 'import "abc";\n' + "operation~$X(s: Shape)->y: Tensor { // #\n requires rank(s)@=7 }"
         with self.assertRaises(ValueError):
             parse(spec)
-        self.assertEqual(parse(spec, self.path)[0][0], Node("IDENT", "$X", 1, 11))
+        self.assertEqual(parse(spec, self.path)[1][0], Node("IDENT", "$X", 2, 11))
         for bad in (spec.replace("7", "8"), spec.replace("//", "#")):
             with self.assertRaisesRegex(ValueError, "unexpected character"):
                 parse(bad, self.path)

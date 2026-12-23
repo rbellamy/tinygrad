@@ -13,9 +13,9 @@ def structure() -> bool:
 TENSOR_RULE = (UPat(Ops.RESHAPE, src=(UPat(), UPat(dtype=dtypes.ints + (dtypes.weakint, dtypes.void)))), structure)
 
 def infer_shape(x_shape: Shape, s: Shape) -> Shape:
-    if not all(resolve(d >= 0) for d in s):  # line 2
+    if not all(resolve(d >= 0) for d in s):  # line 3
         raise ValueError(f"shape can't contain negative numbers: {x_shape} -> {s}")
-    if resolve(prod(x_shape) != prod(s), False):  # line 3
+    if resolve(prod(x_shape) != prod(s), False):  # line 4
         raise ValueError(f"bad reshape: {x_shape} -> {s}")
     return s
 
@@ -26,7 +26,7 @@ def preserves(x: bytes, y: bytes) -> bool:
     """Test only. Supply logical row-major bytes with matching element types."""
     return y == x
 
-# compose (line 12)
+# compose (line 13)
 def rewrite_compose(root: UOp, inner1: UOp, v_x: UOp, v_b: UOp) -> UOp | None:
     s0 = inner1.src[0].shape
     c0 = all_int(s0)
@@ -42,7 +42,7 @@ def rewrite_compose(root: UOp, inner1: UOp, v_x: UOp, v_b: UOp) -> UOp | None:
 
 pattern_compose = UPat(Ops.RESHAPE, src=(UPat(Ops.RESHAPE, src=(UPat(name="v_x"), UPat()), name="inner1"), UPat(name="v_b")), name="root")
 
-# identity (line 9)
+# identity (line 10)
 def rewrite_identity(root: UOp, v_x: UOp) -> UOp | None:
     if not (v_x._shape is not None and root.shape == v_x.shape):
         return None

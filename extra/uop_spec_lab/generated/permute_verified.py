@@ -44,7 +44,7 @@ _PROVED, _UNKNOWN = object(), object()
 
 def _certify(x_shape: Shape, s: Shape) -> bool:
     complete = True
-    # line 3
+    # line 4
     if any(type(i) is not int for i in s) or sorted(s) != list(range(len(x_shape))):
         raise ValueError(f"invalid permutation {s} for {x_shape}")
     return complete
@@ -91,7 +91,7 @@ def preserves(x: bytes, y: bytes, shape: tuple[int, ...], order: tuple[int, ...]
     strides = tuple(prod(shape[i+1:]) for i in order)
     return y == bytes(x[sum(i*s for i,s in zip(idx, strides))] for idx in product(*(range(shape[j]) for j in order)))
 
-# compose (line 9)
+# compose (line 10)
 def rewrite_compose(root: UOp, inner1: UOp, v_x: UOp) -> UOp | None:
     if not ((inner1.__dict__.get("_permute_valid") is _PROVED or defined(inner1)) and (root.__dict__.get("_permute_valid") is _PROVED or defined(root)) and root.src[0] is inner1 and inner1.src[0] is v_x):
         return None

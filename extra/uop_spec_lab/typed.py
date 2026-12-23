@@ -1,7 +1,8 @@
 """Shared contract checker and direct matcher emitter for typed tensor operations."""
 from __future__ import annotations
 
-from generate import FIELDS, SIG, UOP_HELPERS, Expr, check, expr, identifier, parameters, predicate, predicate_args
+from vocabulary import active
+from generate import UOP_HELPERS, Expr, check, expr, identifier, parameters, predicate, predicate_args
 from grammar import Node
 from tinygrad.uop import Ops
 from tinygrad.uop.ops import UOp
@@ -9,7 +10,7 @@ from verification import atom, call, render
 
 
 def apply(name: str, *args: Expr) -> Expr:
-    return Expr(name, SIG[name][1], args)
+    return Expr(name, active.get().signatures[name][1], args)
 
 
 def conjunction(tests: list[UOp]) -> UOp:
@@ -24,7 +25,7 @@ def contract(n: Node, required: set[Expr], shape: Expr, dtype: Expr, values: Exp
              observation: str = "row_major_sequence") -> list[Expr]:
     """Check an operation against the discharged premises of its supported lowering."""
     op, env, out = n[0].text, parameters(n[1]), identifier(n[2][0])
-    check((tuple(env.values()), "Tensor") == SIG[op], n, f"bad {op} signature")
+    check((tuple(env.values()), "Tensor") == active.get().signatures[op], n, f"bad {op} signature")
     check(out not in env, n, "expected fresh Tensor result")
     attrs = {"shape": shape, "dtype": dtype}
     tests: list[Expr] = []
@@ -39,7 +40,7 @@ def contract(n: Node, required: set[Expr], shape: Expr, dtype: Expr, values: Exp
             tests.append(req)
         elif c.tag == "derive":
             key, value = c[0][1].text, expr(c[1], env)
-            check(c[0][0].text == out and FIELDS["Tensor"].get(key) == value.kind and attrs.pop(key, None) == value,
+            check(c[0][0].text == out and active.get().fields["Tensor"].get(key) == value.kind and attrs.pop(key, None) == value,
                   c, f"bad {op} attribute {key}")
         else:
             lhs, rhs = (expr(t, {**env, out: "Tensor"}) for t in c.children)

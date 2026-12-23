@@ -47,7 +47,7 @@ def compare(tmp: Path) -> None:
     print("Independent seed reconstruction and fixed point verified")
 
     rejected = accepted = 0
-    for path in [HERE / "spec" / "types.tdecl", *sorted((HERE / "spec").glob("*.tspec"))]:
+    for path in [*sorted((HERE / "spec").glob("*.tdecl")), *sorted((HERE / "spec").glob("*.tspec"))]:
         source = path.read_text()
         assert astuple(original.parse(source, RULES)) == astuple(parse(source)), path
         offsets = [0]

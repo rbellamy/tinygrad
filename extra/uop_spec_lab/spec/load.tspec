@@ -1,3 +1,4 @@
+import "types.tdecl";
 operation LOAD(addr: Tensor) -> y: Tensor {
   use addr as read
   requires load_address(addr)

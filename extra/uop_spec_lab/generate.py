@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 import argparse
-import keyword
 from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from grammar import Node, build_parsers, parse, write_generated
+from vocabulary import active, check, identifier, items, resolve, type_name
 
 if TYPE_CHECKING:
     from tinygrad.uop.ops import UOp
@@ -23,57 +23,12 @@ WINDOWS = ("PAD", "SHRINK")
 VARIADIC = ("STACK", "INDEX")
 CONVERSIONS = ("CAST", "BITCAST")
 ACCESS = ("LOAD", "STORE")
-TYPES = HERE / "spec" / "types.tdecl"
-
-def check(ok: bool, at: Node, message: str) -> None:
-    if not ok:
-        raise at.fail(message)
-
-def identifier(n: Node) -> str:
-    check(n.text.isidentifier(), n, f"invalid Python identifier {n.text!r}")
-    check(not keyword.iskeyword(n.text) and not n.text.startswith("_"), n, f"reserved identifier {n.text}")
-    return n.text
-
-def items(n: Node) -> tuple[Node, ...]:
-    return (n[0], *(tail[0] for tail in n.children[1:]))
-
-def type_name(n: Node) -> str:
-    return n[0].text + ("*" if len(n.children) > 1 else "")
-
-def vocabulary(text: str) -> tuple[dict[str, str], dict[str, dict[str, str]], dict[str, tuple[tuple[str, ...], str]]]:
-    tree = parse(text)[0]
-    check(tree.tag == "vocabulary", tree, "expected type declarations")
-    kinds: dict[str, str] = {}
-    fields: dict[str, dict[str, str]] = {}
-    signatures: dict[str, tuple[tuple[str, ...], str]] = {}
-    for n in tree.children:
-        if n.tag == "type_decl":
-            t = type_name(n[0])
-            check(t not in kinds and (not t.endswith("*") or t[:-1] in kinds), n, f"duplicate type or missing element type {t}")
-            kinds[t] = next((c.text for c in n.children if c.tag == "capability"), "")
-            fields[t] = {}
-            if n.children[-1].tag == "fields":
-                for b in items(n.children[-1][0]):
-                    name = identifier(b[0])
-                    check(name not in fields[t], b, f"duplicate field {name}")
-                    fields[t][name] = type_name(b[1])
-        else:
-            name = identifier(n[0])
-            params = tuple(type_name(x) for x in items(n[1])) if len(n.children) == 3 else ()
-            out = type_name(n.children[-1])
-            check(name not in signatures and all(t in kinds for t in (*params, out)), n, f"invalid signature {name}")
-            signatures[name] = params, out
-    for t, attrs in fields.items():
-        check(all(k in kinds for k in attrs.values()), tree, f"unknown field type on {t}")
-    return kinds, fields, signatures
-
-KINDS, FIELDS, SIG = vocabulary(TYPES.read_text())
 
 def parameters(n: Node) -> dict[str, str]:
     env: dict[str, str] = {}
     for binding in items(n):
         name, t = identifier(binding[0]), type_name(binding[1])
-        check(name not in env and t in KINDS, binding, f"duplicate or invalid binding {name}: {t}")
+        check(name not in env and t in active.get().kinds, binding, f"duplicate or invalid binding {name}: {t}")
         env[name] = t
     return env
 
@@ -104,9 +59,9 @@ def expr(node: Node, env: dict[str, str]) -> Expr:
         return Expr(str(int(n.text)), "Int")
     if n.tag == "call":
         key = n[0].text
-        check(key in SIG, n, f"unknown function {key}")
+        check(key in active.get().signatures, n, f"unknown function {key}")
         args = tuple(expr(t, env) for t in items(n[1])) if len(n.children) > 1 else ()
-        expected, result = SIG[key]
+        expected, result = active.get().signatures[key]
         check(tuple(a.kind for a in args) == expected, n, f"{key} expects {expected}")
         return EMPTY if key == "empty" else Expr(key, result, args)
     key = n.text
@@ -114,8 +69,8 @@ def expr(node: Node, env: dict[str, str]) -> Expr:
     value = Expr(key, env[key])
     if n.tag == "attribute":
         field = n[1].text
-        check(field in FIELDS[value.kind], n, f"unsupported attribute {key}.{field}")
-        return Expr(field, FIELDS[value.kind][field], (value,))
+        check(field in active.get().fields[value.kind], n, f"unsupported attribute {key}.{field}")
+        return Expr(field, active.get().fields[value.kind][field], (value,))
     return value
 
 def scalar(e: Expr, names: dict[str, str]) -> str:
@@ -165,7 +120,7 @@ def predicate_args(node: Node, env: dict[str, str]) -> tuple[Expr, str, Expr | N
         check(value.kind == "Bool", node, "expected a Boolean predicate")
         return value, "", None
     a, relation, b = expr(cmp[0], env), cmp[1].text, expr(cmp[2], env)
-    capability = KINDS[a.kind]
+    capability = active.get().kinds[a.kind]
     check(a.kind == b.kind and (capability == "ordered" or (capability == "equatable" and relation in ("==", "!="))),
           cmp, f"invalid comparison {a.kind} {relation} {b.kind}")
     return a, relation, b
@@ -279,7 +234,7 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
         check(backend == "verified", n, f"{key} requires the verified backend")
         return emit_operation(n)
     window = key in WINDOWS
-    check(key in ("RESHAPE", "EXPAND", "PERMUTE", *WINDOWS) and tuple(env.values()) == SIG[key][0], n, "unsupported movement signature")
+    check(key in ("RESHAPE", "EXPAND", "PERMUTE", *WINDOWS) and tuple(env.values()) == active.get().signatures[key][0], n, "unsupported movement signature")
     check(not window or backend == "verified", n, f"{key} requires the verified backend")
     permute = key == "PERMUTE"
     check(not permute or backend == "verified", n, "PERMUTE requires the verified backend")
@@ -331,7 +286,7 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
             name = c[0][1].text
             check(c[0][0].text == out and name not in attrs, c, f"wrong result or duplicate attribute {name}")
             value = expr(c[1], env)
-            check(FIELDS["Tensor"].get(name) == value.kind, c, f"wrong type for {name}")
+            check(active.get().fields["Tensor"].get(name) == value.kind, c, f"wrong type for {name}")
             attrs[name] = value
         else:
             left, right = (expr(t, {**env, out: "Tensor"}) for t in c.children)
@@ -819,15 +774,25 @@ def rewrite_{name}({args}) -> UOp | None:
 '''
     return name, code
 
-def generate(text: str, *, eliminate_dead: bool = True, strategy: Strategy = "independent", backend: Backend = "upat") -> str:
+def generate(text: str, *, base: Path = SPEC.parent, eliminate_dead: bool = True, strategy: Strategy = "independent", backend: Backend = "upat") -> str:
     if backend not in ("upat", "uop", "verified"):
         raise ValueError(f"unknown backend {backend}")
     if backend == "verified" and strategy != "transitive":
         raise ValueError("the verified backend requires the transitive strategy")
     if strategy not in STRATEGIES:
         raise ValueError(f"unknown validation strategy {strategy}")
-    tree = parse(text)
-    check(tree[0].tag == "operation", tree, "expected operation")
+    tree, vocab = resolve(parse(text), base)
+    token = active.set(vocab)
+    try:
+        return emit_module(tree, eliminate_dead, strategy, backend)
+    except KeyError as exc:
+        raise tree[0].fail(f"missing declaration {exc}") from exc
+    finally:
+        active.reset(token)
+
+
+def emit_module(tree: Node, eliminate_dead: bool, strategy: Strategy, backend: Backend) -> str:
+    check(tree[0][0].text in active.get().signatures, tree[0], f"undeclared operation {tree[0][0].text}")
     if tree[0][0].text in ACCESS:
         check(backend == "verified", tree, "access operations require the verified backend")
         from access import emit
@@ -863,7 +828,7 @@ def generate(text: str, *, eliminate_dead: bool = True, strategy: Strategy = "in
 def build(spec: Path = SPEC, dest: Path = OUTPUT, verify: bool = False, *,
           eliminate_dead: bool = True, strategy: Strategy = "independent", backend: Backend = "upat") -> None:
     try:
-        code = generate(spec.read_text(), eliminate_dead=eliminate_dead, strategy=strategy, backend=backend)
+        code = generate(spec.read_text(), base=spec.parent, eliminate_dead=eliminate_dead, strategy=strategy, backend=backend)
     except ValueError as exc:
         raise ValueError(f"{spec.name}:{exc}") from exc
     write_generated(code, dest, verify)

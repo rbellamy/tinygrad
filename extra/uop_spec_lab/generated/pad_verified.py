@@ -48,28 +48,28 @@ _PROVED, _UNKNOWN = object(), object()
 
 def _certify(x_shape: Shape, o: Shape, s: Shape) -> bool:
     complete = True
-    # line 3
+    # line 4
     for d in o:
         bad = d < 0
         if (bad is not False and resolve(bad, True)):
             if resolve(bad, False):
                 raise ValueError(f"shape can't contain negative numbers: {x_shape} -> {s}")
             complete = False
-    # line 4
+    # line 5
     for d in s:
         bad = d < 0
         if (bad is not False and resolve(bad, True)):
             if resolve(bad, False):
                 raise ValueError(f"shape can't contain negative numbers: {x_shape} -> {s}")
             complete = False
-    # line 5
+    # line 6
     for d in x_shape:
         bad = d < 0
         if (bad is not False and resolve(bad, True)):
             if resolve(bad, False):
                 raise ValueError(f"shape can't contain negative numbers: {x_shape} -> {s}")
             complete = False
-    # line 6
+    # line 7
     for offset, extent, limit in zip(o, x_shape, s, strict=True):
         bad = limit < (offset + extent)
         if (bad is not False and resolve(bad, True)):
@@ -130,7 +130,7 @@ def preserves(x: tuple[int | None, ...], y: tuple[int | None, ...], shape: tuple
                 return False
     return True
 
-# compose (line 12)
+# compose (line 13)
 def rewrite_compose(root: UOp, inner1: UOp, v_x: UOp) -> UOp | None:
     if not ((inner1.__dict__.get("_pad_valid") is _PROVED or defined(inner1)) and (root.__dict__.get("_pad_valid") is _PROVED or defined(root)) and root.src[0] is inner1 and inner1.src[0] is v_x):
         return None

@@ -59,7 +59,7 @@ structure_pattern = _Predicate(Ops.STACK, set(), _lower_structure_pattern)
 TENSOR_RULE = (structure_pattern, structure)
 
 
-# rebuild (line 10)
+# rebuild (line 11)
 def rewrite_rebuild(root: UOp, source: UOp) -> UOp | None:
     if not (bool(source.shape) and len(root.src) == source.shape[0] and root.src[0].dtype == source.dtype and all(t.op is Ops.INDEX and len(t.src) == 2 and t.src[0] is source and t.src[1].op is Ops.CONST and not t.src[1].src and type(t.src[1].arg) is int and t.src[1].arg == j for j, t in enumerate(root.src))):
         return None

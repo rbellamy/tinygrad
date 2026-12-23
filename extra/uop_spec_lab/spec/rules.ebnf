@@ -1,9 +1,10 @@
 # Executable EBNF subset. Juxtaposition sequences tokens, | selects in order.
 # ? * + are postfix. Quoted terminals also define literal tokens.
-file        = operation law* orientation* | vocabulary ;
+file        = import_decl+ operation law* orientation* | vocabulary ;
 
-# Parse types.tdecl with the same parser as the operation files.
-vocabulary  = type_decl+ signature+ ;
+# Each operation imports its own declarations. Declaration files are leaves.
+import_decl = "import" PATH ";" ;
+vocabulary  = type_decl+ signature* | signature+ ;
 type_decl   = "type" type_ref capability? fields? ";" ;
 capability  = "ordered" | "equatable" ;
 fields      = "{" parameters "}" ;
@@ -46,6 +47,7 @@ pass_name   = "movement_cleanup" | "symbolic" | "data_invalid" ;
 use_guard   = "if" "single_consumer" ;
 
 # Lexical rules. Longest match wins, then declaration order, then literals.
+token PATH      = ["] [^"\r\n]+ ["] ;
 token NAME      = [A-Za-z_] [A-Za-z0-9_]* ;
 token NAT       = [0-9]+ ;
 skip WHITESPACE = [\s]+ ;

@@ -1,3 +1,4 @@
+import "types.tdecl";
 operation STACK(xs: Tensor*) -> y: Tensor {
   requires same_shape(xs)
   requires compatible(xs)

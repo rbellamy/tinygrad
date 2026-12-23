@@ -53,7 +53,7 @@ if TYPE_CHECKING or __package__ == "tinygrad.uop":
 else:
     from generated.stack_verified import defined as stack_defined, promoted_at
 
-# select (line 10)
+# select (line 11)
 def rewrite_select(root: UOp) -> UOp | None:
     if not (type(root.src[1].arg) is int and 0 <= root.src[1].arg < len(root.src[0].src) and stack_defined(root.src[0])):
         return None

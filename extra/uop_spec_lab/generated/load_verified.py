@@ -64,7 +64,7 @@ structure_pattern = _Predicate(Ops.LOAD, set(), _lower_structure_pattern)
 TENSOR_RULE = (structure_pattern, structure)
 
 
-# masked_zero (line 15)
+# masked_zero (line 16)
 def rewrite_masked_zero(root: UOp) -> UOp | None:
     if not types.invalid_index(root.src[0]):
         return None
@@ -79,7 +79,7 @@ def _lower_pattern_masked_zero(uop: UOp) -> UOp:
 pattern_masked_zero = _Predicate(Ops.LOAD, set(), _lower_pattern_masked_zero)
 
 
-# masked_fallback (line 19)
+# masked_fallback (line 20)
 def rewrite_masked_fallback(root: UOp) -> UOp | None:
     if not (types.invalid_index(root.src[0]) and types.boolean(root.src[2]) and types.compatible_fallback(root.src[0], root.src[1])):
         return None

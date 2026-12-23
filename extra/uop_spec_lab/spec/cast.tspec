@@ -1,3 +1,4 @@
+import "types.tdecl";
 operation CAST(x: Tensor, t: DType) -> y: Tensor {
   requires numeric(x.dtype)
   requires numeric(t)

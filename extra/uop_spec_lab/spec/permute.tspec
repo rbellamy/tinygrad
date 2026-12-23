@@ -1,3 +1,4 @@
+import "types.tdecl";
 # Each output axis selects one input axis. The UOp stores a constant order.
 operation PERMUTE(x: Tensor, p: Axes) -> y: Tensor {
   requires permutation(p, rank(x.shape))

@@ -29,9 +29,11 @@ class TestBindings(unittest.TestCase):
         self.x = parse_uir("%x = [1 2 3 4 5 6]")
 
     def test_previous_output_is_reproducible(self) -> None:
-        prior = generate(TEXT, eliminate_dead=False)
+        # Keep the historical source line numbers embedded in this byte-for-byte fixture.
+        original = TEXT.replace(";\n", "; ", 1)
+        prior = generate(original, eliminate_dead=False)
         self.assertEqual(hashlib.sha256(prior.encode()).hexdigest(), PRIOR)
-        self.assertEqual(generate(TEXT), prior.replace("v_a: UOp, ", "").replace('UPat(name="v_a")', "UPat()"))
+        self.assertEqual(generate(original), prior.replace("v_a: UOp, ", "").replace('UPat(name="v_a")', "UPat()"))
 
     def test_wildcard_preserves_arity(self) -> None:
         g = module()

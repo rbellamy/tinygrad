@@ -10,7 +10,8 @@ from pathlib import Path
 from generated import bitcast_verified as bitcast
 from generated import cast_verified as cast
 from casts_lab import prepare
-from generate import CONVERSIONS, FIELDS, HERE, SPEC, TYPES, generate, vocabulary
+from generate import CONVERSIONS, HERE, SPEC, generate
+from vocabulary import vocabulary
 from grammar import parse
 from run import run
 from test_verification import decision, load
@@ -25,8 +26,8 @@ def emit(text: str) -> str:
 
 class TestVocabulary(unittest.TestCase):
     def test_type_declarations(self) -> None:
-        self.assertEqual(FIELDS["Tensor"], {"shape": "Shape", "dtype": "DType"})
-        source = TYPES.read_text()
+        source = (SPEC.parent / "types.tdecl").read_text()
+        self.assertEqual(vocabulary(source).fields["Tensor"], {"shape": "Shape", "dtype": "DType"})
         for changed in ("type Tensor;\n" + source, source.replace("type Tensor*;", ""),
                         source.replace("shape: Shape", "dtype: Shape"), source.replace("shape: Shape", "shape: Missing"),
                         source + "\nfn rank(Shape) -> Int;", source + "\nfn missing(Missing) -> Tensor;"):

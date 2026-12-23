@@ -67,7 +67,7 @@ def add_value_load(x: UOp, maybe_load: Callable[[UOp], UOp]) -> UOp:
     return x.replace(src=(x.src[0], maybe_load(x.src[1])) + x.src[2:])
 
 
-# masked_value (line 14)
+# masked_value (line 15)
 def rewrite_masked_value(root: UOp) -> UOp | None:
     if not root.src[1].is_invalid:
         return None
@@ -82,7 +82,7 @@ def _lower_pattern_masked_value(uop: UOp) -> UOp:
 pattern_masked_value = _Predicate(Ops.STORE, {Ops.CONST}, _lower_pattern_masked_value)
 
 
-# masked_write (line 18)
+# masked_write (line 19)
 def rewrite_masked_write(root: UOp) -> UOp | None:
     if not types.invalid_index(root.src[0]):
         return None
@@ -97,7 +97,7 @@ def _lower_pattern_masked_write(uop: UOp) -> UOp:
 pattern_masked_write = _Predicate(Ops.STORE, set(), _lower_pattern_masked_write)
 
 
-# redundant (line 23)
+# redundant (line 24)
 def rewrite_redundant(root: UOp) -> UOp | None:
     if not (root.src[1].src[0] is root.src[0] and root.src[0].op is Ops.INDEX and types.nonvolatile(root.src[0])):
         return None
@@ -113,7 +113,7 @@ def _lower_pattern_redundant(uop: UOp) -> UOp:
 pattern_redundant = _Predicate(Ops.STORE, {Ops.LOAD}, _lower_pattern_redundant)
 
 
-# write_if (line 27)
+# write_if (line 28)
 def rewrite_write_if(root: UOp) -> UOp | None:
     if not (root.src[1].src[2].src[0] is root.src[0] and root.src[0].op is Ops.INDEX and len(root.src[0].src) == 2 and types.boolean(root.src[1].src[0]) and types.nonvolatile(root.src[0])):
         return None
@@ -130,7 +130,7 @@ def _lower_pattern_write_if(uop: UOp) -> UOp:
 pattern_write_if = _Predicate(Ops.STORE, {Ops.WHERE}, _lower_pattern_write_if)
 
 
-# write_unless (line 31)
+# write_unless (line 32)
 def rewrite_write_unless(root: UOp) -> UOp | None:
     if not (root.src[1].src[1].src[0] is root.src[0] and root.src[0].op is Ops.INDEX and len(root.src[0].src) == 2 and types.boolean(root.src[1].src[0]) and types.nonvolatile(root.src[0])):
         return None
@@ -147,7 +147,7 @@ def _lower_pattern_write_unless(uop: UOp) -> UOp:
 pattern_write_unless = _Predicate(Ops.STORE, {Ops.WHERE}, _lower_pattern_write_unless)
 
 
-# write_valid (line 35)
+# write_valid (line 36)
 def rewrite_write_valid(root: UOp) -> UOp | None:
     if not (root.src[1].src[2].is_invalid and root.src[0].op is Ops.INDEX and len(root.src[0].src) == 2 and types.boolean(root.src[1].src[0])):
         return None

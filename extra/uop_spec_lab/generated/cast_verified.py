@@ -46,7 +46,7 @@ structure_pattern = _Predicate(Ops.CAST, set(), _lower_structure_pattern)
 TENSOR_RULE = (structure_pattern, structure)
 
 
-# constant (line 10)
+# constant (line 11)
 def rewrite_constant(root: UOp) -> UOp | None:
     if not (defined(root.src[0]) and defined(root) and not root.src[0].src[0].is_invalid and root.src[0].arg in types.CONCRETE and root.arg in types.CONCRETE):
         return None
@@ -63,7 +63,7 @@ def _lower_pattern_constant(uop: UOp) -> UOp:
 pattern_constant = _Predicate(Ops.CAST, {Ops.CAST}, _lower_pattern_constant)
 
 
-# identity (line 14)
+# identity (line 15)
 def rewrite_identity(root: UOp) -> UOp | None:
     if not (types.dtype_of(root.src[0]) == root.arg and defined(root)):
         return None
@@ -78,7 +78,7 @@ def _lower_pattern_identity(uop: UOp) -> UOp:
 pattern_identity = _Predicate(Ops.CAST, set(), _lower_pattern_identity)
 
 
-# roundtrip (line 18)
+# roundtrip (line 19)
 def rewrite_roundtrip(root: UOp) -> UOp | None:
     if not (types.dtype_of(root.src[0].src[0]) == root.arg and defined(root.src[0]) and defined(root) and can_lossless_cast(root.arg, root.src[0].arg)):
         return None

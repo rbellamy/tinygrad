@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import json
 
-from generate import FIELDS, SIG, Expr, check, expr, guard_terms, identifier, parameters, predicate_args, type_name
+from vocabulary import active
+from generate import Expr, check, expr, guard_terms, identifier, parameters, predicate_args, type_name
 from grammar import Node
 from typed import apply, module, rewrite
 from verification import atom
@@ -12,7 +13,7 @@ from verification import atom
 def definition(n: Node) -> str:
     op, base, result = n[0].text, parameters(n[1]), identifier(n[2][0])
     kind = type_name(n[2][1])
-    check((tuple(base.values()), kind) == SIG[op], n, f"incorrect {op} signature")
+    check((tuple(base.values()), kind) == active.get().signatures[op], n, f"incorrect {op} signature")
     clauses = [c[0] for c in n.children[3:]]
     groups = [c for c in clauses if c.tag == "optional"]
     check(len(groups) == 1, n, "expected one optional group")
@@ -36,7 +37,7 @@ def definition(n: Node) -> str:
                 requirements[i].append(a)
             elif c.tag == "derive":
                 key, value = c[0][1].text, expr(c[1], base)
-                check(c[0][0].text == result and key not in attrs and FIELDS[kind].get(key) == value.kind, c, "bad result attribute")
+                check(c[0][0].text == result and key not in attrs and active.get().fields[kind].get(key) == value.kind, c, "bad result attribute")
                 attrs[key] = value
             else:
                 check(c is group, c, "unsupported access clause")

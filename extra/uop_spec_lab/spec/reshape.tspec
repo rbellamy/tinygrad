@@ -1,3 +1,4 @@
+import "types.tdecl";
 operation RESHAPE(x: Tensor, s: Shape) -> y: Tensor {
   requires all_nonnegative(s)
   requires product(x.shape) == product(s)

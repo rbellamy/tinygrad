@@ -1,3 +1,4 @@
+import "types.tdecl";
 operation STORE(addr: Tensor, data: Tensor) -> done: Effect {
   use addr as write
   use data as value

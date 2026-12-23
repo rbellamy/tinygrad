@@ -1,3 +1,4 @@
+import "types.tdecl";
 operation BITCAST(x: Tensor, t: DType) -> y: Tensor {
   requires concrete(x.dtype)
   requires concrete(t)

@@ -43,7 +43,7 @@ _PROVED, _UNKNOWN = object(), object()
 
 def _certify(x_shape: Shape, s: Shape) -> bool:
     complete = True
-    # line 3
+    # line 4
     for d in s:
         bad = d < 0
         if (bad is not False and resolve(bad, True)):
@@ -102,11 +102,11 @@ def preserves(x: bytes, y: bytes, s: tuple[int, ...]) -> bool:
     """Test only. Supply logical row-major bytes with matching element types."""
     return y == x * prod(s)
 
-# compose (line 13)
+# compose (line 14)
 def rewrite_compose(root: UOp, inner1: UOp, v_x: UOp) -> UOp | None:
     if not ((inner1.__dict__.get("_expand_valid") is _PROVED or defined(inner1)) and (root.__dict__.get("_expand_valid") is _PROVED or defined(root)) and root.src[0] is inner1 and inner1.src[0] is v_x):
         return None
-    # requires 3 | all_nonnegative(concat(b, a)) | concat(root@3, inner1@3)
+    # requires 4 | all_nonnegative(concat(b, a)) | concat(root@4, inner1@4)
     axes = _concat_axes(root.src[1], inner1.src[1])
     if axes is None:
         return None
@@ -128,7 +128,7 @@ def _lower_pattern_compose(uop: UOp) -> UOp:
 
 pattern_compose = _Predicate(Ops.EXPAND, {Ops.EXPAND}, _lower_pattern_compose)
 
-# identity (line 9)
+# identity (line 10)
 def rewrite_identity(root: UOp, v_x: UOp) -> UOp | None:
     if not ((root.__dict__.get("_expand_valid") is _PROVED or defined(root))):
         return None

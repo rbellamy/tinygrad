@@ -17,13 +17,13 @@ _PROVED, _UNKNOWN = object(), object()
 
 def _certify(x_shape: Shape, s: Shape) -> bool:
     complete = True
-    for d in s:  # line 2
+    for d in s:  # line 3
         ok = d >= 0
         if not resolve(ok, False):
             if not resolve(ok, True):
                 raise ValueError(f"shape can't contain negative numbers: {x_shape} -> {s}")
             complete = False
-    mismatch = prod(x_shape) != prod(s)  # line 3
+    mismatch = prod(x_shape) != prod(s)  # line 4
     if resolve(mismatch, True):
         if resolve(mismatch, False):
             raise ValueError(f"bad reshape: {x_shape} -> {s}")
@@ -59,7 +59,7 @@ def preserves(x: bytes, y: bytes) -> bool:
     """Test only. Supply logical row-major bytes with matching element types."""
     return y == x
 
-# compose (line 12)
+# compose (line 13)
 def rewrite_compose(root: UOp, inner1: UOp, v_x: UOp, v_b: UOp) -> UOp | None:
     if inner1.__dict__.get("_reshape_valid") is not _PROVED and not defined(inner1):
         return None
@@ -69,7 +69,7 @@ def rewrite_compose(root: UOp, inner1: UOp, v_x: UOp, v_b: UOp) -> UOp | None:
 
 pattern_compose = UPat(Ops.RESHAPE, src=(UPat(Ops.RESHAPE, src=(UPat(name="v_x"), UPat()), name="inner1"), UPat(name="v_b")), name="root")
 
-# identity (line 9)
+# identity (line 10)
 def rewrite_identity(root: UOp, v_x: UOp) -> UOp | None:
     if not (v_x._shape is not None and root.shape == v_x.shape):
         return None

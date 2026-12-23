@@ -1,3 +1,4 @@
+import "types.tdecl";
 # o is an offset, s is the final size. fits checks equal ranks and per-axis containment.
 operation PAD(x: Tensor, o: Shape, s: Shape) -> y: Tensor {
   requires all_nonnegative(o)

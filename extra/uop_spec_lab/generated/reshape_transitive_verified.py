@@ -40,14 +40,14 @@ _PROVED, _UNKNOWN = object(), object()
 
 def _certify(x_shape: Shape, s: Shape) -> bool:
     complete = True
-    # line 2
+    # line 3
     for d in s:
         bad = d < 0
         if (bad is not False and resolve(bad, True)):
             if resolve(bad, False):
                 raise ValueError(f"shape can't contain negative numbers: {x_shape} -> {s}")
             complete = False
-    # line 3
+    # line 4
     bad = prod(x_shape) != prod(s)
     if (bad is not False and resolve(bad, True)):
         if resolve(bad, False):
@@ -89,12 +89,12 @@ def preserves(x: bytes, y: bytes) -> bool:
     """Test only. Supply logical row-major bytes with matching element types."""
     return y == x
 
-# compose (line 12)
+# compose (line 13)
 def rewrite_compose(root: UOp, inner1: UOp, v_x: UOp, v_b: UOp) -> UOp | None:
     if not ((inner1.__dict__.get("_reshape_valid") is _PROVED or defined(inner1)) and (root.__dict__.get("_reshape_valid") is _PROVED or defined(root)) and root.src[0] is inner1 and inner1.src[0] is v_x and root.src[1] is v_b):
         return None
-    # requires 2 | all_nonnegative(b) | root@2
-    # requires 3 | product(x.shape) == product(b) | product(x.shape) ==[inner1@3] product(a) ==[root@3] product(b)
+    # requires 3 | all_nonnegative(b) | root@3
+    # requires 4 | product(x.shape) == product(b) | product(x.shape) ==[inner1@4] product(a) ==[root@4] product(b)
     result = root.replace(src=(v_x, v_b))
     if "_shape" not in (cache := result.__dict__):
         # Same target. All declared constraints follow from the proven chain.
@@ -114,7 +114,7 @@ def _lower_pattern_compose(uop: UOp) -> UOp:
 
 pattern_compose = _Predicate(Ops.RESHAPE, {Ops.RESHAPE}, _lower_pattern_compose)
 
-# identity (line 9)
+# identity (line 10)
 def rewrite_identity(root: UOp, v_x: UOp) -> UOp | None:
     if not (v_x._shape is not None and root.shape == v_x.shape):
         return None

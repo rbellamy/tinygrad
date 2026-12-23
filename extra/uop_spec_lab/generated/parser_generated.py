@@ -2,16 +2,18 @@
 from grammar import Lexer, Parser
 
 lex = Lexer((
+    ("PATH", "[\"][^\"\\r\\n]+[\"]", False),
     ("NAME", "[A-Za-z_][A-Za-z0-9_]*", False),
     ("NAT", "[0-9]+", False),
     ("WHITESPACE", "[\\s]+", True),
     ("COMMENT", "(?:\\#)[^\\r\\n]*", True),
-    ("literal", "movement_cleanup|single_consumer|data_invalid|equatable|operation|predicate|preserves|fallback|optional|requires|symbolic|derives|ordered|orient|valid|value|write|read|type|when|and|law|use|!=|\\->|<=|==|>=|as|fn|if|in|\\(|\\)|\\*|,|\\.|:|;|<|=|>|\\{|\\}", False),
+    ("literal", "movement_cleanup|single_consumer|data_invalid|equatable|operation|predicate|preserves|fallback|optional|requires|symbolic|derives|ordered|import|orient|valid|value|write|read|type|when|and|law|use|!=|\\->|<=|==|>=|as|fn|if|in|\\(|\\)|\\*|,|\\.|:|;|<|=|>|\\{|\\}", False),
 ))
 
 parse = Parser(lex, {
-    "file": [["operation", "law*", "orientation*"], ["vocabulary"]],
-    "vocabulary": [["type_decl+", "signature+"]],
+    "file": [["import_decl+", "operation", "law*", "orientation*"], ["vocabulary"]],
+    "import_decl": [["\"import\"", "PATH", "\";\""]],
+    "vocabulary": [["type_decl+", "signature*"], ["signature+"]],
     "type_decl": [["\"type\"", "type_ref", "capability?", "fields?", "\";\""]],
     "capability": [["\"ordered\""], ["\"equatable\""]],
     "fields": [["\"{\"", "parameters", "\"}\""]],

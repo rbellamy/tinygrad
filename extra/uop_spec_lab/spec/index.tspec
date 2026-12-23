@@ -1,3 +1,4 @@
+import "types.tdecl";
 operation INDEX(x: Tensor, ii: Tensor*) -> y: Tensor {
   requires index_types(ii)
   requires in_bounds(x, ii)

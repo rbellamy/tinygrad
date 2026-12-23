@@ -1,3 +1,4 @@
+import "types.tdecl";
 # The UOp prepends a prefix. Tensor.expand resolves the public target shape first.
 operation EXPAND(x: Tensor, p: Shape) -> y: Tensor {
   requires all_nonnegative(p)

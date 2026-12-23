@@ -46,7 +46,7 @@ structure_pattern = _Predicate(Ops.BITCAST, set(), _lower_structure_pattern)
 TENSOR_RULE = (structure_pattern, structure)
 
 
-# identity (line 11)
+# identity (line 12)
 def rewrite_identity(root: UOp) -> UOp | None:
     if not (types.dtype_of(root.src[0]) == root.arg and defined(root)):
         return None
@@ -61,7 +61,7 @@ def _lower_pattern_identity(uop: UOp) -> UOp:
 pattern_identity = _Predicate(Ops.BITCAST, set(), _lower_pattern_identity)
 
 
-# compose (line 16)
+# compose (line 17)
 def rewrite_compose(root: UOp) -> UOp | None:
     if not (defined(root.src[0]) and defined(root) and root.src[0].arg is not dtypes.bool):
         return None

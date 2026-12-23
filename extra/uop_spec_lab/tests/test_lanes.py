@@ -28,7 +28,7 @@ class TestLanes(unittest.TestCase):
             text = (HERE / "spec" / f"{op.lower()}.tspec").read_text()
             self.assertEqual(emit(text), (HERE / "generated" / f"{op.lower()}_verified.py").read_text())
             self.assertNotIn("def rewrite_", emit(text.split("orient ")[0]))
-            self.assertIn("variadic", str(parse(text)[0][1]))
+            self.assertIn("variadic", str(parse(text)[1][1]))
             for line in text.splitlines():
                 if line.startswith(("  requires", "  derives", "  preserves")):
                     with self.subTest(line=line), self.assertRaises(ValueError):
