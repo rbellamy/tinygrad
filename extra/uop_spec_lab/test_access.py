@@ -10,13 +10,14 @@ from unittest.mock import patch
 
 from access_lab import prepare
 from generate import ACCESS, HERE, generate
+import access_ops
 import load_verified as load
 import store_verified as store
 from run import run
 from tinygrad import UOp, dtypes
 from tinygrad.helpers import Context
-from tinygrad.uop.ops import Ops
-from tinygrad.uop.spec import spec_shared
+from tinygrad.uop.ops import Ops, ParamArg
+from tinygrad.uop.spec import matches_dtype, spec_shared
 
 
 def emit(text: str) -> str:
@@ -87,6 +88,25 @@ class TestAccess(unittest.TestCase):
             malformed = buf.index(UOp.invalid()).load(vector, gate)
             self.assertIs(load.structure(malformed), False)
             self.assertIsNone(load.rewrite_masked_fallback(malformed))
+
+    def test_declaration_proof(self) -> None:
+        # The fast case proves both properties without populating recursive shape/dtype caches.
+        base = UOp(Ops.PARAM, (UOp.const(8),), ParamArg(73, dtypes.int))
+        invalid = UOp(Ops.INDEX, (base, UOp.invalid()))
+        self.assertTrue(access_ops.compatible_fallback(invalid, UOp.const(7, dtypes.int)))
+        self.assertTrue({"_shape", "dtype"}.isdisjoint(invalid.__dict__))
+        self.assertTrue({"_shape", "dtype"}.isdisjoint(base.__dict__))
+        image = UOp(Ops.PARAM, (UOp.const(24),), ParamArg(74, dtypes.half, image=(2, 3)))
+        targets = [invalid, invalid.cast(dtypes.int16), base.index(UOp.const(0)),
+                   base.reshape((2, 4)).index(UOp.invalid()), base.index(UOp.const((0, 1))),
+                   image.index(UOp.invalid()), image.index(0, 0, 0), base.after(UOp(Ops.BARRIER)).index(0)]
+        alternatives = [UOp.param(i+100, dtype, shape) for i, (dtype, shape) in
+                        enumerate(product((dtypes.int, dtypes.int16, dtypes.float, dtypes.half), ((), (1,), (2,), (4,), (3, 4))))]
+        for addr, alt in product(targets, [*alternatives, UOp.invalid()]):
+            self.assertEqual(access_ops.compatible_fallback(addr, alt), matches_dtype(alt, addr.dtype) and alt._shape == addr._shape)
+        a = UOp.variable("compare", 0, 10)
+        for gate in (a < 3, a.eq(3), a.ne(3), a, UOp.const(False), UOp.invalid()):
+            self.assertEqual(access_ops.boolean(gate), gate.dtype is dtypes.bool)
 
     def test_gate_reaches_bounds_checker(self) -> None:
         i = UOp.param(0, dtypes.int, 4).index(5)

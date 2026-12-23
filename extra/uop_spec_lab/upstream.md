@@ -159,3 +159,35 @@ python3.11 -m pytest -q -n12 test/null/test_uop_symbolic.py -k 'committed_cast o
 git apply --include='tinygrad/*' "$PATCH"
 python3.11 -m pytest -q -n12 test/null/{test_uop_graph,test_uop_symbolic,test_dtype_weak,test_uop_vmin_vmax,test_indexing}.py test/runtime/{test_range_movement,test_export}.py
 ```
+
+## LOAD and STORE
+
+The two small [STORE changes](upstream-access.diff) and the [LOAD fallback check](upstream-load-fallback.diff) apply to [tinygrad d7cce01](https://github.com/tinygrad/tinygrad/tree/d7cce01a1796b5a0bea1888c22c3986f1e64c043) and the [benchmark base](https://github.com/rbellamy/tinygrad/tree/7fddbdc19be8cb303b821841280d72b9785f3961). Both patches use stock tinygrad alone. The three regressions were tested in a disposable upstream source tree on Python 3.11.18. No open issue or pull request surfaced in searches pairing “volatile” with “load” or “store”, “gated” with “fallback”, and “store” with “coordinate” and “index”. This search cannot rule out duplicates.
+
+### First choice for upstream, observable volatile accesses
+
+The symbolic simplifier turns `STORE(i, LOAD(i))` into a no-op. That is ordinarily useful. A volatile read or write is observable even when it transfers the same value. With a volatile parameter and an independent ordinary output, stock CPU LLVM emitted only the independent STORE. With the guard in place, the IR has one volatile load, one volatile store and the independent store. The ordinary self-copy still disappears. [The test driver](access_check.py) captures the emitted instructions in the [trace](access-trace.json). It uses host storage and never performs device I/O.
+
+The two conditional versions of the fold can remove the same read. Check the underlying PARAM or REFPARAM through `buf_uop` before all three rewrites. The [LLVM renderer](../../tinygrad/renderer/llvmir.py) already checks this flag. I would move that predicate to a common UOp helper in an upstream submission to keep the definitions consistent. Keep the existing nonvolatile emergent-fold tests and add the volatile cases including AFTER. This addresses the identified folds only. Other optimizations can also change observable accesses.
+
+### STORE can lose a coordinate
+
+A (4, 5) parameter indexed at (0, 1) has a scalar target. Three conditional STORE folds rebuild the address from just the first coordinate. Running `sym` on the raw graph changed the target shape from `()` to `(5,)`. The patch keeps those folds restricted to one coordinate. It makes no assumption about how multiple gates should combine. A separate custom kernel wrote exactly two intended cells on all three configurations, so the evidence establishes an isolated symbolic-pass defect. I would submit the coordinate regression separately from the volatile case.
+
+### LOAD can return the wrong shape
+
+A scalar LOAD with an invalid index, a four-element fallback of the same dtype and a false gate passes the tensor verifier. The invalid-index fold then returns the four-element fallback. The proposed patch checks shape equality in structural verification and before substitution. It includes positive scalar and vector tests. The open compatibility question is whether this compiler stage should explicitly broadcast some scalar fallbacks. Exact equality is conservative and can also decline symbolically equivalent shapes. Test more vector and image backends before broadening this rule. The [timings](access-results.md#measurements) show why a general shape traversal is worth avoiding.
+
+### Reproduce the tests
+
+Use a disposable upstream checkout, set `LAB` to the absolute path of the experiment directory and install tinygrad's test dependencies, including Z3 and CPU LLVM. The first pytest command should fail all three new tests. The patches share a target file and may be applied separately.
+
+```bash
+export PYTHONPATH="$PWD" DEV=CPU:LLVM PARALLEL=0 SPEC=1 UPAT_COMPILE=1
+for patch in upstream-access upstream-load-fallback; do git apply --include='test/*' "$LAB/$patch.diff"; done
+python3.11 -m pytest -q -n12 test/null/{test_uop_graph,test_uop_symbolic}.py \
+  -k 'volatile_store_load or conditional_store_preserves_coordinates or gated_load_fallback_shape'
+for patch in upstream-access upstream-load-fallback; do git apply --include='tinygrad/*' "$LAB/$patch.diff"; done
+python3.11 -m pytest -q -n12 test/null/{test_uop_graph,test_uop_symbolic,test_uops,test_validate_oob,test_simplify_valid_idx}.py \
+  test/runtime/{test_after,test_effect,test_range_movement}.py
+```

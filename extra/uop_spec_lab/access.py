@@ -68,11 +68,11 @@ def definition(n: Node) -> str:
 """
     verify += f"""    if len(root.src) == {len(env)}:
         gate = root.src[{slots[condition]}]
-        if gate.dtype is not dtypes.bool:
+        if not types.boolean(gate):
             return None
 """
     if read:
-        verify += f"""        if not types.matches_dtype(root.src[{slots[payload]}], addr.dtype) or root.src[{slots[payload]}]._shape != addr._shape:
+        verify += f"""        if not types.compatible_fallback(addr, root.src[{slots[payload]}]):
             return False
 """
     source = module(op, "", f'''ROLES = ({", ".join(map(json.dumps, order))})
@@ -151,9 +151,10 @@ def law(n: Node, op: str) -> tuple[str, str]:
         else:
             _, alt, gate = lhs.args
             check(len(refs) == 3 and rhs == alt, n, "expected the gated fallback")
-            need[apply("boolean", gate)] = f"{refs[gate]}.dtype is dtypes.bool"
-            need[apply("matches_dtype", alt, Expr("dtype", "DType", (addr,)))] = f"types.matches_dtype({refs[alt]}, {a}.dtype)"
-            need[apply("fallback_shape", alt, addr)] = f"{refs[alt]}._shape == {a}._shape"
+            need[apply("boolean", gate)] = f"types.boolean({refs[gate]})"
+            proof = f"types.compatible_fallback({a}, {refs[alt]})"
+            need[apply("matches_dtype", alt, Expr("dtype", "DType", (addr,)))] = proof
+            need[apply("fallback_shape", alt, addr)] = proof
             answer = refs[alt]
     else:
         data = lhs.args[1]
@@ -180,13 +181,13 @@ def law(n: Node, op: str) -> tuple[str, str]:
                 check(kept in refs and (yes == load or no in (load, apply("invalid"))) and
                       rhs == apply("STORE", apply("masked", addr, cond), kept), n, "wrong conditional address, value or polarity")
                 need[apply("single_coordinate", addr)] = f"{a}.op is Ops.INDEX and len({a}.src) == 2"
-                need[apply("boolean", gate)] = f"{refs[gate]}.dtype is dtypes.bool"
+                need[apply("boolean", gate)] = f"types.boolean({refs[gate]})"
                 mask = refs[gate] + (".logical_not()" if cond != gate else "")
                 answer = f"{a}.src[0].index({a}.src[1].valid({mask})).store({refs[kept]})"
             if data == load or load in data.args:
                 need[apply("nonvolatile", addr)] = f"types.nonvolatile({a})"
     check(len(guards) == len(need) and set(guards) == need.keys(), n, f"missing or unsupported {op} proof")
-    tests.extend(need.values())
+    tests.extend(dict.fromkeys(need.values()))  # a single primitive can establish multiple premises
     return target, rewrite(n, op, terms, early, "root: UOp", [atom(t) for t in tests], answer)
 
 

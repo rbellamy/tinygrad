@@ -1,0 +1,747 @@
+{
+  "generation": {
+    "load": {
+      "access.py": 123,
+      "generate.py": 54,
+      "grammar.py": 53,
+      "typed.py": 19,
+      "verification.py": 33
+    },
+    "store": {
+      "access.py": 143,
+      "generate.py": 54,
+      "grammar.py": 53,
+      "typed.py": 19,
+      "verification.py": 33
+    },
+    "both": {
+      "access.py": 110,
+      "generate.py": 54,
+      "grammar.py": 53,
+      "typed.py": 19,
+      "verification.py": 33
+    },
+    "pair": {
+      "access.py": 156,
+      "generate.py": 54,
+      "grammar.py": 53,
+      "typed.py": 19,
+      "verification.py": 33
+    },
+    "prior_nine": {
+      "generate.py": 51,
+      "grammar.py": 53,
+      "typed.py": 19,
+      "verification.py": 33
+    }
+  },
+  "PYTHON": {
+    "handwritten": {
+      "ins": [
+        0,
+        1
+      ],
+      "outs": [
+        0
+      ],
+      "fallback_rejected": false,
+      "volatile_load_retained": [
+        false,
+        false,
+        false
+      ],
+      "conditional_store_shapes": [
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ]
+      ],
+      "conditional": [
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "gated": [
+        10,
+        11,
+        12,
+        0,
+        0,
+        -1
+      ]
+    },
+    "fixed": {
+      "ins": [
+        0,
+        1
+      ],
+      "outs": [
+        0
+      ],
+      "fallback_rejected": true,
+      "volatile_load_retained": [
+        true,
+        true,
+        true
+      ],
+      "conditional_store_shapes": [
+        [],
+        [],
+        []
+      ],
+      "conditional": [
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "gated": [
+        10,
+        11,
+        12,
+        0,
+        0,
+        -1
+      ]
+    },
+    "generated": {
+      "ins": [
+        0,
+        1
+      ],
+      "outs": [
+        0
+      ],
+      "fallback_rejected": true,
+      "volatile_load_retained": [
+        true,
+        true,
+        true
+      ],
+      "conditional_store_shapes": [
+        [],
+        [],
+        []
+      ],
+      "conditional": [
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "gated": [
+        10,
+        11,
+        12,
+        0,
+        0,
+        -1
+      ]
+    },
+    "joint": {
+      "ins": [
+        0,
+        1
+      ],
+      "outs": [
+        0
+      ],
+      "fallback_rejected": true,
+      "volatile_load_retained": [
+        true,
+        true,
+        true
+      ],
+      "conditional_store_shapes": [
+        [],
+        [],
+        []
+      ],
+      "conditional": [
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "gated": [
+        10,
+        11,
+        12,
+        0,
+        0,
+        -1
+      ]
+    },
+    "conversions": {
+      "outer_first": [
+        1,
+        2048.0,
+        1.0
+      ],
+      "ordered": [
+        1,
+        2048.0,
+        1.0
+      ],
+      "kept_layout": [
+        true,
+        true,
+        true
+      ],
+      "wrapped": [
+        1,
+        255,
+        0,
+        255
+      ],
+      "bits": [
+        1065353216,
+        2147483648,
+        3223322624,
+        1040187392
+      ],
+      "words": [
+        50462976,
+        117835012
+      ]
+    },
+    "first_seven": {
+      "counts": {
+        "ordered": 5,
+        "rejected": 3408,
+        "selected": 344,
+        "shared": 16
+      },
+      "promotion": {
+        "dtypes.u8": {
+          "raw": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0
+          },
+          "normalized": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0
+          }
+        },
+        "dtypes.f16": {
+          "raw": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048
+          },
+          "normalized": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048
+          }
+        }
+      },
+      "image": [
+        "dtypes.f32",
+        "dtypes.f32"
+      ],
+      "other_five": {
+        "certified": [
+          "RESHAPE",
+          "EXPAND",
+          "PERMUTE",
+          "PAD",
+          "SHRINK"
+        ],
+        "elements": 18
+      }
+    }
+  },
+  "CPU:LLVM": {
+    "handwritten": {
+      "ins": [
+        0,
+        1
+      ],
+      "outs": [
+        0
+      ],
+      "fallback_rejected": false,
+      "volatile_load_retained": [
+        false,
+        false,
+        false
+      ],
+      "conditional_store_shapes": [
+        [
+          5
+        ],
+        [
+          5
+        ],
+        [
+          5
+        ]
+      ],
+      "volatile_llvm": {
+        "accesses": [
+          "STORE"
+        ],
+        "volatile": []
+      },
+      "ordinary_llvm": {
+        "accesses": [
+          "STORE"
+        ],
+        "volatile": []
+      },
+      "conditional": [
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "gated": [
+        10,
+        11,
+        12,
+        0,
+        0,
+        -1
+      ]
+    },
+    "fixed": {
+      "ins": [
+        0,
+        1
+      ],
+      "outs": [
+        0
+      ],
+      "fallback_rejected": true,
+      "volatile_load_retained": [
+        true,
+        true,
+        true
+      ],
+      "conditional_store_shapes": [
+        [],
+        [],
+        []
+      ],
+      "volatile_llvm": {
+        "accesses": [
+          "LOAD",
+          "STORE",
+          "STORE"
+        ],
+        "volatile": [
+          "%v1 = load volatile i32, i32* %v0, align 4",
+          "store volatile i32 %v1, i32* %v0, align 4"
+        ]
+      },
+      "ordinary_llvm": {
+        "accesses": [
+          "STORE"
+        ],
+        "volatile": []
+      },
+      "conditional": [
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "gated": [
+        10,
+        11,
+        12,
+        0,
+        0,
+        -1
+      ]
+    },
+    "generated": {
+      "ins": [
+        0,
+        1
+      ],
+      "outs": [
+        0
+      ],
+      "fallback_rejected": true,
+      "volatile_load_retained": [
+        true,
+        true,
+        true
+      ],
+      "conditional_store_shapes": [
+        [],
+        [],
+        []
+      ],
+      "volatile_llvm": {
+        "accesses": [
+          "LOAD",
+          "STORE",
+          "STORE"
+        ],
+        "volatile": [
+          "%v1 = load volatile i32, i32* %v0, align 4",
+          "store volatile i32 %v1, i32* %v0, align 4"
+        ]
+      },
+      "ordinary_llvm": {
+        "accesses": [
+          "STORE"
+        ],
+        "volatile": []
+      },
+      "conditional": [
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "gated": [
+        10,
+        11,
+        12,
+        0,
+        0,
+        -1
+      ]
+    },
+    "joint": {
+      "ins": [
+        0,
+        1
+      ],
+      "outs": [
+        0
+      ],
+      "fallback_rejected": true,
+      "volatile_load_retained": [
+        true,
+        true,
+        true
+      ],
+      "conditional_store_shapes": [
+        [],
+        [],
+        []
+      ],
+      "volatile_llvm": {
+        "accesses": [
+          "LOAD",
+          "STORE",
+          "STORE"
+        ],
+        "volatile": [
+          "%v1 = load volatile i32, i32* %v0, align 4",
+          "store volatile i32 %v1, i32* %v0, align 4"
+        ]
+      },
+      "ordinary_llvm": {
+        "accesses": [
+          "STORE"
+        ],
+        "volatile": []
+      },
+      "conditional": [
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          7,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "gated": [
+        10,
+        11,
+        12,
+        0,
+        0,
+        -1
+      ]
+    },
+    "conversions": {
+      "outer_first": [
+        1,
+        2048.0,
+        1.0
+      ],
+      "ordered": [
+        1,
+        2048.0,
+        1.0
+      ],
+      "kept_layout": [
+        true,
+        true,
+        true
+      ],
+      "wrapped": [
+        1,
+        255,
+        0,
+        255
+      ],
+      "bits": [
+        1065353216,
+        2147483648,
+        3223322624,
+        1040187392
+      ],
+      "words": [
+        50462976,
+        117835012
+      ]
+    },
+    "first_seven": {
+      "counts": {
+        "ordered": 5,
+        "rejected": 3408,
+        "selected": 344,
+        "shared": 16
+      },
+      "promotion": {
+        "dtypes.u8": {
+          "raw": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0,
+            "tensor": 0
+          },
+          "normalized": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0,
+            "tensor": 0
+          }
+        },
+        "dtypes.f16": {
+          "raw": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048,
+            "tensor": 2048
+          },
+          "normalized": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048,
+            "tensor": 2048
+          }
+        }
+      },
+      "image": [
+        "dtypes.f32",
+        "dtypes.f32"
+      ],
+      "other_five": {
+        "certified": [
+          "RESHAPE",
+          "EXPAND",
+          "PERMUTE",
+          "PAD",
+          "SHRINK"
+        ],
+        "elements": 18
+      }
+    }
+  }
+}

@@ -35,7 +35,7 @@ def structure(root: UOp) -> bool | None:
         return False
     if len(root.src) == 3:
         gate = root.src[2]
-        if gate.dtype is not dtypes.bool:
+        if not types.boolean(gate):
             return None
     return types.check_address(addr, gate, WRITES)
 
@@ -115,7 +115,7 @@ pattern_redundant = _Predicate(Ops.STORE, {Ops.LOAD}, _lower_pattern_redundant)
 
 # write_if (line 27)
 def rewrite_write_if(root: UOp) -> UOp | None:
-    if not (root.src[1].src[2].src[0] is root.src[0] and root.src[0].op is Ops.INDEX and len(root.src[0].src) == 2 and root.src[1].src[0].dtype is dtypes.bool and types.nonvolatile(root.src[0])):
+    if not (root.src[1].src[2].src[0] is root.src[0] and root.src[0].op is Ops.INDEX and len(root.src[0].src) == 2 and types.boolean(root.src[1].src[0]) and types.nonvolatile(root.src[0])):
         return None
     return root.src[0].src[0].index(root.src[0].src[1].valid(root.src[1].src[0])).store(root.src[1].src[1])
 
@@ -132,7 +132,7 @@ pattern_write_if = _Predicate(Ops.STORE, {Ops.WHERE}, _lower_pattern_write_if)
 
 # write_unless (line 31)
 def rewrite_write_unless(root: UOp) -> UOp | None:
-    if not (root.src[1].src[1].src[0] is root.src[0] and root.src[0].op is Ops.INDEX and len(root.src[0].src) == 2 and root.src[1].src[0].dtype is dtypes.bool and types.nonvolatile(root.src[0])):
+    if not (root.src[1].src[1].src[0] is root.src[0] and root.src[0].op is Ops.INDEX and len(root.src[0].src) == 2 and types.boolean(root.src[1].src[0]) and types.nonvolatile(root.src[0])):
         return None
     return root.src[0].src[0].index(root.src[0].src[1].valid(root.src[1].src[0].logical_not())).store(root.src[1].src[2])
 
@@ -149,7 +149,7 @@ pattern_write_unless = _Predicate(Ops.STORE, {Ops.WHERE}, _lower_pattern_write_u
 
 # write_valid (line 35)
 def rewrite_write_valid(root: UOp) -> UOp | None:
-    if not (root.src[1].src[2].is_invalid and root.src[0].op is Ops.INDEX and len(root.src[0].src) == 2 and root.src[1].src[0].dtype is dtypes.bool):
+    if not (root.src[1].src[2].is_invalid and root.src[0].op is Ops.INDEX and len(root.src[0].src) == 2 and types.boolean(root.src[1].src[0])):
         return None
     return root.src[0].src[0].index(root.src[0].src[1].valid(root.src[1].src[0])).store(root.src[1].src[1])
 

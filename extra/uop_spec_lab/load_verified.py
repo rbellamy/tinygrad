@@ -33,9 +33,9 @@ def structure(root: UOp) -> bool | None:
     addr, gate = root.src[0], None
     if len(root.src) == 3:
         gate = root.src[2]
-        if gate.dtype is not dtypes.bool:
+        if not types.boolean(gate):
             return None
-        if not types.matches_dtype(root.src[1], addr.dtype) or root.src[1]._shape != addr._shape:
+        if not types.compatible_fallback(addr, root.src[1]):
             return False
     return types.check_address(addr, gate, WRITES)
 
@@ -81,7 +81,7 @@ pattern_masked_zero = _Predicate(Ops.LOAD, set(), _lower_pattern_masked_zero)
 
 # masked_fallback (line 19)
 def rewrite_masked_fallback(root: UOp) -> UOp | None:
-    if not (types.invalid_index(root.src[0]) and root.src[2].dtype is dtypes.bool and types.matches_dtype(root.src[1], root.src[0].dtype) and root.src[1]._shape == root.src[0]._shape):
+    if not (types.invalid_index(root.src[0]) and types.boolean(root.src[2]) and types.compatible_fallback(root.src[0], root.src[1])):
         return None
     return root.src[1]
 
