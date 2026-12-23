@@ -1,0 +1,14 @@
+operation STACK(xs: Tensor*) -> y: Tensor {
+  requires same_shape(xs)
+  requires compatible(xs)
+  derives y.shape = stack_shape(xs)
+  derives y.dtype = promote(xs)
+  preserves row_major_sequence(y) == promoted_concat(xs)
+}
+
+# leading(x) enumerates the first axis once in order, starting at zero.
+law rebuild(x: Tensor)
+  when valid(each_index(x, leading(x))) and valid(STACK(each_index(x, leading(x))))
+  STACK(each_index(x, leading(x))) == x
+
+orient rebuild left_to_right in movement_cleanup

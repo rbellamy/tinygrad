@@ -1,0 +1,14 @@
+operation INDEX(x: Tensor, ii: Tensor*) -> y: Tensor {
+  requires index_types(ii)
+  requires in_bounds(x, ii)
+  derives y.shape = index_shape(x.shape, ii)
+  derives y.dtype = access_dtype(x)
+  preserves row_major_sequence(y) == gather(x, ii)
+}
+
+# one(i) is a singleton list of indices. A raw weak lane may need promotion.
+law select(xs: Tensor*, i: Tensor)
+  when valid(STACK(xs)) and valid(INDEX(STACK(xs), one(i)))
+  INDEX(STACK(xs), one(i)) == promoted_at(xs, i)
+
+orient select left_to_right in movement_cleanup

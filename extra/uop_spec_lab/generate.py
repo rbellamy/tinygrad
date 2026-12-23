@@ -20,6 +20,7 @@ Backend = Literal["upat", "uop", "verified"]
 HERE = Path(__file__).resolve().parent
 SPEC, OUTPUT = HERE / "reshape.tspec", HERE / "reshape_generated.py"
 WINDOWS = ("PAD", "SHRINK")
+VARIADIC = ("STACK", "INDEX")
 WINDOW_ARGS = ("Tensor", "Shape", "Shape")
 SIG = {"all_nonnegative": (("Shape",), "Bool"), "rank": (("Shape",), "Int"),
        **{op: (WINDOW_ARGS, "Tensor") for op in WINDOWS},
@@ -30,7 +31,15 @@ SIG = {"all_nonnegative": (("Shape",), "Bool"), "rank": (("Shape",), "Int"),
        "RESHAPE": (("Tensor", "Shape"), "Tensor"), "EXPAND": (("Tensor", "Shape"), "Tensor"),
        "PERMUTE": (("Tensor", "Axes"), "Tensor"), "permutation": (("Axes", "Int"), "Bool"),
        "compose_axes": (("Axes", "Axes"), "Axes"), "reorder": (("Shape", "Axes"), "Shape"),
-       "reindex": (("Tensor", "Axes"), "Sequence")}
+       "reindex": (("Tensor", "Axes"), "Sequence"),
+       "STACK": (("Tensor*",), "Tensor"), "INDEX": (("Tensor", "Tensor*"), "Tensor"),
+       "same_shape": (("Tensor*",), "Bool"), "compatible": (("Tensor*",), "Bool"),
+       "stack_shape": (("Tensor*",), "Shape"), "promote": (("Tensor*",), "Dtype"),
+       "promoted_concat": (("Tensor*",), "Sequence"), "index_types": (("Tensor*",), "Bool"),
+       "in_bounds": (("Tensor", "Tensor*"), "Bool"), "index_shape": (("Shape", "Tensor*"), "Shape"),
+       "access_dtype": (("Tensor",), "Dtype"), "gather": (("Tensor", "Tensor*"), "Sequence"),
+       "one": (("Tensor",), "Tensor*"), "leading": (("Tensor",), "Tensor*"),
+       "each_index": (("Tensor", "Tensor*"), "Tensor*"), "promoted_at": (("Tensor*", "Tensor"), "Tensor")}
 
 def check(ok: bool, at: Node, message: str) -> None:
     if not ok:
@@ -45,7 +54,9 @@ def parameters(n: Node) -> dict[str, str]:
     env: dict[str, str] = {}
     for binding in (n[0], *(tail[0] for tail in n.children[1:])):
         name, kind = identifier(binding[0]), binding[1].text
-        check(name not in env and kind in ("Tensor", "Shape", "Axes"), binding, f"duplicate or invalid binding {name}: {kind}")
+        if len(binding.children) == 3:
+            kind += "*"
+        check(name not in env and kind in ("Tensor", "Shape", "Axes", "Tensor*"), binding, f"duplicate or invalid binding {name}: {kind}")
         env[name] = kind
     return env
 
@@ -219,6 +230,11 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
     key = n[0].text
     env = parameters(n[1])
     out = identifier(n[2][0])
+    check(len(n[2].children) == 2, n[2], "expected a single result")
+    if key in VARIADIC:
+        from variadic import emit_operation
+        check(backend == "verified", n, f"{key} requires the verified backend")
+        return emit_operation(n)
     window = key in WINDOWS
     check(key in ("RESHAPE", "EXPAND", "PERMUTE", *WINDOWS) and tuple(env.values()) == SIG[key][0], n, "unsupported movement signature")
     check(not window or backend == "verified", n, f"{key} requires the verified backend")
@@ -653,6 +669,10 @@ def law(n: Node, *, eliminate_dead: bool = True, strategy: Strategy = "independe
     lhs, rhs = (expr(t, env) for t in n.children[-2:])
     op = operation_spec[0].text if operation_spec else "RESHAPE"
     check(lhs.name == op and lhs.args != () and rhs.kind == "Tensor", n, "expected a tensor equality")
+    if op in VARIADIC:
+        from variadic import emit_law
+        check(not single, n, "variadic laws do not require single_consumer")
+        return name, emit_law(n, op)
     captures: dict[Expr, str] = {}
     attributes: list[tuple[str, Expr]] = []
     bindings: dict[str, str] = {}
@@ -810,7 +830,7 @@ if __name__ == "__main__":
         default = OUTPUT if args.strategy == "independent" else HERE / f"reshape_{args.strategy}.py"
         if args.backend != "upat":
             default = HERE / f"reshape_{args.strategy}_{args.backend}.py"
-        if args.spec.stem in ("expand", "permute", "pad", "shrink"):
+        if args.spec.stem in ("expand", "permute", "pad", "shrink", "stack", "index"):
             default = HERE / f"{args.spec.stem}_{args.backend}.py"
         build(args.spec, args.out or default, args.check, eliminate_dead=not args.keep_dead_bindings, strategy=args.strategy, backend=args.backend)
     except ValueError as e:

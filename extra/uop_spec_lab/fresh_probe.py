@@ -82,6 +82,7 @@ def main() -> None:
     mode_group.add_argument("--composition", action="store_true", help="compare composition policies on both verified operations")
     mode_group.add_argument("--reuse", action="store_true", help="compare consumer discovery and traversal reuse across graph sizes")
     mode_group.add_argument("--mutation", action="store_true", help="track live consumers as inlining changes the graph")
+    mode_group.add_argument("--lanes", action="store_true", help="compare fresh STACK and INDEX cleanups")
     mode_group.add_argument("--windows", action="store_true", help="compare PAD and SHRINK on fresh views and exports")
     parser.add_argument("--save", type=Path, required=True)
     args = parser.parse_args()
@@ -91,6 +92,10 @@ def main() -> None:
     data = machine(args.cpu)
     keys, metrics, module, mode = VERIFICATION, METRICS, "reshape_generated.py", "--worker"
     dev = "PYTHON"
+    if args.lanes:
+        from lanes_lab import CONFIGS as lane_keys
+        from lanes_bench import METRICS as lane_metrics, BATCHES
+        keys, metrics, mode = lane_keys, lane_metrics, "--lanes-worker"
     if args.windows:
         from windows_lab import CONFIGS as window_keys
         from windows_bench import METRICS as window_metrics, WIDTH as window_width
@@ -118,7 +123,10 @@ def main() -> None:
     rounds = len(sequences) // args.blocks
     rows = []
     with TemporaryDirectory() as tmp:
-        if args.windows:
+        if args.lanes:
+            from lanes_lab import prepare as prepare_lanes
+            trees = prepare_lanes(repo, Path(tmp))
+        elif args.windows:
             from windows_lab import prepare as prepare_windows
             trees = prepare_windows(repo, Path(tmp))
         elif args.reuse or args.mutation:
@@ -133,7 +141,12 @@ def main() -> None:
             trees = prepare(repo, Path(tmp), True, True)
         data.update(batch=BATCH, units="ns per graph", source_sha256=source_digest(repo),
                     staged_sources={k: source_digest(v) for k,v in trees.items()})
-        if args.windows:
+        if args.lanes:
+            data.update(batch=BATCHES, rounds=rounds,
+                        modules={k: {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                                     for p in sorted((v / "tinygrad/uop").glob("*_generated.py"))}
+                                 for k, v in trees.items()})
+        elif args.windows:
             data.update(batch={"shape": BATCH, "sole": BATCH, "shared": BATCH, "wide": BATCH // window_width, "compile": 1},
                         chains_per_wide_graph=window_width, rounds=rounds, compile_n="11 warmup, then 12..17",
                         modules={k: {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
@@ -205,6 +218,9 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["--mutation-worker"]:
         from mutation_bench import worker as mutation_worker
         mutation_worker()
+    elif sys.argv[1:] == ["--lanes-worker"]:
+        from lanes_bench import worker as lanes_worker
+        lanes_worker()
     elif sys.argv[1:] == ["--windows-worker"]:
         from windows_bench import worker as windows_worker
         windows_worker(BATCH)

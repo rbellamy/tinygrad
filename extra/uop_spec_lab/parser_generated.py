@@ -6,7 +6,7 @@ lex = Lexer((
     ("NAT", "[0-9]+", False),
     ("WHITESPACE", "[\\s]+", True),
     ("COMMENT", "(?:\\#)[^\\r\\n]*", True),
-    ("literal", "movement_cleanup|single_consumer|left_to_right|operation|preserves|requires|derives|orient|empty|valid|when|and|law|\\->|<=|==|if|in|\\(|\\)|,|\\.|:|=|\\{|\\}", False),
+    ("literal", "movement_cleanup|single_consumer|left_to_right|operation|preserves|requires|derives|orient|empty|valid|when|and|law|\\->|<=|==|if|in|\\(|\\)|\\*|,|\\.|:|=|\\{|\\}", False),
 ))
 
 parse = Parser(lex, {
@@ -14,7 +14,8 @@ parse = Parser(lex, {
     "operation": [["\"operation\"", "NAME", "\"(\"", "parameters", "\")\"", "\"->\"", "binding", "\"{\"", "clause+", "\"}\""]],
     "parameters": [["binding", "more_param*"]],
     "more_param": [["\",\"", "binding"]],
-    "binding": [["NAME", "\":\"", "NAME"]],
+    "binding": [["NAME", "\":\"", "NAME", "variadic?"]],
+    "variadic": [["\"*\""]],
     "clause": [["require"], ["derive"], ["preserve"]],
     "require": [["\"requires\"", "predicate"]],
     "derive": [["\"derives\"", "attribute", "\"=\"", "expr"]],
