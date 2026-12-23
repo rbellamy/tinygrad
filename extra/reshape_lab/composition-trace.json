@@ -1,0 +1,2873 @@
+{
+  "source_sha256": {
+    "ops.py": "f0a415ab4bf9e49045c75277c33083e8e4ceaeede4e7678dbe1ec618c3e9b1af",
+    "spec.py": "1b91108b03d47ba57a0016684e52ba960902ab0a0a9303ea529d993302e9e740",
+    "movement.py": "dc2bd9ac8cb0fc5cc7a2fb501d5500e69d74b8845692c972ff1067d18f121ca1",
+    "upat.py": "3bc5d4b7a53d15899deb8f9d593dd1bf197b112878e933450e247ad9e8b65651"
+  },
+  "n": 3,
+  "PYTHON": {
+    "handwritten": {
+      "reshape_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 21,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 13,
+            "edges": 15,
+            "pairs": 0,
+            "RESHAPE": 2,
+            "EXPAND": 0,
+            "STACK": 1
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1144,
+          "rewrite_calls": 66,
+          "replacement_entries": 1184
+        },
+        "programs": 1,
+        "instructions": [
+          18
+        ],
+        "sha256": {
+          "values": "884796c9abdd50c5deeaf58316ea872e8c625ea88279068b36f3c389eb073497",
+          "export": "2d59b8917cb54dc612586b079942076d511faa6cb33cb8ca4da0e37edf13e51c",
+          "instructions": [
+            "47040c573701520991c5039cd3117b322fc71f003272a39e55f181cd4fcd8d5b"
+          ],
+          "binaries": [
+            "73c8b18d66245f6a580f4ea04deb3496cdfbdaab2ac668e508253a6703ef1cd7"
+          ],
+          "sources": [
+            "c3039aa9ee68b8715508122ac25a4ee51f3277410f2f32fca01902edbd9eb80c"
+          ]
+        }
+      },
+      "reshape_shared": {
+        "early": {
+          "before": {
+            "nodes": 23,
+            "edges": 33,
+            "pairs": 1,
+            "RESHAPE": 6,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 21,
+            "edges": 29,
+            "pairs": 0,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2049,
+          "rewrite_calls": 114,
+          "replacement_entries": 2073
+        },
+        "programs": 2,
+        "instructions": [
+          18,
+          18
+        ],
+        "sha256": {
+          "values": "87c73d00e75e991c001f44231e26b2daef1cc7deac51f6c5597b3fac5f0e9c56",
+          "export": "5651c0b01891ff5d1c3ee9d1b351108353bccf0b21459cc77d6349744e41a791",
+          "instructions": [
+            "47040c573701520991c5039cd3117b322fc71f003272a39e55f181cd4fcd8d5b",
+            "28cedf3693c4a8b60e23288ea6788dca19b84dc815fa100a0745d0a3eb2832d2"
+          ],
+          "binaries": [
+            "73c8b18d66245f6a580f4ea04deb3496cdfbdaab2ac668e508253a6703ef1cd7",
+            "1e60c9d6e58bfa5d0fca96fb5e3e9a0f9e4fd4dac9bc62c780360fec403c74bf"
+          ],
+          "sources": [
+            "c3039aa9ee68b8715508122ac25a4ee51f3277410f2f32fca01902edbd9eb80c",
+            "2e6ce2ce8dfd40653052253a736cfe1e9fc33a9a59b37eae084464bad94e7a23"
+          ]
+        }
+      },
+      "expand_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 20,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 1
+          },
+          "after": {
+            "nodes": 15,
+            "edges": 18,
+            "pairs": 1,
+            "RESHAPE": 1,
+            "EXPAND": 2,
+            "STACK": 1
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1327,
+          "rewrite_calls": 67,
+          "replacement_entries": 1370
+        },
+        "programs": 1,
+        "instructions": [
+          18
+        ],
+        "sha256": {
+          "values": "6a0f76a3ffaf46ad68cdcb9d6bd7cdbc1bac6a54d06d171065e8e0e8a554c94b",
+          "export": "38f3237c0cec4e276b95fed9c35270ded57b0b456ef5a16a30b67a5ecf5ba43e",
+          "instructions": [
+            "ba2b2f8f23d2f4b85e26ffbb121d890208784db6dfe03b0f9a2924460283adbc"
+          ],
+          "binaries": [
+            "f8dc654d607c3cc1d53e176128d7da797aebbf48917009e9a025769bb64a2831"
+          ],
+          "sources": [
+            "968552bec0138aac03f314f745901468a59d8a7bf0ec68c06bc3642663169048"
+          ]
+        }
+      },
+      "expand_sole_wide": {
+        "early": {
+          "before": {
+            "nodes": 19,
+            "edges": 26,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 3
+          },
+          "after": {
+            "nodes": 18,
+            "edges": 24,
+            "pairs": 1,
+            "RESHAPE": 1,
+            "EXPAND": 2,
+            "STACK": 3
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1639,
+          "rewrite_calls": 72,
+          "replacement_entries": 1642
+        },
+        "programs": 1,
+        "instructions": [
+          25
+        ],
+        "sha256": {
+          "values": "dde0de865b0fde2e36fa24f69838b610751c5265f43b170b673ec2f445dcb709",
+          "export": "d36b6817e16423b7e91106c92ad92b22a1e5e712f6d758941ddfc4741edfa09a",
+          "instructions": [
+            "2fcd07092b4fb1da009853976ba991881ffc43d2490f2879c2c3276720de0cf0"
+          ],
+          "binaries": [
+            "c7387239f574e611ba6dfa635391b7c97c0eb7774584b2d26109ea079c8940de"
+          ],
+          "sources": [
+            "7f8b6da9b78ff035795c23ce0e84ca4fbdcc3192a6ed3a0b46af7159aafab0a9"
+          ]
+        }
+      },
+      "expand_shared": {
+        "early": {
+          "before": {
+            "nodes": 25,
+            "edges": 34,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 23,
+            "edges": 30,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2317,
+          "rewrite_calls": 116,
+          "replacement_entries": 2365
+        },
+        "programs": 2,
+        "instructions": [
+          18,
+          18
+        ],
+        "sha256": {
+          "values": "5500be92ec112c516ad4466f134729092972bcb4639b7cf358fdb3dfb052f8d2",
+          "export": "b9fd6e5940e5fe22ab7e271dabd5309873cc57c7775653146bd60c392e2dbcdf",
+          "instructions": [
+            "ba2b2f8f23d2f4b85e26ffbb121d890208784db6dfe03b0f9a2924460283adbc",
+            "dc6b234488ab482736c85c3d01b938a295c7ba65b43d816d40484646ce6720b4"
+          ],
+          "binaries": [
+            "f8dc654d607c3cc1d53e176128d7da797aebbf48917009e9a025769bb64a2831",
+            "66fdf391caaffb177334ed400bb8d782397584bb6b144efa67e3aff4daeeb8c8"
+          ],
+          "sources": [
+            "968552bec0138aac03f314f745901468a59d8a7bf0ec68c06bc3642663169048",
+            "37591ce8fb779590990f03d439645ebff8480cd55d397a8b49c66b371a883f1a"
+          ]
+        }
+      },
+      "expand_shared_wide": {
+        "early": {
+          "before": {
+            "nodes": 28,
+            "edges": 41,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 4
+          },
+          "after": {
+            "nodes": 26,
+            "edges": 37,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 4
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2871,
+          "rewrite_calls": 126,
+          "replacement_entries": 2876
+        },
+        "programs": 2,
+        "instructions": [
+          25,
+          23
+        ],
+        "sha256": {
+          "values": "3bcbec8a3bedfe344c9b9387111a577f7b7cb70de461f6d1f18b426dec1147cf",
+          "export": "9623278e1b67cbee8cbeead87c608b6a25a6ce5c9a29359e0d5559ee9e076d47",
+          "instructions": [
+            "2fcd07092b4fb1da009853976ba991881ffc43d2490f2879c2c3276720de0cf0",
+            "7b12cef410178785f90c17eddd0ab7b38cc304ece8fd2bdc93b3b480593f1aab"
+          ],
+          "binaries": [
+            "c7387239f574e611ba6dfa635391b7c97c0eb7774584b2d26109ea079c8940de",
+            "71428bf2e09ef0dabba930245ff3459f62c0bf2a5b9cddc5f9148c82ebb5642e"
+          ],
+          "sources": [
+            "7f8b6da9b78ff035795c23ce0e84ca4fbdcc3192a6ed3a0b46af7159aafab0a9",
+            "93e8909ecde9395067d071caf9438c8183548e09a3b3cef0679a4d24d935d938"
+          ]
+        }
+      }
+    },
+    "never": {
+      "reshape_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 21,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 15,
+            "edges": 19,
+            "pairs": 1,
+            "RESHAPE": 3,
+            "EXPAND": 0,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1258,
+          "rewrite_calls": 74,
+          "replacement_entries": 1311
+        },
+        "programs": 1,
+        "instructions": [
+          18
+        ],
+        "sha256": {
+          "values": "884796c9abdd50c5deeaf58316ea872e8c625ea88279068b36f3c389eb073497",
+          "export": "2d59b8917cb54dc612586b079942076d511faa6cb33cb8ca4da0e37edf13e51c",
+          "instructions": [
+            "47040c573701520991c5039cd3117b322fc71f003272a39e55f181cd4fcd8d5b"
+          ],
+          "binaries": [
+            "73c8b18d66245f6a580f4ea04deb3496cdfbdaab2ac668e508253a6703ef1cd7"
+          ],
+          "sources": [
+            "c3039aa9ee68b8715508122ac25a4ee51f3277410f2f32fca01902edbd9eb80c"
+          ]
+        }
+      },
+      "reshape_shared": {
+        "early": {
+          "before": {
+            "nodes": 23,
+            "edges": 33,
+            "pairs": 1,
+            "RESHAPE": 6,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 21,
+            "edges": 29,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2159,
+          "rewrite_calls": 122,
+          "replacement_entries": 2196
+        },
+        "programs": 2,
+        "instructions": [
+          18,
+          18
+        ],
+        "sha256": {
+          "values": "87c73d00e75e991c001f44231e26b2daef1cc7deac51f6c5597b3fac5f0e9c56",
+          "export": "5651c0b01891ff5d1c3ee9d1b351108353bccf0b21459cc77d6349744e41a791",
+          "instructions": [
+            "47040c573701520991c5039cd3117b322fc71f003272a39e55f181cd4fcd8d5b",
+            "28cedf3693c4a8b60e23288ea6788dca19b84dc815fa100a0745d0a3eb2832d2"
+          ],
+          "binaries": [
+            "73c8b18d66245f6a580f4ea04deb3496cdfbdaab2ac668e508253a6703ef1cd7",
+            "1e60c9d6e58bfa5d0fca96fb5e3e9a0f9e4fd4dac9bc62c780360fec403c74bf"
+          ],
+          "sources": [
+            "c3039aa9ee68b8715508122ac25a4ee51f3277410f2f32fca01902edbd9eb80c",
+            "2e6ce2ce8dfd40653052253a736cfe1e9fc33a9a59b37eae084464bad94e7a23"
+          ]
+        }
+      },
+      "expand_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 20,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 1
+          },
+          "after": {
+            "nodes": 15,
+            "edges": 18,
+            "pairs": 1,
+            "RESHAPE": 1,
+            "EXPAND": 2,
+            "STACK": 1
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1327,
+          "rewrite_calls": 67,
+          "replacement_entries": 1370
+        },
+        "programs": 1,
+        "instructions": [
+          18
+        ],
+        "sha256": {
+          "values": "6a0f76a3ffaf46ad68cdcb9d6bd7cdbc1bac6a54d06d171065e8e0e8a554c94b",
+          "export": "38f3237c0cec4e276b95fed9c35270ded57b0b456ef5a16a30b67a5ecf5ba43e",
+          "instructions": [
+            "ba2b2f8f23d2f4b85e26ffbb121d890208784db6dfe03b0f9a2924460283adbc"
+          ],
+          "binaries": [
+            "f8dc654d607c3cc1d53e176128d7da797aebbf48917009e9a025769bb64a2831"
+          ],
+          "sources": [
+            "968552bec0138aac03f314f745901468a59d8a7bf0ec68c06bc3642663169048"
+          ]
+        }
+      },
+      "expand_sole_wide": {
+        "early": {
+          "before": {
+            "nodes": 19,
+            "edges": 26,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 3
+          },
+          "after": {
+            "nodes": 18,
+            "edges": 24,
+            "pairs": 1,
+            "RESHAPE": 1,
+            "EXPAND": 2,
+            "STACK": 3
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1639,
+          "rewrite_calls": 72,
+          "replacement_entries": 1642
+        },
+        "programs": 1,
+        "instructions": [
+          25
+        ],
+        "sha256": {
+          "values": "dde0de865b0fde2e36fa24f69838b610751c5265f43b170b673ec2f445dcb709",
+          "export": "d36b6817e16423b7e91106c92ad92b22a1e5e712f6d758941ddfc4741edfa09a",
+          "instructions": [
+            "2fcd07092b4fb1da009853976ba991881ffc43d2490f2879c2c3276720de0cf0"
+          ],
+          "binaries": [
+            "c7387239f574e611ba6dfa635391b7c97c0eb7774584b2d26109ea079c8940de"
+          ],
+          "sources": [
+            "7f8b6da9b78ff035795c23ce0e84ca4fbdcc3192a6ed3a0b46af7159aafab0a9"
+          ]
+        }
+      },
+      "expand_shared": {
+        "early": {
+          "before": {
+            "nodes": 25,
+            "edges": 34,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 23,
+            "edges": 30,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2317,
+          "rewrite_calls": 116,
+          "replacement_entries": 2365
+        },
+        "programs": 2,
+        "instructions": [
+          18,
+          18
+        ],
+        "sha256": {
+          "values": "5500be92ec112c516ad4466f134729092972bcb4639b7cf358fdb3dfb052f8d2",
+          "export": "b9fd6e5940e5fe22ab7e271dabd5309873cc57c7775653146bd60c392e2dbcdf",
+          "instructions": [
+            "ba2b2f8f23d2f4b85e26ffbb121d890208784db6dfe03b0f9a2924460283adbc",
+            "dc6b234488ab482736c85c3d01b938a295c7ba65b43d816d40484646ce6720b4"
+          ],
+          "binaries": [
+            "f8dc654d607c3cc1d53e176128d7da797aebbf48917009e9a025769bb64a2831",
+            "66fdf391caaffb177334ed400bb8d782397584bb6b144efa67e3aff4daeeb8c8"
+          ],
+          "sources": [
+            "968552bec0138aac03f314f745901468a59d8a7bf0ec68c06bc3642663169048",
+            "37591ce8fb779590990f03d439645ebff8480cd55d397a8b49c66b371a883f1a"
+          ]
+        }
+      },
+      "expand_shared_wide": {
+        "early": {
+          "before": {
+            "nodes": 28,
+            "edges": 41,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 4
+          },
+          "after": {
+            "nodes": 26,
+            "edges": 37,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 4
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2871,
+          "rewrite_calls": 126,
+          "replacement_entries": 2876
+        },
+        "programs": 2,
+        "instructions": [
+          25,
+          23
+        ],
+        "sha256": {
+          "values": "3bcbec8a3bedfe344c9b9387111a577f7b7cb70de461f6d1f18b426dec1147cf",
+          "export": "9623278e1b67cbee8cbeead87c608b6a25a6ce5c9a29359e0d5559ee9e076d47",
+          "instructions": [
+            "2fcd07092b4fb1da009853976ba991881ffc43d2490f2879c2c3276720de0cf0",
+            "7b12cef410178785f90c17eddd0ab7b38cc304ece8fd2bdc93b3b480593f1aab"
+          ],
+          "binaries": [
+            "c7387239f574e611ba6dfa635391b7c97c0eb7774584b2d26109ea079c8940de",
+            "71428bf2e09ef0dabba930245ff3459f62c0bf2a5b9cddc5f9148c82ebb5642e"
+          ],
+          "sources": [
+            "7f8b6da9b78ff035795c23ce0e84ca4fbdcc3192a6ed3a0b46af7159aafab0a9",
+            "93e8909ecde9395067d071caf9438c8183548e09a3b3cef0679a4d24d935d938"
+          ]
+        }
+      }
+    },
+    "always": {
+      "reshape_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 21,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 13,
+            "edges": 15,
+            "pairs": 0,
+            "RESHAPE": 2,
+            "EXPAND": 0,
+            "STACK": 1
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1144,
+          "rewrite_calls": 66,
+          "replacement_entries": 1184
+        },
+        "programs": 1,
+        "instructions": [
+          18
+        ],
+        "sha256": {
+          "values": "884796c9abdd50c5deeaf58316ea872e8c625ea88279068b36f3c389eb073497",
+          "export": "2d59b8917cb54dc612586b079942076d511faa6cb33cb8ca4da0e37edf13e51c",
+          "instructions": [
+            "47040c573701520991c5039cd3117b322fc71f003272a39e55f181cd4fcd8d5b"
+          ],
+          "binaries": [
+            "73c8b18d66245f6a580f4ea04deb3496cdfbdaab2ac668e508253a6703ef1cd7"
+          ],
+          "sources": [
+            "c3039aa9ee68b8715508122ac25a4ee51f3277410f2f32fca01902edbd9eb80c"
+          ]
+        }
+      },
+      "reshape_shared": {
+        "early": {
+          "before": {
+            "nodes": 23,
+            "edges": 33,
+            "pairs": 1,
+            "RESHAPE": 6,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 21,
+            "edges": 29,
+            "pairs": 0,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2049,
+          "rewrite_calls": 114,
+          "replacement_entries": 2073
+        },
+        "programs": 2,
+        "instructions": [
+          18,
+          18
+        ],
+        "sha256": {
+          "values": "87c73d00e75e991c001f44231e26b2daef1cc7deac51f6c5597b3fac5f0e9c56",
+          "export": "5651c0b01891ff5d1c3ee9d1b351108353bccf0b21459cc77d6349744e41a791",
+          "instructions": [
+            "47040c573701520991c5039cd3117b322fc71f003272a39e55f181cd4fcd8d5b",
+            "28cedf3693c4a8b60e23288ea6788dca19b84dc815fa100a0745d0a3eb2832d2"
+          ],
+          "binaries": [
+            "73c8b18d66245f6a580f4ea04deb3496cdfbdaab2ac668e508253a6703ef1cd7",
+            "1e60c9d6e58bfa5d0fca96fb5e3e9a0f9e4fd4dac9bc62c780360fec403c74bf"
+          ],
+          "sources": [
+            "c3039aa9ee68b8715508122ac25a4ee51f3277410f2f32fca01902edbd9eb80c",
+            "2e6ce2ce8dfd40653052253a736cfe1e9fc33a9a59b37eae084464bad94e7a23"
+          ]
+        }
+      },
+      "expand_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 20,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 1
+          },
+          "after": {
+            "nodes": 15,
+            "edges": 18,
+            "pairs": 0,
+            "RESHAPE": 1,
+            "EXPAND": 1,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1326,
+          "rewrite_calls": 67,
+          "replacement_entries": 1370
+        },
+        "programs": 1,
+        "instructions": [
+          18
+        ],
+        "sha256": {
+          "values": "6a0f76a3ffaf46ad68cdcb9d6bd7cdbc1bac6a54d06d171065e8e0e8a554c94b",
+          "export": "38f3237c0cec4e276b95fed9c35270ded57b0b456ef5a16a30b67a5ecf5ba43e",
+          "instructions": [
+            "ba2b2f8f23d2f4b85e26ffbb121d890208784db6dfe03b0f9a2924460283adbc"
+          ],
+          "binaries": [
+            "f8dc654d607c3cc1d53e176128d7da797aebbf48917009e9a025769bb64a2831"
+          ],
+          "sources": [
+            "968552bec0138aac03f314f745901468a59d8a7bf0ec68c06bc3642663169048"
+          ]
+        }
+      },
+      "expand_sole_wide": {
+        "early": {
+          "before": {
+            "nodes": 19,
+            "edges": 26,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 3
+          },
+          "after": {
+            "nodes": 16,
+            "edges": 22,
+            "pairs": 0,
+            "RESHAPE": 1,
+            "EXPAND": 1,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1634,
+          "rewrite_calls": 72,
+          "replacement_entries": 1638
+        },
+        "programs": 1,
+        "instructions": [
+          25
+        ],
+        "sha256": {
+          "values": "dde0de865b0fde2e36fa24f69838b610751c5265f43b170b673ec2f445dcb709",
+          "export": "d36b6817e16423b7e91106c92ad92b22a1e5e712f6d758941ddfc4741edfa09a",
+          "instructions": [
+            "2fcd07092b4fb1da009853976ba991881ffc43d2490f2879c2c3276720de0cf0"
+          ],
+          "binaries": [
+            "c7387239f574e611ba6dfa635391b7c97c0eb7774584b2d26109ea079c8940de"
+          ],
+          "sources": [
+            "7f8b6da9b78ff035795c23ce0e84ca4fbdcc3192a6ed3a0b46af7159aafab0a9"
+          ]
+        }
+      },
+      "expand_shared": {
+        "early": {
+          "before": {
+            "nodes": 25,
+            "edges": 34,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 24,
+            "edges": 32,
+            "pairs": 0,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 3
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2318,
+          "rewrite_calls": 116,
+          "replacement_entries": 2367
+        },
+        "programs": 2,
+        "instructions": [
+          18,
+          18
+        ],
+        "sha256": {
+          "values": "5500be92ec112c516ad4466f134729092972bcb4639b7cf358fdb3dfb052f8d2",
+          "export": "b9fd6e5940e5fe22ab7e271dabd5309873cc57c7775653146bd60c392e2dbcdf",
+          "instructions": [
+            "ba2b2f8f23d2f4b85e26ffbb121d890208784db6dfe03b0f9a2924460283adbc",
+            "dc6b234488ab482736c85c3d01b938a295c7ba65b43d816d40484646ce6720b4"
+          ],
+          "binaries": [
+            "f8dc654d607c3cc1d53e176128d7da797aebbf48917009e9a025769bb64a2831",
+            "66fdf391caaffb177334ed400bb8d782397584bb6b144efa67e3aff4daeeb8c8"
+          ],
+          "sources": [
+            "968552bec0138aac03f314f745901468a59d8a7bf0ec68c06bc3642663169048",
+            "37591ce8fb779590990f03d439645ebff8480cd55d397a8b49c66b371a883f1a"
+          ]
+        }
+      },
+      "expand_shared_wide": {
+        "early": {
+          "before": {
+            "nodes": 28,
+            "edges": 41,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 4
+          },
+          "after": {
+            "nodes": 26,
+            "edges": 39,
+            "pairs": 0,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 4
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2870,
+          "rewrite_calls": 126,
+          "replacement_entries": 2876
+        },
+        "programs": 2,
+        "instructions": [
+          25,
+          23
+        ],
+        "sha256": {
+          "values": "3bcbec8a3bedfe344c9b9387111a577f7b7cb70de461f6d1f18b426dec1147cf",
+          "export": "9623278e1b67cbee8cbeead87c608b6a25a6ce5c9a29359e0d5559ee9e076d47",
+          "instructions": [
+            "2fcd07092b4fb1da009853976ba991881ffc43d2490f2879c2c3276720de0cf0",
+            "7b12cef410178785f90c17eddd0ab7b38cc304ece8fd2bdc93b3b480593f1aab"
+          ],
+          "binaries": [
+            "c7387239f574e611ba6dfa635391b7c97c0eb7774584b2d26109ea079c8940de",
+            "71428bf2e09ef0dabba930245ff3459f62c0bf2a5b9cddc5f9148c82ebb5642e"
+          ],
+          "sources": [
+            "7f8b6da9b78ff035795c23ce0e84ca4fbdcc3192a6ed3a0b46af7159aafab0a9",
+            "93e8909ecde9395067d071caf9438c8183548e09a3b3cef0679a4d24d935d938"
+          ]
+        }
+      }
+    },
+    "mixed": {
+      "reshape_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 21,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 13,
+            "edges": 15,
+            "pairs": 0,
+            "RESHAPE": 2,
+            "EXPAND": 0,
+            "STACK": 1
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1144,
+          "rewrite_calls": 66,
+          "replacement_entries": 1184
+        },
+        "programs": 1,
+        "instructions": [
+          18
+        ],
+        "sha256": {
+          "values": "884796c9abdd50c5deeaf58316ea872e8c625ea88279068b36f3c389eb073497",
+          "export": "2d59b8917cb54dc612586b079942076d511faa6cb33cb8ca4da0e37edf13e51c",
+          "instructions": [
+            "47040c573701520991c5039cd3117b322fc71f003272a39e55f181cd4fcd8d5b"
+          ],
+          "binaries": [
+            "73c8b18d66245f6a580f4ea04deb3496cdfbdaab2ac668e508253a6703ef1cd7"
+          ],
+          "sources": [
+            "c3039aa9ee68b8715508122ac25a4ee51f3277410f2f32fca01902edbd9eb80c"
+          ]
+        }
+      },
+      "reshape_shared": {
+        "early": {
+          "before": {
+            "nodes": 23,
+            "edges": 33,
+            "pairs": 1,
+            "RESHAPE": 6,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 21,
+            "edges": 29,
+            "pairs": 0,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2049,
+          "rewrite_calls": 114,
+          "replacement_entries": 2073
+        },
+        "programs": 2,
+        "instructions": [
+          18,
+          18
+        ],
+        "sha256": {
+          "values": "87c73d00e75e991c001f44231e26b2daef1cc7deac51f6c5597b3fac5f0e9c56",
+          "export": "5651c0b01891ff5d1c3ee9d1b351108353bccf0b21459cc77d6349744e41a791",
+          "instructions": [
+            "47040c573701520991c5039cd3117b322fc71f003272a39e55f181cd4fcd8d5b",
+            "28cedf3693c4a8b60e23288ea6788dca19b84dc815fa100a0745d0a3eb2832d2"
+          ],
+          "binaries": [
+            "73c8b18d66245f6a580f4ea04deb3496cdfbdaab2ac668e508253a6703ef1cd7",
+            "1e60c9d6e58bfa5d0fca96fb5e3e9a0f9e4fd4dac9bc62c780360fec403c74bf"
+          ],
+          "sources": [
+            "c3039aa9ee68b8715508122ac25a4ee51f3277410f2f32fca01902edbd9eb80c",
+            "2e6ce2ce8dfd40653052253a736cfe1e9fc33a9a59b37eae084464bad94e7a23"
+          ]
+        }
+      },
+      "expand_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 20,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 1
+          },
+          "after": {
+            "nodes": 15,
+            "edges": 18,
+            "pairs": 1,
+            "RESHAPE": 1,
+            "EXPAND": 2,
+            "STACK": 1
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1327,
+          "rewrite_calls": 67,
+          "replacement_entries": 1370
+        },
+        "programs": 1,
+        "instructions": [
+          18
+        ],
+        "sha256": {
+          "values": "6a0f76a3ffaf46ad68cdcb9d6bd7cdbc1bac6a54d06d171065e8e0e8a554c94b",
+          "export": "38f3237c0cec4e276b95fed9c35270ded57b0b456ef5a16a30b67a5ecf5ba43e",
+          "instructions": [
+            "ba2b2f8f23d2f4b85e26ffbb121d890208784db6dfe03b0f9a2924460283adbc"
+          ],
+          "binaries": [
+            "f8dc654d607c3cc1d53e176128d7da797aebbf48917009e9a025769bb64a2831"
+          ],
+          "sources": [
+            "968552bec0138aac03f314f745901468a59d8a7bf0ec68c06bc3642663169048"
+          ]
+        }
+      },
+      "expand_sole_wide": {
+        "early": {
+          "before": {
+            "nodes": 19,
+            "edges": 26,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 3
+          },
+          "after": {
+            "nodes": 18,
+            "edges": 24,
+            "pairs": 1,
+            "RESHAPE": 1,
+            "EXPAND": 2,
+            "STACK": 3
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1639,
+          "rewrite_calls": 72,
+          "replacement_entries": 1642
+        },
+        "programs": 1,
+        "instructions": [
+          25
+        ],
+        "sha256": {
+          "values": "dde0de865b0fde2e36fa24f69838b610751c5265f43b170b673ec2f445dcb709",
+          "export": "d36b6817e16423b7e91106c92ad92b22a1e5e712f6d758941ddfc4741edfa09a",
+          "instructions": [
+            "2fcd07092b4fb1da009853976ba991881ffc43d2490f2879c2c3276720de0cf0"
+          ],
+          "binaries": [
+            "c7387239f574e611ba6dfa635391b7c97c0eb7774584b2d26109ea079c8940de"
+          ],
+          "sources": [
+            "7f8b6da9b78ff035795c23ce0e84ca4fbdcc3192a6ed3a0b46af7159aafab0a9"
+          ]
+        }
+      },
+      "expand_shared": {
+        "early": {
+          "before": {
+            "nodes": 25,
+            "edges": 34,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 23,
+            "edges": 30,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2317,
+          "rewrite_calls": 116,
+          "replacement_entries": 2365
+        },
+        "programs": 2,
+        "instructions": [
+          18,
+          18
+        ],
+        "sha256": {
+          "values": "5500be92ec112c516ad4466f134729092972bcb4639b7cf358fdb3dfb052f8d2",
+          "export": "b9fd6e5940e5fe22ab7e271dabd5309873cc57c7775653146bd60c392e2dbcdf",
+          "instructions": [
+            "ba2b2f8f23d2f4b85e26ffbb121d890208784db6dfe03b0f9a2924460283adbc",
+            "dc6b234488ab482736c85c3d01b938a295c7ba65b43d816d40484646ce6720b4"
+          ],
+          "binaries": [
+            "f8dc654d607c3cc1d53e176128d7da797aebbf48917009e9a025769bb64a2831",
+            "66fdf391caaffb177334ed400bb8d782397584bb6b144efa67e3aff4daeeb8c8"
+          ],
+          "sources": [
+            "968552bec0138aac03f314f745901468a59d8a7bf0ec68c06bc3642663169048",
+            "37591ce8fb779590990f03d439645ebff8480cd55d397a8b49c66b371a883f1a"
+          ]
+        }
+      },
+      "expand_shared_wide": {
+        "early": {
+          "before": {
+            "nodes": 28,
+            "edges": 41,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 4
+          },
+          "after": {
+            "nodes": 26,
+            "edges": 37,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 4
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2871,
+          "rewrite_calls": 126,
+          "replacement_entries": 2876
+        },
+        "programs": 2,
+        "instructions": [
+          25,
+          23
+        ],
+        "sha256": {
+          "values": "3bcbec8a3bedfe344c9b9387111a577f7b7cb70de461f6d1f18b426dec1147cf",
+          "export": "9623278e1b67cbee8cbeead87c608b6a25a6ce5c9a29359e0d5559ee9e076d47",
+          "instructions": [
+            "2fcd07092b4fb1da009853976ba991881ffc43d2490f2879c2c3276720de0cf0",
+            "7b12cef410178785f90c17eddd0ab7b38cc304ece8fd2bdc93b3b480593f1aab"
+          ],
+          "binaries": [
+            "c7387239f574e611ba6dfa635391b7c97c0eb7774584b2d26109ea079c8940de",
+            "71428bf2e09ef0dabba930245ff3459f62c0bf2a5b9cddc5f9148c82ebb5642e"
+          ],
+          "sources": [
+            "7f8b6da9b78ff035795c23ce0e84ca4fbdcc3192a6ed3a0b46af7159aafab0a9",
+            "93e8909ecde9395067d071caf9438c8183548e09a3b3cef0679a4d24d935d938"
+          ]
+        }
+      }
+    },
+    "single": {
+      "reshape_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 21,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 13,
+            "edges": 15,
+            "pairs": 0,
+            "RESHAPE": 2,
+            "EXPAND": 0,
+            "STACK": 1
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [
+          16
+        ],
+        "later": {
+          "matcher_calls": 1144,
+          "rewrite_calls": 66,
+          "replacement_entries": 1184
+        },
+        "programs": 1,
+        "instructions": [
+          18
+        ],
+        "sha256": {
+          "values": "884796c9abdd50c5deeaf58316ea872e8c625ea88279068b36f3c389eb073497",
+          "export": "2d59b8917cb54dc612586b079942076d511faa6cb33cb8ca4da0e37edf13e51c",
+          "instructions": [
+            "47040c573701520991c5039cd3117b322fc71f003272a39e55f181cd4fcd8d5b"
+          ],
+          "binaries": [
+            "73c8b18d66245f6a580f4ea04deb3496cdfbdaab2ac668e508253a6703ef1cd7"
+          ],
+          "sources": [
+            "c3039aa9ee68b8715508122ac25a4ee51f3277410f2f32fca01902edbd9eb80c"
+          ]
+        }
+      },
+      "reshape_shared": {
+        "early": {
+          "before": {
+            "nodes": 23,
+            "edges": 33,
+            "pairs": 1,
+            "RESHAPE": 6,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 21,
+            "edges": 29,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [
+          false
+        ],
+        "scan_sizes": [
+          23
+        ],
+        "later": {
+          "matcher_calls": 2159,
+          "rewrite_calls": 122,
+          "replacement_entries": 2196
+        },
+        "programs": 2,
+        "instructions": [
+          18,
+          18
+        ],
+        "sha256": {
+          "values": "87c73d00e75e991c001f44231e26b2daef1cc7deac51f6c5597b3fac5f0e9c56",
+          "export": "5651c0b01891ff5d1c3ee9d1b351108353bccf0b21459cc77d6349744e41a791",
+          "instructions": [
+            "47040c573701520991c5039cd3117b322fc71f003272a39e55f181cd4fcd8d5b",
+            "28cedf3693c4a8b60e23288ea6788dca19b84dc815fa100a0745d0a3eb2832d2"
+          ],
+          "binaries": [
+            "73c8b18d66245f6a580f4ea04deb3496cdfbdaab2ac668e508253a6703ef1cd7",
+            "1e60c9d6e58bfa5d0fca96fb5e3e9a0f9e4fd4dac9bc62c780360fec403c74bf"
+          ],
+          "sources": [
+            "c3039aa9ee68b8715508122ac25a4ee51f3277410f2f32fca01902edbd9eb80c",
+            "2e6ce2ce8dfd40653052253a736cfe1e9fc33a9a59b37eae084464bad94e7a23"
+          ]
+        }
+      },
+      "expand_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 20,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 1
+          },
+          "after": {
+            "nodes": 15,
+            "edges": 18,
+            "pairs": 0,
+            "RESHAPE": 1,
+            "EXPAND": 1,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [
+          16
+        ],
+        "later": {
+          "matcher_calls": 1326,
+          "rewrite_calls": 67,
+          "replacement_entries": 1370
+        },
+        "programs": 1,
+        "instructions": [
+          18
+        ],
+        "sha256": {
+          "values": "6a0f76a3ffaf46ad68cdcb9d6bd7cdbc1bac6a54d06d171065e8e0e8a554c94b",
+          "export": "38f3237c0cec4e276b95fed9c35270ded57b0b456ef5a16a30b67a5ecf5ba43e",
+          "instructions": [
+            "ba2b2f8f23d2f4b85e26ffbb121d890208784db6dfe03b0f9a2924460283adbc"
+          ],
+          "binaries": [
+            "f8dc654d607c3cc1d53e176128d7da797aebbf48917009e9a025769bb64a2831"
+          ],
+          "sources": [
+            "968552bec0138aac03f314f745901468a59d8a7bf0ec68c06bc3642663169048"
+          ]
+        }
+      },
+      "expand_sole_wide": {
+        "early": {
+          "before": {
+            "nodes": 19,
+            "edges": 26,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 3
+          },
+          "after": {
+            "nodes": 16,
+            "edges": 22,
+            "pairs": 0,
+            "RESHAPE": 1,
+            "EXPAND": 1,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [
+          19
+        ],
+        "later": {
+          "matcher_calls": 1634,
+          "rewrite_calls": 72,
+          "replacement_entries": 1638
+        },
+        "programs": 1,
+        "instructions": [
+          25
+        ],
+        "sha256": {
+          "values": "dde0de865b0fde2e36fa24f69838b610751c5265f43b170b673ec2f445dcb709",
+          "export": "d36b6817e16423b7e91106c92ad92b22a1e5e712f6d758941ddfc4741edfa09a",
+          "instructions": [
+            "2fcd07092b4fb1da009853976ba991881ffc43d2490f2879c2c3276720de0cf0"
+          ],
+          "binaries": [
+            "c7387239f574e611ba6dfa635391b7c97c0eb7774584b2d26109ea079c8940de"
+          ],
+          "sources": [
+            "7f8b6da9b78ff035795c23ce0e84ca4fbdcc3192a6ed3a0b46af7159aafab0a9"
+          ]
+        }
+      },
+      "expand_shared": {
+        "early": {
+          "before": {
+            "nodes": 25,
+            "edges": 34,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 23,
+            "edges": 30,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [
+          false
+        ],
+        "scan_sizes": [
+          25
+        ],
+        "later": {
+          "matcher_calls": 2317,
+          "rewrite_calls": 116,
+          "replacement_entries": 2365
+        },
+        "programs": 2,
+        "instructions": [
+          18,
+          18
+        ],
+        "sha256": {
+          "values": "5500be92ec112c516ad4466f134729092972bcb4639b7cf358fdb3dfb052f8d2",
+          "export": "b9fd6e5940e5fe22ab7e271dabd5309873cc57c7775653146bd60c392e2dbcdf",
+          "instructions": [
+            "ba2b2f8f23d2f4b85e26ffbb121d890208784db6dfe03b0f9a2924460283adbc",
+            "dc6b234488ab482736c85c3d01b938a295c7ba65b43d816d40484646ce6720b4"
+          ],
+          "binaries": [
+            "f8dc654d607c3cc1d53e176128d7da797aebbf48917009e9a025769bb64a2831",
+            "66fdf391caaffb177334ed400bb8d782397584bb6b144efa67e3aff4daeeb8c8"
+          ],
+          "sources": [
+            "968552bec0138aac03f314f745901468a59d8a7bf0ec68c06bc3642663169048",
+            "37591ce8fb779590990f03d439645ebff8480cd55d397a8b49c66b371a883f1a"
+          ]
+        }
+      },
+      "expand_shared_wide": {
+        "early": {
+          "before": {
+            "nodes": 28,
+            "edges": 41,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 4
+          },
+          "after": {
+            "nodes": 26,
+            "edges": 37,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 4
+          }
+        },
+        "generated_decisions": [
+          false
+        ],
+        "scan_sizes": [
+          28
+        ],
+        "later": {
+          "matcher_calls": 2871,
+          "rewrite_calls": 126,
+          "replacement_entries": 2876
+        },
+        "programs": 2,
+        "instructions": [
+          25,
+          23
+        ],
+        "sha256": {
+          "values": "3bcbec8a3bedfe344c9b9387111a577f7b7cb70de461f6d1f18b426dec1147cf",
+          "export": "9623278e1b67cbee8cbeead87c608b6a25a6ce5c9a29359e0d5559ee9e076d47",
+          "instructions": [
+            "2fcd07092b4fb1da009853976ba991881ffc43d2490f2879c2c3276720de0cf0",
+            "7b12cef410178785f90c17eddd0ab7b38cc304ece8fd2bdc93b3b480593f1aab"
+          ],
+          "binaries": [
+            "c7387239f574e611ba6dfa635391b7c97c0eb7774584b2d26109ea079c8940de",
+            "71428bf2e09ef0dabba930245ff3459f62c0bf2a5b9cddc5f9148c82ebb5642e"
+          ],
+          "sources": [
+            "7f8b6da9b78ff035795c23ce0e84ca4fbdcc3192a6ed3a0b46af7159aafab0a9",
+            "93e8909ecde9395067d071caf9438c8183548e09a3b3cef0679a4d24d935d938"
+          ]
+        }
+      }
+    }
+  },
+  "CPU:LLVM": {
+    "handwritten": {
+      "reshape_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 21,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 13,
+            "edges": 15,
+            "pairs": 0,
+            "RESHAPE": 2,
+            "EXPAND": 0,
+            "STACK": 1
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 820,
+          "rewrite_calls": 56,
+          "replacement_entries": 772
+        },
+        "programs": 1,
+        "instructions": [
+          25
+        ],
+        "sha256": {
+          "values": "884796c9abdd50c5deeaf58316ea872e8c625ea88279068b36f3c389eb073497",
+          "export": "a83a42192e9a10a7dc5d3a016f36866c7c5d03c16e349bcc6cf0e13b48cfb5ca",
+          "instructions": [
+            "42526fa94ce7d315c0ccbc4ed1fe8de696163e2a17a0ee4f44ce1e19d21ec055"
+          ],
+          "binaries": [
+            "bc0563b4b0bdcab9828f12da1d0356fd4037175cb0a0afb2db3cd7b12b61c9ee"
+          ],
+          "sources": [
+            "342117c404fd38c538c5ea65e41651012338e1c7969e91836c9771668aa8952d"
+          ]
+        }
+      },
+      "reshape_shared": {
+        "early": {
+          "before": {
+            "nodes": 23,
+            "edges": 33,
+            "pairs": 1,
+            "RESHAPE": 6,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 21,
+            "edges": 29,
+            "pairs": 0,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1577,
+          "rewrite_calls": 98,
+          "replacement_entries": 1475
+        },
+        "programs": 2,
+        "instructions": [
+          25,
+          25
+        ],
+        "sha256": {
+          "values": "87c73d00e75e991c001f44231e26b2daef1cc7deac51f6c5597b3fac5f0e9c56",
+          "export": "576736b9b5b3c1f033a2782cc7accf7fb51de23bcff63f9fd3cccdc5500ce1c3",
+          "instructions": [
+            "42526fa94ce7d315c0ccbc4ed1fe8de696163e2a17a0ee4f44ce1e19d21ec055",
+            "fe9ffccbd8adbc5bdcbda9c1f8a58d733ccb286038d9ce556ff15109eb305a5a"
+          ],
+          "binaries": [
+            "bc0563b4b0bdcab9828f12da1d0356fd4037175cb0a0afb2db3cd7b12b61c9ee",
+            "5d3cbb0c0ef42cf87250db11f9f6dfa6120ea3d109a3ca6090f6373892cf310d"
+          ],
+          "sources": [
+            "342117c404fd38c538c5ea65e41651012338e1c7969e91836c9771668aa8952d",
+            "644e9f47dba1036035c00211330f0ece75bf0647eb507166dcb1ed8b9b44b4a3"
+          ]
+        }
+      },
+      "expand_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 20,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 1
+          },
+          "after": {
+            "nodes": 15,
+            "edges": 18,
+            "pairs": 1,
+            "RESHAPE": 1,
+            "EXPAND": 2,
+            "STACK": 1
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1178,
+          "rewrite_calls": 61,
+          "replacement_entries": 1109
+        },
+        "programs": 1,
+        "instructions": [
+          33
+        ],
+        "sha256": {
+          "values": "6a0f76a3ffaf46ad68cdcb9d6bd7cdbc1bac6a54d06d171065e8e0e8a554c94b",
+          "export": "8b206ee530c9081fada8dc61dab41bb7f81ead93cd81274a0db10be131ef4616",
+          "instructions": [
+            "65904bcff3ce554304d5a6ccc28e5e8779e293de3d69187a5e1584afdd79669b"
+          ],
+          "binaries": [
+            "3ee0ddf09929318ba888afae31ab14ac4c889fa10e342d22dfe388c6e3bee038"
+          ],
+          "sources": [
+            "eb62d9b215f0336310c1caaa05ceed42618c9e3c979886ce206bc06cd72bc7d1"
+          ]
+        }
+      },
+      "expand_sole_wide": {
+        "early": {
+          "before": {
+            "nodes": 19,
+            "edges": 26,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 3
+          },
+          "after": {
+            "nodes": 18,
+            "edges": 24,
+            "pairs": 1,
+            "RESHAPE": 1,
+            "EXPAND": 2,
+            "STACK": 3
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1449,
+          "rewrite_calls": 65,
+          "replacement_entries": 1384
+        },
+        "programs": 1,
+        "instructions": [
+          33
+        ],
+        "sha256": {
+          "values": "dde0de865b0fde2e36fa24f69838b610751c5265f43b170b673ec2f445dcb709",
+          "export": "738727abc3cd9198af75f0d3e44b711894737b60ec050bc06f2729acf6cc06bf",
+          "instructions": [
+            "be8f6fbea0aa988515870c44a9c0c74b4ca7e8936aa8d34239e52bbebd36dd8a"
+          ],
+          "binaries": [
+            "0a0ec773c1394975687601eb697163c75ad66e28c6a60b39bdcb83c73b81487c"
+          ],
+          "sources": [
+            "6a28ed3d2ef1f620b2a246f90ddac66e2382b895db31e935b2977d74d3841948"
+          ]
+        }
+      },
+      "expand_shared": {
+        "early": {
+          "before": {
+            "nodes": 25,
+            "edges": 34,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 23,
+            "edges": 30,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2155,
+          "rewrite_calls": 106,
+          "replacement_entries": 2015
+        },
+        "programs": 2,
+        "instructions": [
+          33,
+          33
+        ],
+        "sha256": {
+          "values": "5500be92ec112c516ad4466f134729092972bcb4639b7cf358fdb3dfb052f8d2",
+          "export": "f41a1189b66f416b334f3680867a79ac24868ebbb6338a7aff6bc96e12680350",
+          "instructions": [
+            "65904bcff3ce554304d5a6ccc28e5e8779e293de3d69187a5e1584afdd79669b",
+            "a35a14c965ffcaeaa088c3cc7a9e83e92e48047b08fc363f6ebaadb489a3b1e2"
+          ],
+          "binaries": [
+            "3ee0ddf09929318ba888afae31ab14ac4c889fa10e342d22dfe388c6e3bee038",
+            "dfaab8f0ae1fbc62ea291d99b4e92e48fe5478aae4829b155d245e4ec5d0c599"
+          ],
+          "sources": [
+            "eb62d9b215f0336310c1caaa05ceed42618c9e3c979886ce206bc06cd72bc7d1",
+            "543d6172b8a8f13fbe7a106b3498af42230d0b5f68d874b2725d753758b8f9bc"
+          ]
+        }
+      },
+      "expand_shared_wide": {
+        "early": {
+          "before": {
+            "nodes": 28,
+            "edges": 41,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 4
+          },
+          "after": {
+            "nodes": 26,
+            "edges": 37,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 4
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2535,
+          "rewrite_calls": 112,
+          "replacement_entries": 2400
+        },
+        "programs": 2,
+        "instructions": [
+          33,
+          33
+        ],
+        "sha256": {
+          "values": "3bcbec8a3bedfe344c9b9387111a577f7b7cb70de461f6d1f18b426dec1147cf",
+          "export": "8bfac7a6a657dab4ca779276630b86e19ca7567cba39055fa6ffb2b2b57dd36c",
+          "instructions": [
+            "be8f6fbea0aa988515870c44a9c0c74b4ca7e8936aa8d34239e52bbebd36dd8a",
+            "6d6628f0c98e81b01ad91ddf7c1af1b9dbc50537230ed1b59ef6de839276f979"
+          ],
+          "binaries": [
+            "0a0ec773c1394975687601eb697163c75ad66e28c6a60b39bdcb83c73b81487c",
+            "d1a911cdff23c61c8b5bccf6e18b46d74d07386d895cde085890de3716843dfa"
+          ],
+          "sources": [
+            "6a28ed3d2ef1f620b2a246f90ddac66e2382b895db31e935b2977d74d3841948",
+            "ca7229c0f3ca5322a9caf97d4baffc35569da3dfb886c06bbaad7f754118cd9b"
+          ]
+        }
+      }
+    },
+    "never": {
+      "reshape_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 21,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 15,
+            "edges": 19,
+            "pairs": 1,
+            "RESHAPE": 3,
+            "EXPAND": 0,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 934,
+          "rewrite_calls": 64,
+          "replacement_entries": 899
+        },
+        "programs": 1,
+        "instructions": [
+          25
+        ],
+        "sha256": {
+          "values": "884796c9abdd50c5deeaf58316ea872e8c625ea88279068b36f3c389eb073497",
+          "export": "a83a42192e9a10a7dc5d3a016f36866c7c5d03c16e349bcc6cf0e13b48cfb5ca",
+          "instructions": [
+            "42526fa94ce7d315c0ccbc4ed1fe8de696163e2a17a0ee4f44ce1e19d21ec055"
+          ],
+          "binaries": [
+            "bc0563b4b0bdcab9828f12da1d0356fd4037175cb0a0afb2db3cd7b12b61c9ee"
+          ],
+          "sources": [
+            "342117c404fd38c538c5ea65e41651012338e1c7969e91836c9771668aa8952d"
+          ]
+        }
+      },
+      "reshape_shared": {
+        "early": {
+          "before": {
+            "nodes": 23,
+            "edges": 33,
+            "pairs": 1,
+            "RESHAPE": 6,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 21,
+            "edges": 29,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1687,
+          "rewrite_calls": 106,
+          "replacement_entries": 1598
+        },
+        "programs": 2,
+        "instructions": [
+          25,
+          25
+        ],
+        "sha256": {
+          "values": "87c73d00e75e991c001f44231e26b2daef1cc7deac51f6c5597b3fac5f0e9c56",
+          "export": "576736b9b5b3c1f033a2782cc7accf7fb51de23bcff63f9fd3cccdc5500ce1c3",
+          "instructions": [
+            "42526fa94ce7d315c0ccbc4ed1fe8de696163e2a17a0ee4f44ce1e19d21ec055",
+            "fe9ffccbd8adbc5bdcbda9c1f8a58d733ccb286038d9ce556ff15109eb305a5a"
+          ],
+          "binaries": [
+            "bc0563b4b0bdcab9828f12da1d0356fd4037175cb0a0afb2db3cd7b12b61c9ee",
+            "5d3cbb0c0ef42cf87250db11f9f6dfa6120ea3d109a3ca6090f6373892cf310d"
+          ],
+          "sources": [
+            "342117c404fd38c538c5ea65e41651012338e1c7969e91836c9771668aa8952d",
+            "644e9f47dba1036035c00211330f0ece75bf0647eb507166dcb1ed8b9b44b4a3"
+          ]
+        }
+      },
+      "expand_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 20,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 1
+          },
+          "after": {
+            "nodes": 15,
+            "edges": 18,
+            "pairs": 1,
+            "RESHAPE": 1,
+            "EXPAND": 2,
+            "STACK": 1
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1178,
+          "rewrite_calls": 61,
+          "replacement_entries": 1109
+        },
+        "programs": 1,
+        "instructions": [
+          33
+        ],
+        "sha256": {
+          "values": "6a0f76a3ffaf46ad68cdcb9d6bd7cdbc1bac6a54d06d171065e8e0e8a554c94b",
+          "export": "8b206ee530c9081fada8dc61dab41bb7f81ead93cd81274a0db10be131ef4616",
+          "instructions": [
+            "65904bcff3ce554304d5a6ccc28e5e8779e293de3d69187a5e1584afdd79669b"
+          ],
+          "binaries": [
+            "3ee0ddf09929318ba888afae31ab14ac4c889fa10e342d22dfe388c6e3bee038"
+          ],
+          "sources": [
+            "eb62d9b215f0336310c1caaa05ceed42618c9e3c979886ce206bc06cd72bc7d1"
+          ]
+        }
+      },
+      "expand_sole_wide": {
+        "early": {
+          "before": {
+            "nodes": 19,
+            "edges": 26,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 3
+          },
+          "after": {
+            "nodes": 18,
+            "edges": 24,
+            "pairs": 1,
+            "RESHAPE": 1,
+            "EXPAND": 2,
+            "STACK": 3
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1449,
+          "rewrite_calls": 65,
+          "replacement_entries": 1384
+        },
+        "programs": 1,
+        "instructions": [
+          33
+        ],
+        "sha256": {
+          "values": "dde0de865b0fde2e36fa24f69838b610751c5265f43b170b673ec2f445dcb709",
+          "export": "738727abc3cd9198af75f0d3e44b711894737b60ec050bc06f2729acf6cc06bf",
+          "instructions": [
+            "be8f6fbea0aa988515870c44a9c0c74b4ca7e8936aa8d34239e52bbebd36dd8a"
+          ],
+          "binaries": [
+            "0a0ec773c1394975687601eb697163c75ad66e28c6a60b39bdcb83c73b81487c"
+          ],
+          "sources": [
+            "6a28ed3d2ef1f620b2a246f90ddac66e2382b895db31e935b2977d74d3841948"
+          ]
+        }
+      },
+      "expand_shared": {
+        "early": {
+          "before": {
+            "nodes": 25,
+            "edges": 34,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 23,
+            "edges": 30,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2155,
+          "rewrite_calls": 106,
+          "replacement_entries": 2015
+        },
+        "programs": 2,
+        "instructions": [
+          33,
+          33
+        ],
+        "sha256": {
+          "values": "5500be92ec112c516ad4466f134729092972bcb4639b7cf358fdb3dfb052f8d2",
+          "export": "f41a1189b66f416b334f3680867a79ac24868ebbb6338a7aff6bc96e12680350",
+          "instructions": [
+            "65904bcff3ce554304d5a6ccc28e5e8779e293de3d69187a5e1584afdd79669b",
+            "a35a14c965ffcaeaa088c3cc7a9e83e92e48047b08fc363f6ebaadb489a3b1e2"
+          ],
+          "binaries": [
+            "3ee0ddf09929318ba888afae31ab14ac4c889fa10e342d22dfe388c6e3bee038",
+            "dfaab8f0ae1fbc62ea291d99b4e92e48fe5478aae4829b155d245e4ec5d0c599"
+          ],
+          "sources": [
+            "eb62d9b215f0336310c1caaa05ceed42618c9e3c979886ce206bc06cd72bc7d1",
+            "543d6172b8a8f13fbe7a106b3498af42230d0b5f68d874b2725d753758b8f9bc"
+          ]
+        }
+      },
+      "expand_shared_wide": {
+        "early": {
+          "before": {
+            "nodes": 28,
+            "edges": 41,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 4
+          },
+          "after": {
+            "nodes": 26,
+            "edges": 37,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 4
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2535,
+          "rewrite_calls": 112,
+          "replacement_entries": 2400
+        },
+        "programs": 2,
+        "instructions": [
+          33,
+          33
+        ],
+        "sha256": {
+          "values": "3bcbec8a3bedfe344c9b9387111a577f7b7cb70de461f6d1f18b426dec1147cf",
+          "export": "8bfac7a6a657dab4ca779276630b86e19ca7567cba39055fa6ffb2b2b57dd36c",
+          "instructions": [
+            "be8f6fbea0aa988515870c44a9c0c74b4ca7e8936aa8d34239e52bbebd36dd8a",
+            "6d6628f0c98e81b01ad91ddf7c1af1b9dbc50537230ed1b59ef6de839276f979"
+          ],
+          "binaries": [
+            "0a0ec773c1394975687601eb697163c75ad66e28c6a60b39bdcb83c73b81487c",
+            "d1a911cdff23c61c8b5bccf6e18b46d74d07386d895cde085890de3716843dfa"
+          ],
+          "sources": [
+            "6a28ed3d2ef1f620b2a246f90ddac66e2382b895db31e935b2977d74d3841948",
+            "ca7229c0f3ca5322a9caf97d4baffc35569da3dfb886c06bbaad7f754118cd9b"
+          ]
+        }
+      }
+    },
+    "always": {
+      "reshape_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 21,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 13,
+            "edges": 15,
+            "pairs": 0,
+            "RESHAPE": 2,
+            "EXPAND": 0,
+            "STACK": 1
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 820,
+          "rewrite_calls": 56,
+          "replacement_entries": 772
+        },
+        "programs": 1,
+        "instructions": [
+          25
+        ],
+        "sha256": {
+          "values": "884796c9abdd50c5deeaf58316ea872e8c625ea88279068b36f3c389eb073497",
+          "export": "a83a42192e9a10a7dc5d3a016f36866c7c5d03c16e349bcc6cf0e13b48cfb5ca",
+          "instructions": [
+            "42526fa94ce7d315c0ccbc4ed1fe8de696163e2a17a0ee4f44ce1e19d21ec055"
+          ],
+          "binaries": [
+            "bc0563b4b0bdcab9828f12da1d0356fd4037175cb0a0afb2db3cd7b12b61c9ee"
+          ],
+          "sources": [
+            "342117c404fd38c538c5ea65e41651012338e1c7969e91836c9771668aa8952d"
+          ]
+        }
+      },
+      "reshape_shared": {
+        "early": {
+          "before": {
+            "nodes": 23,
+            "edges": 33,
+            "pairs": 1,
+            "RESHAPE": 6,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 21,
+            "edges": 29,
+            "pairs": 0,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1577,
+          "rewrite_calls": 98,
+          "replacement_entries": 1475
+        },
+        "programs": 2,
+        "instructions": [
+          25,
+          25
+        ],
+        "sha256": {
+          "values": "87c73d00e75e991c001f44231e26b2daef1cc7deac51f6c5597b3fac5f0e9c56",
+          "export": "576736b9b5b3c1f033a2782cc7accf7fb51de23bcff63f9fd3cccdc5500ce1c3",
+          "instructions": [
+            "42526fa94ce7d315c0ccbc4ed1fe8de696163e2a17a0ee4f44ce1e19d21ec055",
+            "fe9ffccbd8adbc5bdcbda9c1f8a58d733ccb286038d9ce556ff15109eb305a5a"
+          ],
+          "binaries": [
+            "bc0563b4b0bdcab9828f12da1d0356fd4037175cb0a0afb2db3cd7b12b61c9ee",
+            "5d3cbb0c0ef42cf87250db11f9f6dfa6120ea3d109a3ca6090f6373892cf310d"
+          ],
+          "sources": [
+            "342117c404fd38c538c5ea65e41651012338e1c7969e91836c9771668aa8952d",
+            "644e9f47dba1036035c00211330f0ece75bf0647eb507166dcb1ed8b9b44b4a3"
+          ]
+        }
+      },
+      "expand_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 20,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 1
+          },
+          "after": {
+            "nodes": 15,
+            "edges": 18,
+            "pairs": 0,
+            "RESHAPE": 1,
+            "EXPAND": 1,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1177,
+          "rewrite_calls": 61,
+          "replacement_entries": 1109
+        },
+        "programs": 1,
+        "instructions": [
+          33
+        ],
+        "sha256": {
+          "values": "6a0f76a3ffaf46ad68cdcb9d6bd7cdbc1bac6a54d06d171065e8e0e8a554c94b",
+          "export": "8b206ee530c9081fada8dc61dab41bb7f81ead93cd81274a0db10be131ef4616",
+          "instructions": [
+            "65904bcff3ce554304d5a6ccc28e5e8779e293de3d69187a5e1584afdd79669b"
+          ],
+          "binaries": [
+            "3ee0ddf09929318ba888afae31ab14ac4c889fa10e342d22dfe388c6e3bee038"
+          ],
+          "sources": [
+            "eb62d9b215f0336310c1caaa05ceed42618c9e3c979886ce206bc06cd72bc7d1"
+          ]
+        }
+      },
+      "expand_sole_wide": {
+        "early": {
+          "before": {
+            "nodes": 19,
+            "edges": 26,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 3
+          },
+          "after": {
+            "nodes": 16,
+            "edges": 22,
+            "pairs": 0,
+            "RESHAPE": 1,
+            "EXPAND": 1,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1444,
+          "rewrite_calls": 65,
+          "replacement_entries": 1380
+        },
+        "programs": 1,
+        "instructions": [
+          33
+        ],
+        "sha256": {
+          "values": "dde0de865b0fde2e36fa24f69838b610751c5265f43b170b673ec2f445dcb709",
+          "export": "738727abc3cd9198af75f0d3e44b711894737b60ec050bc06f2729acf6cc06bf",
+          "instructions": [
+            "be8f6fbea0aa988515870c44a9c0c74b4ca7e8936aa8d34239e52bbebd36dd8a"
+          ],
+          "binaries": [
+            "0a0ec773c1394975687601eb697163c75ad66e28c6a60b39bdcb83c73b81487c"
+          ],
+          "sources": [
+            "6a28ed3d2ef1f620b2a246f90ddac66e2382b895db31e935b2977d74d3841948"
+          ]
+        }
+      },
+      "expand_shared": {
+        "early": {
+          "before": {
+            "nodes": 25,
+            "edges": 34,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 24,
+            "edges": 32,
+            "pairs": 0,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 3
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2156,
+          "rewrite_calls": 106,
+          "replacement_entries": 2017
+        },
+        "programs": 2,
+        "instructions": [
+          33,
+          33
+        ],
+        "sha256": {
+          "values": "5500be92ec112c516ad4466f134729092972bcb4639b7cf358fdb3dfb052f8d2",
+          "export": "f41a1189b66f416b334f3680867a79ac24868ebbb6338a7aff6bc96e12680350",
+          "instructions": [
+            "65904bcff3ce554304d5a6ccc28e5e8779e293de3d69187a5e1584afdd79669b",
+            "a35a14c965ffcaeaa088c3cc7a9e83e92e48047b08fc363f6ebaadb489a3b1e2"
+          ],
+          "binaries": [
+            "3ee0ddf09929318ba888afae31ab14ac4c889fa10e342d22dfe388c6e3bee038",
+            "dfaab8f0ae1fbc62ea291d99b4e92e48fe5478aae4829b155d245e4ec5d0c599"
+          ],
+          "sources": [
+            "eb62d9b215f0336310c1caaa05ceed42618c9e3c979886ce206bc06cd72bc7d1",
+            "543d6172b8a8f13fbe7a106b3498af42230d0b5f68d874b2725d753758b8f9bc"
+          ]
+        }
+      },
+      "expand_shared_wide": {
+        "early": {
+          "before": {
+            "nodes": 28,
+            "edges": 41,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 4
+          },
+          "after": {
+            "nodes": 26,
+            "edges": 39,
+            "pairs": 0,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 4
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2534,
+          "rewrite_calls": 112,
+          "replacement_entries": 2400
+        },
+        "programs": 2,
+        "instructions": [
+          33,
+          33
+        ],
+        "sha256": {
+          "values": "3bcbec8a3bedfe344c9b9387111a577f7b7cb70de461f6d1f18b426dec1147cf",
+          "export": "8bfac7a6a657dab4ca779276630b86e19ca7567cba39055fa6ffb2b2b57dd36c",
+          "instructions": [
+            "be8f6fbea0aa988515870c44a9c0c74b4ca7e8936aa8d34239e52bbebd36dd8a",
+            "6d6628f0c98e81b01ad91ddf7c1af1b9dbc50537230ed1b59ef6de839276f979"
+          ],
+          "binaries": [
+            "0a0ec773c1394975687601eb697163c75ad66e28c6a60b39bdcb83c73b81487c",
+            "d1a911cdff23c61c8b5bccf6e18b46d74d07386d895cde085890de3716843dfa"
+          ],
+          "sources": [
+            "6a28ed3d2ef1f620b2a246f90ddac66e2382b895db31e935b2977d74d3841948",
+            "ca7229c0f3ca5322a9caf97d4baffc35569da3dfb886c06bbaad7f754118cd9b"
+          ]
+        }
+      }
+    },
+    "mixed": {
+      "reshape_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 21,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 13,
+            "edges": 15,
+            "pairs": 0,
+            "RESHAPE": 2,
+            "EXPAND": 0,
+            "STACK": 1
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 820,
+          "rewrite_calls": 56,
+          "replacement_entries": 772
+        },
+        "programs": 1,
+        "instructions": [
+          25
+        ],
+        "sha256": {
+          "values": "884796c9abdd50c5deeaf58316ea872e8c625ea88279068b36f3c389eb073497",
+          "export": "a83a42192e9a10a7dc5d3a016f36866c7c5d03c16e349bcc6cf0e13b48cfb5ca",
+          "instructions": [
+            "42526fa94ce7d315c0ccbc4ed1fe8de696163e2a17a0ee4f44ce1e19d21ec055"
+          ],
+          "binaries": [
+            "bc0563b4b0bdcab9828f12da1d0356fd4037175cb0a0afb2db3cd7b12b61c9ee"
+          ],
+          "sources": [
+            "342117c404fd38c538c5ea65e41651012338e1c7969e91836c9771668aa8952d"
+          ]
+        }
+      },
+      "reshape_shared": {
+        "early": {
+          "before": {
+            "nodes": 23,
+            "edges": 33,
+            "pairs": 1,
+            "RESHAPE": 6,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 21,
+            "edges": 29,
+            "pairs": 0,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1577,
+          "rewrite_calls": 98,
+          "replacement_entries": 1475
+        },
+        "programs": 2,
+        "instructions": [
+          25,
+          25
+        ],
+        "sha256": {
+          "values": "87c73d00e75e991c001f44231e26b2daef1cc7deac51f6c5597b3fac5f0e9c56",
+          "export": "576736b9b5b3c1f033a2782cc7accf7fb51de23bcff63f9fd3cccdc5500ce1c3",
+          "instructions": [
+            "42526fa94ce7d315c0ccbc4ed1fe8de696163e2a17a0ee4f44ce1e19d21ec055",
+            "fe9ffccbd8adbc5bdcbda9c1f8a58d733ccb286038d9ce556ff15109eb305a5a"
+          ],
+          "binaries": [
+            "bc0563b4b0bdcab9828f12da1d0356fd4037175cb0a0afb2db3cd7b12b61c9ee",
+            "5d3cbb0c0ef42cf87250db11f9f6dfa6120ea3d109a3ca6090f6373892cf310d"
+          ],
+          "sources": [
+            "342117c404fd38c538c5ea65e41651012338e1c7969e91836c9771668aa8952d",
+            "644e9f47dba1036035c00211330f0ece75bf0647eb507166dcb1ed8b9b44b4a3"
+          ]
+        }
+      },
+      "expand_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 20,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 1
+          },
+          "after": {
+            "nodes": 15,
+            "edges": 18,
+            "pairs": 1,
+            "RESHAPE": 1,
+            "EXPAND": 2,
+            "STACK": 1
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1178,
+          "rewrite_calls": 61,
+          "replacement_entries": 1109
+        },
+        "programs": 1,
+        "instructions": [
+          33
+        ],
+        "sha256": {
+          "values": "6a0f76a3ffaf46ad68cdcb9d6bd7cdbc1bac6a54d06d171065e8e0e8a554c94b",
+          "export": "8b206ee530c9081fada8dc61dab41bb7f81ead93cd81274a0db10be131ef4616",
+          "instructions": [
+            "65904bcff3ce554304d5a6ccc28e5e8779e293de3d69187a5e1584afdd79669b"
+          ],
+          "binaries": [
+            "3ee0ddf09929318ba888afae31ab14ac4c889fa10e342d22dfe388c6e3bee038"
+          ],
+          "sources": [
+            "eb62d9b215f0336310c1caaa05ceed42618c9e3c979886ce206bc06cd72bc7d1"
+          ]
+        }
+      },
+      "expand_sole_wide": {
+        "early": {
+          "before": {
+            "nodes": 19,
+            "edges": 26,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 3
+          },
+          "after": {
+            "nodes": 18,
+            "edges": 24,
+            "pairs": 1,
+            "RESHAPE": 1,
+            "EXPAND": 2,
+            "STACK": 3
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 1449,
+          "rewrite_calls": 65,
+          "replacement_entries": 1384
+        },
+        "programs": 1,
+        "instructions": [
+          33
+        ],
+        "sha256": {
+          "values": "dde0de865b0fde2e36fa24f69838b610751c5265f43b170b673ec2f445dcb709",
+          "export": "738727abc3cd9198af75f0d3e44b711894737b60ec050bc06f2729acf6cc06bf",
+          "instructions": [
+            "be8f6fbea0aa988515870c44a9c0c74b4ca7e8936aa8d34239e52bbebd36dd8a"
+          ],
+          "binaries": [
+            "0a0ec773c1394975687601eb697163c75ad66e28c6a60b39bdcb83c73b81487c"
+          ],
+          "sources": [
+            "6a28ed3d2ef1f620b2a246f90ddac66e2382b895db31e935b2977d74d3841948"
+          ]
+        }
+      },
+      "expand_shared": {
+        "early": {
+          "before": {
+            "nodes": 25,
+            "edges": 34,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 23,
+            "edges": 30,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2155,
+          "rewrite_calls": 106,
+          "replacement_entries": 2015
+        },
+        "programs": 2,
+        "instructions": [
+          33,
+          33
+        ],
+        "sha256": {
+          "values": "5500be92ec112c516ad4466f134729092972bcb4639b7cf358fdb3dfb052f8d2",
+          "export": "f41a1189b66f416b334f3680867a79ac24868ebbb6338a7aff6bc96e12680350",
+          "instructions": [
+            "65904bcff3ce554304d5a6ccc28e5e8779e293de3d69187a5e1584afdd79669b",
+            "a35a14c965ffcaeaa088c3cc7a9e83e92e48047b08fc363f6ebaadb489a3b1e2"
+          ],
+          "binaries": [
+            "3ee0ddf09929318ba888afae31ab14ac4c889fa10e342d22dfe388c6e3bee038",
+            "dfaab8f0ae1fbc62ea291d99b4e92e48fe5478aae4829b155d245e4ec5d0c599"
+          ],
+          "sources": [
+            "eb62d9b215f0336310c1caaa05ceed42618c9e3c979886ce206bc06cd72bc7d1",
+            "543d6172b8a8f13fbe7a106b3498af42230d0b5f68d874b2725d753758b8f9bc"
+          ]
+        }
+      },
+      "expand_shared_wide": {
+        "early": {
+          "before": {
+            "nodes": 28,
+            "edges": 41,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 4
+          },
+          "after": {
+            "nodes": 26,
+            "edges": 37,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 4
+          }
+        },
+        "generated_decisions": [],
+        "scan_sizes": [],
+        "later": {
+          "matcher_calls": 2535,
+          "rewrite_calls": 112,
+          "replacement_entries": 2400
+        },
+        "programs": 2,
+        "instructions": [
+          33,
+          33
+        ],
+        "sha256": {
+          "values": "3bcbec8a3bedfe344c9b9387111a577f7b7cb70de461f6d1f18b426dec1147cf",
+          "export": "8bfac7a6a657dab4ca779276630b86e19ca7567cba39055fa6ffb2b2b57dd36c",
+          "instructions": [
+            "be8f6fbea0aa988515870c44a9c0c74b4ca7e8936aa8d34239e52bbebd36dd8a",
+            "6d6628f0c98e81b01ad91ddf7c1af1b9dbc50537230ed1b59ef6de839276f979"
+          ],
+          "binaries": [
+            "0a0ec773c1394975687601eb697163c75ad66e28c6a60b39bdcb83c73b81487c",
+            "d1a911cdff23c61c8b5bccf6e18b46d74d07386d895cde085890de3716843dfa"
+          ],
+          "sources": [
+            "6a28ed3d2ef1f620b2a246f90ddac66e2382b895db31e935b2977d74d3841948",
+            "ca7229c0f3ca5322a9caf97d4baffc35569da3dfb886c06bbaad7f754118cd9b"
+          ]
+        }
+      }
+    },
+    "single": {
+      "reshape_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 21,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 13,
+            "edges": 15,
+            "pairs": 0,
+            "RESHAPE": 2,
+            "EXPAND": 0,
+            "STACK": 1
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [
+          16
+        ],
+        "later": {
+          "matcher_calls": 820,
+          "rewrite_calls": 56,
+          "replacement_entries": 772
+        },
+        "programs": 1,
+        "instructions": [
+          25
+        ],
+        "sha256": {
+          "values": "884796c9abdd50c5deeaf58316ea872e8c625ea88279068b36f3c389eb073497",
+          "export": "a83a42192e9a10a7dc5d3a016f36866c7c5d03c16e349bcc6cf0e13b48cfb5ca",
+          "instructions": [
+            "42526fa94ce7d315c0ccbc4ed1fe8de696163e2a17a0ee4f44ce1e19d21ec055"
+          ],
+          "binaries": [
+            "bc0563b4b0bdcab9828f12da1d0356fd4037175cb0a0afb2db3cd7b12b61c9ee"
+          ],
+          "sources": [
+            "342117c404fd38c538c5ea65e41651012338e1c7969e91836c9771668aa8952d"
+          ]
+        }
+      },
+      "reshape_shared": {
+        "early": {
+          "before": {
+            "nodes": 23,
+            "edges": 33,
+            "pairs": 1,
+            "RESHAPE": 6,
+            "EXPAND": 0,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 21,
+            "edges": 29,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 0,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [
+          false
+        ],
+        "scan_sizes": [
+          23
+        ],
+        "later": {
+          "matcher_calls": 1687,
+          "rewrite_calls": 106,
+          "replacement_entries": 1598
+        },
+        "programs": 2,
+        "instructions": [
+          25,
+          25
+        ],
+        "sha256": {
+          "values": "87c73d00e75e991c001f44231e26b2daef1cc7deac51f6c5597b3fac5f0e9c56",
+          "export": "576736b9b5b3c1f033a2782cc7accf7fb51de23bcff63f9fd3cccdc5500ce1c3",
+          "instructions": [
+            "42526fa94ce7d315c0ccbc4ed1fe8de696163e2a17a0ee4f44ce1e19d21ec055",
+            "fe9ffccbd8adbc5bdcbda9c1f8a58d733ccb286038d9ce556ff15109eb305a5a"
+          ],
+          "binaries": [
+            "bc0563b4b0bdcab9828f12da1d0356fd4037175cb0a0afb2db3cd7b12b61c9ee",
+            "5d3cbb0c0ef42cf87250db11f9f6dfa6120ea3d109a3ca6090f6373892cf310d"
+          ],
+          "sources": [
+            "342117c404fd38c538c5ea65e41651012338e1c7969e91836c9771668aa8952d",
+            "644e9f47dba1036035c00211330f0ece75bf0647eb507166dcb1ed8b9b44b4a3"
+          ]
+        }
+      },
+      "expand_sole": {
+        "early": {
+          "before": {
+            "nodes": 16,
+            "edges": 20,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 1
+          },
+          "after": {
+            "nodes": 15,
+            "edges": 18,
+            "pairs": 0,
+            "RESHAPE": 1,
+            "EXPAND": 1,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [
+          16
+        ],
+        "later": {
+          "matcher_calls": 1177,
+          "rewrite_calls": 61,
+          "replacement_entries": 1109
+        },
+        "programs": 1,
+        "instructions": [
+          33
+        ],
+        "sha256": {
+          "values": "6a0f76a3ffaf46ad68cdcb9d6bd7cdbc1bac6a54d06d171065e8e0e8a554c94b",
+          "export": "8b206ee530c9081fada8dc61dab41bb7f81ead93cd81274a0db10be131ef4616",
+          "instructions": [
+            "65904bcff3ce554304d5a6ccc28e5e8779e293de3d69187a5e1584afdd79669b"
+          ],
+          "binaries": [
+            "3ee0ddf09929318ba888afae31ab14ac4c889fa10e342d22dfe388c6e3bee038"
+          ],
+          "sources": [
+            "eb62d9b215f0336310c1caaa05ceed42618c9e3c979886ce206bc06cd72bc7d1"
+          ]
+        }
+      },
+      "expand_sole_wide": {
+        "early": {
+          "before": {
+            "nodes": 19,
+            "edges": 26,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 3
+          },
+          "after": {
+            "nodes": 16,
+            "edges": 22,
+            "pairs": 0,
+            "RESHAPE": 1,
+            "EXPAND": 1,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [
+          true
+        ],
+        "scan_sizes": [
+          19
+        ],
+        "later": {
+          "matcher_calls": 1444,
+          "rewrite_calls": 65,
+          "replacement_entries": 1380
+        },
+        "programs": 1,
+        "instructions": [
+          33
+        ],
+        "sha256": {
+          "values": "dde0de865b0fde2e36fa24f69838b610751c5265f43b170b673ec2f445dcb709",
+          "export": "738727abc3cd9198af75f0d3e44b711894737b60ec050bc06f2729acf6cc06bf",
+          "instructions": [
+            "be8f6fbea0aa988515870c44a9c0c74b4ca7e8936aa8d34239e52bbebd36dd8a"
+          ],
+          "binaries": [
+            "0a0ec773c1394975687601eb697163c75ad66e28c6a60b39bdcb83c73b81487c"
+          ],
+          "sources": [
+            "6a28ed3d2ef1f620b2a246f90ddac66e2382b895db31e935b2977d74d3841948"
+          ]
+        }
+      },
+      "expand_shared": {
+        "early": {
+          "before": {
+            "nodes": 25,
+            "edges": 34,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 2
+          },
+          "after": {
+            "nodes": 23,
+            "edges": 30,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 2
+          }
+        },
+        "generated_decisions": [
+          false
+        ],
+        "scan_sizes": [
+          25
+        ],
+        "later": {
+          "matcher_calls": 2155,
+          "rewrite_calls": 106,
+          "replacement_entries": 2015
+        },
+        "programs": 2,
+        "instructions": [
+          33,
+          33
+        ],
+        "sha256": {
+          "values": "5500be92ec112c516ad4466f134729092972bcb4639b7cf358fdb3dfb052f8d2",
+          "export": "f41a1189b66f416b334f3680867a79ac24868ebbb6338a7aff6bc96e12680350",
+          "instructions": [
+            "65904bcff3ce554304d5a6ccc28e5e8779e293de3d69187a5e1584afdd79669b",
+            "a35a14c965ffcaeaa088c3cc7a9e83e92e48047b08fc363f6ebaadb489a3b1e2"
+          ],
+          "binaries": [
+            "3ee0ddf09929318ba888afae31ab14ac4c889fa10e342d22dfe388c6e3bee038",
+            "dfaab8f0ae1fbc62ea291d99b4e92e48fe5478aae4829b155d245e4ec5d0c599"
+          ],
+          "sources": [
+            "eb62d9b215f0336310c1caaa05ceed42618c9e3c979886ce206bc06cd72bc7d1",
+            "543d6172b8a8f13fbe7a106b3498af42230d0b5f68d874b2725d753758b8f9bc"
+          ]
+        }
+      },
+      "expand_shared_wide": {
+        "early": {
+          "before": {
+            "nodes": 28,
+            "edges": 41,
+            "pairs": 1,
+            "RESHAPE": 4,
+            "EXPAND": 2,
+            "STACK": 4
+          },
+          "after": {
+            "nodes": 26,
+            "edges": 37,
+            "pairs": 1,
+            "RESHAPE": 2,
+            "EXPAND": 2,
+            "STACK": 4
+          }
+        },
+        "generated_decisions": [
+          false
+        ],
+        "scan_sizes": [
+          28
+        ],
+        "later": {
+          "matcher_calls": 2535,
+          "rewrite_calls": 112,
+          "replacement_entries": 2400
+        },
+        "programs": 2,
+        "instructions": [
+          33,
+          33
+        ],
+        "sha256": {
+          "values": "3bcbec8a3bedfe344c9b9387111a577f7b7cb70de461f6d1f18b426dec1147cf",
+          "export": "8bfac7a6a657dab4ca779276630b86e19ca7567cba39055fa6ffb2b2b57dd36c",
+          "instructions": [
+            "be8f6fbea0aa988515870c44a9c0c74b4ca7e8936aa8d34239e52bbebd36dd8a",
+            "6d6628f0c98e81b01ad91ddf7c1af1b9dbc50537230ed1b59ef6de839276f979"
+          ],
+          "binaries": [
+            "0a0ec773c1394975687601eb697163c75ad66e28c6a60b39bdcb83c73b81487c",
+            "d1a911cdff23c61c8b5bccf6e18b46d74d07386d895cde085890de3716843dfa"
+          ],
+          "sources": [
+            "6a28ed3d2ef1f620b2a246f90ddac66e2382b895db31e935b2977d74d3841948",
+            "ca7229c0f3ca5322a9caf97d4baffc35569da3dfb886c06bbaad7f754118cd9b"
+          ]
+        }
+      }
+    }
+  }
+}

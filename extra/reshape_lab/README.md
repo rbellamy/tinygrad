@@ -4,6 +4,30 @@ Generate tinygrad shape inference, a structural verifier and movement rewrites f
 
 This directory is an opt-in lab. The installer stages copies of the tinygrad package in temporary directories. The default compiler in the checkout stays unchanged.
 
+## When should two movements compose?
+
+[Single-consumer results](composition-results.md) compare stock tinygrad and four composition policies with both generated verifiers installed together. The optional `if single_consumer` clause belongs to the rewrite orientation. It leaves validity and proof derivation unchanged.
+
+```bash
+# From the repository root. CPU:LLVM is required. Pick an available logical CPU.
+export PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 UPAT_COMPILE=1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+LAB=extra/reshape_lab
+python3.11 -m pytest -q -n12 "$LAB"/test_*.py
+python3.11 "$LAB/composition_check.py" . --save /tmp/composition-trace.json
+python3.11 "$LAB/fresh_probe.py" . --composition --cpu 3 --blocks 12 --save /tmp/composition-fresh.json
+```
+
+To inspect the generated modules and all five packages, run this from the same shell. Each directory contains a standalone staged `tinygrad` package.
+
+```bash
+PYTHONPATH="$PWD:$LAB" python3.11 - <<'PY'
+from pathlib import Path
+from tempfile import mkdtemp
+from composition import prepare
+print(prepare(Path.cwd(), Path(mkdtemp())))
+PY
+```
+
 ## EXPAND
 
 [Results, reuse and verification](expand-results.md) · [Generated UPat](expand_upat.py) · [Direct predicate UOps](expand_uop.py) · [Verifier UOps](expand_verified.py)
