@@ -25,26 +25,31 @@ from run import run, source_digest
 
 KEYS = ("handwritten", *STRATEGIES)
 BACKENDS = ("handwritten", "upat", "uop")
+# Repeat the verified module with the original integration hook to isolate its cost.
+VERIFICATION = (*BACKENDS, "original_hook", "verified")
 WARM = {"local": 5800, "shared": 510}
 EXTRA = {"miss": 5800, "unknown": 3000, "structure": 12000}
 FRESH = {"infer": 300, "infer_local": 300, "fresh_shared": 190, "fresh_targets": 160, "infer_result": 230}
 REPEATS = 9
 DRAWS = 10000
 
-def prepare(repo: Path, base: Path, backends: bool = False) -> dict[str, Path]:
-    trees = {k: base / k for k in (BACKENDS if backends else KEYS)}
+def prepare(repo: Path, base: Path, backends: bool = False, verification: bool = False) -> dict[str, Path]:
+    trees = {k: base / k for k in (VERIFICATION if verification else BACKENDS if backends else KEYS)}
     shutil.copytree(repo / "tinygrad", trees["handwritten"] / "tinygrad",
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     for k in trees:
         if k == "handwritten":
             continue
-        mode = "transitive" if backends else k
-        suffix = "_uop" if k == "uop" else ""
+        mode = "transitive" if backends or verification else k
+        backend = "verified" if k in ("original_hook", "verified") else "uop" if k == "uop" else "upat"
+        suffix = "" if backend == "upat" else f"_{backend}"
         output = OUTPUT if mode == "independent" else HERE / f"reshape_{mode}{suffix}.py"
-        build(SPEC, output, verify=True, strategy=mode, backend="uop" if k == "uop" else "upat")
-        patch = install(repo, trees[k], output)
+        build(SPEC, output, verify=True, strategy=mode, backend=backend)
+        patch = install(repo, trees[k], output, original_hook=k == "original_hook")
         diff = "integration-facts.diff" if mode in ("facts", "transitive") else "integration.diff"
-        assert patch == (HERE / ("integration-uop.diff" if k == "uop" else diff)).read_text()
+        if backend != "upat":
+            diff = "integration-verified.diff" if k == "verified" else "integration-uop.diff"
+        assert patch == (HERE / diff).read_text()
     for tree in trees.values():
         assert not any(tree.rglob("*.pyc"))
     return trees
@@ -93,7 +98,7 @@ def worker(key: str, seed: int, backends: bool = False) -> dict[str, Any]:
     if backends:
         from tinygrad.uop.upat import upat_compile
         rules = [(p, f) for group in (pm, spec_tensor) for p, f in group.patterns if Ops.RESHAPE in p.op]
-        assert len(rules) == 3 and all(hasattr(p, "lower_predicate") == (key == "uop") for p, _ in rules)
+        assert len(rules) == 3 and all(hasattr(p, "lower_predicate") == (key in VERIFICATION[2:]) for p, _ in rules)
         before = upat_compile.cache_info().misses
         start = perf_counter_ns()
         matchers = [upat_compile(p, f) for p, f in rules]
@@ -104,7 +109,7 @@ def worker(key: str, seed: int, backends: bool = False) -> dict[str, Any]:
     x = inner.src[0]
     assert root.shape == (3, 2) and inner.shape == (2, 3) and x.shape == (6,)
     assert spec_tensor.rewrite(root) is True
-    if key in ("facts", "transitive", "upat", "uop"):
+    if key in ("facts", "transitive", *VERIFICATION[1:]):
         from tinygrad.uop.reshape_generated import _PROVED
         assert all(n.__dict__["_reshape_valid"] is _PROVED for n in (inner, root))
     else:
@@ -216,19 +221,19 @@ def worker(key: str, seed: int, backends: bool = False) -> dict[str, Any]:
         assert pm.rewrite(root) is reduced
     finally:
         sys.setprofile(None)
-    expected = dict.fromkeys((*KEYS, *BACKENDS), (0, 0)) | {"independent": (4, 4), "cse": (3, 3)}
+    expected = dict.fromkeys((*KEYS, *VERIFICATION), (0, 0)) | {"independent": (4, 4), "cse": (3, 3)}
     assert (counts["shape"], counts["all_int"]) == expected[key] and counts["rewrite_compose"] == int(key != "handwritten")
     assert not counts["proven"] and not counts["_certify"]
     return {"ns": samples, "warm_profile": dict(counts)}
 
-def orders(cycles: int, backends: bool = False) -> list[list[str]]:
+def orders(cycles: int, backends: bool = False, verification: bool = False) -> list[list[str]]:
     # A balanced Latin square, with randomized labels and row order per cycle.
     rng = random.Random(SEED)
     out = []
     for _ in range(cycles):
-        labels = list(BACKENDS if backends else KEYS)
+        labels = list(VERIFICATION if verification else BACKENDS if backends else KEYS)
         rng.shuffle(labels)
-        if backends:
+        if len(labels) == 3:
             rows = [list(p) for p in itertools.permutations(labels)]
         else:
             # The odd-size Williams design pairs each sequence with its reverse.
@@ -239,10 +244,12 @@ def orders(cycles: int, backends: bool = False) -> list[list[str]]:
         out.extend(rows)
     return out
 
-def summarize(rows: list[dict[str, Any]], backends: bool = False) -> dict[str, Any]:
+def summarize(rows: list[dict[str, Any]], backends: bool = False, verification: bool = False) -> dict[str, Any]:
     summary = {}
     keys = BACKENDS if backends else KEYS
     refs = ("handwritten", "upat") if backends else ("handwritten", "independent", "facts")
+    if verification:
+        keys, refs = VERIFICATION, VERIFICATION[:-1]
     for metric in rows[0]["handwritten"]["ns"]:
         values = {k: [median(r[k]["ns"][metric]) for r in rows] for k in keys}
         rng = random.Random(SEED)
@@ -263,9 +270,10 @@ def main() -> None:
     cli.add_argument("--cycles", type=int, default=2)
     cli.add_argument("--save", type=Path)
     cli.add_argument("--backends", action="store_true", help="compare handwritten, generated UPat and direct UOp with transitive proofs")
+    cli.add_argument("--verification", action="store_true", help="also compare UOp verification with the original and optimized hooks")
     cli.add_argument("--first-use", action="store_true", help="run the backend comparison with a fresh, unprimed Tensor.compile per worker")
     args = cli.parse_args()
-    if args.first_use:
+    if args.first_use or args.verification:
         args.backends = True
     if sys.version_info[:2] != (3, 11):
         cli.error("Use Python 3.11 to reproduce the comparison")
@@ -279,12 +287,15 @@ def main() -> None:
         data.update(first_use=True, repeats=1, fresh={}, warm={})
     rows = []
     with TemporaryDirectory() as tmp:
-        trees = prepare(repo, Path(tmp), args.backends)
+        trees = prepare(repo, Path(tmp), args.backends, args.verification)
         data["modules"] = {k: hashlib.sha256((trees[k] / "tinygrad/uop/reshape_generated.py").read_bytes()).hexdigest()
                            for k in trees if k != "handwritten"}
         if args.backends:
             data.update(strategy="transitive", staged_sources={k: source_digest(v) for k,v in trees.items()})
-        rounds = orders(args.cycles, args.backends)
+        if args.verification:
+            assert data["modules"]["original_hook"] == data["modules"]["verified"]
+            assert data["staged_sources"]["original_hook"] == data["staged_sources"]["uop"]
+        rounds = orders(args.cycles, args.backends, args.verification)
         for i, order in enumerate(rounds):
             worker_args = (str(SEED+i), str(int(args.backends)))
             row = {k: run(trees[k], "strategy_bench.py", "--first-worker") if args.first_use else
@@ -292,7 +303,7 @@ def main() -> None:
             rows.append(row)
             print(f"Round {i+1}/{len(rounds)} complete", file=sys.stderr, flush=True)
     assert data["source_sha256"] == source_digest(repo)
-    data.update(raw=rows, summary=summarize(rows, args.backends))
+    data.update(raw=rows, summary=summarize(rows, args.backends, args.verification))
     if args.save:
         args.save.write_text(json.dumps(data, indent=2) + "\n")
     print(json.dumps(data["summary"], indent=2))

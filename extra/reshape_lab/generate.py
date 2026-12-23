@@ -13,7 +13,7 @@ from grammar import Node, parse
 
 Strategy = Literal["independent", "cse", "facts", "transitive"]
 STRATEGIES: tuple[Strategy, ...] = ("independent", "cse", "facts", "transitive")
-Backend = Literal["upat", "uop"]
+Backend = Literal["upat", "uop", "verified"]
 
 HERE = Path(__file__).resolve().parent
 SPEC, OUTPUT = HERE / "reshape.tspec", HERE / "reshape_generated.py"
@@ -99,17 +99,21 @@ class Requirement:
         return [f"    mismatch = {self.predicate}  # line {line}", "    if resolve(mismatch, True):",
                 "        if resolve(mismatch, False):", f"            {error}", "        complete = False"]
 
-def condition(node: Node, env: dict[str, str], names: dict[str, str]) -> Requirement:
+def predicate_args(node: Node, env: dict[str, str]) -> tuple[Expr, str, Expr | None]:
     a = expr(node[0], env)
     if len(node.children) == 1:
         check(a.name == "all_nonnegative" and a.kind == "Bool", node, "expected a Boolean predicate")
-        shape = scalar(a.args[0], names)
-        return Requirement("d >= 0", "shape can't contain negative numbers", shape)
+        return a, "", None
     cmp = node[1]
     b = expr(cmp[1], env)
     check(a.kind == b.kind == "Int", node, "comparisons require integers")
+    return a, cmp[0].text, b
+
+def condition(a: Expr, relation: str, b: Expr | None, names: dict[str, str]) -> Requirement:
+    if b is None:
+        return Requirement("d >= 0", "shape can't contain negative numbers", scalar(a.args[0], names))
     # UOp.__eq__ is object identity. Use tinygrad's symbolic != with the appropriate default.
-    opposite = {"==": "!=", "<=": ">"}[cmp[0].text]
+    opposite = {"==": "!=", "<=": ">"}[relation]
     code = f"{scalar(a, names)} {opposite} {scalar(b, names)}"
     return Requirement(code, "bad reshape")
 
@@ -168,11 +172,16 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
     src, target = env
     names = {src: "x", target: "s"}
     attrs: dict[str, Expr] = {}
-    checks, proofs, observations = [], [], []
+    checks, proofs, observations, clauses = [], [], [], []
     for clause in n.children[3:]:
         c = clause[0]
         if c.tag == "require":
-            req = condition(c[0], env, names)
+            args = predicate_args(c[0], env)
+            if backend == "verified":
+                from verification import requirement
+                clauses.append(requirement(*args, names, c.line))
+                continue
+            req = condition(*args, names)
             error = f'raise ValueError(f"{req.message}: {{x_shape}} -> {{s}}")'
             if strategy in ("facts", "transitive"):
                 checks.extend(req.certify(error, c.line))
@@ -194,9 +203,9 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
     check(attrs["dtype"] == Expr("dtype", "Dtype", (Expr(src, "Tensor"),)), n, "only input dtype passthrough supported")
     check(attrs["shape"] == Expr(target, "Shape"), n, "this adapter expects target-shape inference")
     check(len(observations) == 1, n, "expected one observable sequence equation")
-    check(bool(checks), n, "missing constraints")
+    check(bool(checks or clauses), n, "missing constraints")
     shape_types = "dtypes.ints + (dtypes.weakint, dtypes.void)"
-    if backend == "uop":
+    if backend != "upat":
         terms = [f"*_node(uop, Ops.{key}, {len(env)})"]
         for i, kind in enumerate(env.values()):
             if kind == "Shape":
@@ -208,22 +217,29 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
         operands = ", ".join(patterns[k] for k in env.values())
         tensor_rule = f"TENSOR_RULE = (UPat(Ops.{key}, src=({operands})), structure)"
     if strategy in ("facts", "transitive"):
+        if backend == "verified":
+            from verification import certification, render
+            certify = render(certification(clauses))
+        else:
+            certify = "\n".join(["    complete = True", *checks, "    return complete"])
+        shape_arg = ", ps: Shape | None = None" if backend == "verified" else ""
+        shape_check = ('    if ps is not None and ps is not node.src[0]._shape:\n'
+                       '        raise ValueError("foreign input shape")\n') if backend == "verified" else ""
+        shape_value = "node.src[0].shape if ps is None else ps" if backend == "verified" else "node.src[0].shape"
         inference = f'''# The tokens belong to this loaded specification. They carry no graph references.
 _PROVED, _UNKNOWN = object(), object()
 
 def _certify(x_shape: Shape, s: Shape) -> bool:
-    complete = True
-{chr(10).join(checks)}
-    return complete
+{certify}
 
 def infer_shape(x_shape: Shape, s: Shape) -> Shape:
     _certify(x_shape, s)
     return s
 
-def infer_node(node: UOp) -> Shape:
+def infer_node(node: UOp{shape_arg}) -> Shape:
     # Only publish after every requirement runs. Exceptions leave no new evidence.
-    s = node.marg
-    complete = _certify(node.src[0].shape, s)
+{shape_check}    s = node.marg
+    complete = _certify({shape_value}, s)
     node.__dict__["_reshape_valid"] = _PROVED if complete else _UNKNOWN
     return s
 
@@ -254,11 +270,14 @@ def infer_node(node: UOp) -> Shape:
 '''
     imports = "all_int, prod" if strategy not in ("facts", "transitive") else "prod"
     flag = "" if strategy == "independent" else f" --strategy {strategy} --out reshape_{strategy}.py"
-    if backend == "uop":
-        flag = f" --strategy {strategy} --backend uop"
+    proof_body = "    return " + " and ".join(proofs)
+    if backend == "verified":
+        proof_body = "    try:\n        return _certify(x_shape, s)\n    except ValueError:\n        return False"
+    if backend != "upat":
+        flag = f" --strategy {strategy} --backend {backend}"
     return f'''"""Generated from reshape.tspec. Regenerate with python3 generate.py{flag}."""
-{"from typing import Callable" + chr(10) if backend == "uop" else ""}from tinygrad.dtype import dtypes
-from tinygrad.helpers import {imports}
+{"from typing import Callable" + chr(10) if backend != "upat" else ""}from tinygrad.dtype import dtypes
+from {"math" if backend == "verified" else "tinygrad.helpers"} import {imports}
 from tinygrad.uop.ops import GroupOp, Ops, UOp, {"UPat, " if backend == "upat" else ""}resolve, sint
 
 Shape = tuple[sint, ...]
@@ -271,7 +290,7 @@ def structure() -> bool:
 {tensor_rule}
 
 {inference}def proven(x_shape: Shape, s: Shape) -> bool:
-    return {" and ".join(proofs)}
+{proof_body}
 
 {helper}def preserves(x: bytes, y: bytes) -> bool:
     """Test only. Supply logical row-major bytes with matching element types."""
@@ -335,16 +354,13 @@ def premises(operation: Node, op: Expr) -> list[tuple[int, Obligation]]:
         if (require := clause[0]).tag != "require":
             continue
         cond = require[0]
-        left = substitute(expr(cond[0], env))
-        if len(cond.children) == 1:
-            obligation = Obligation(left, "", None)
-        else:
-            obligation = Obligation(left, cond[1][0].text, substitute(expr(cond[1][1], env)))
+        a, relation, b = predicate_args(cond, env)
+        obligation = Obligation(substitute(a), relation, None if b is None else substitute(b))
         clauses.append((require.line, obligation))
     return clauses
 
 def derive(operation: Node, lhs: Expr, rhs: Expr, guards: list[Expr], captures: dict[Expr, str],
-           bindings: dict[str, str], output: str) -> str:
+           bindings: dict[str, str], output: str, *, verified: bool = False) -> str:
     """Compile an equality proof over semantic expressions, never over strings or UOp values."""
     chain = []
     base = lhs
@@ -403,16 +419,23 @@ def derive(operation: Node, lhs: Expr, rhs: Expr, guards: list[Expr], captures: 
                       "    except ValueError:", "        return None"])
     else:
         # Only matched nodes may justify a cache write, even for a direct callback call.
-        links = [f"{captures[op]}.src[0] is {captures[op.args[0]] if op.args[0].args else bindings[base.name]}"
-                 for op in chain]
-        links.append(f"root.src[1] is {bindings[rhs.args[1].name]}")
-        lines.insert(-1, '    if not (' + " and ".join(links) + '):\n        return None')
+        if not verified:  # The verified backend includes these tests in its guard graph.
+            links = [f"{p}.src[{i}] is {v}" for p, i, v in proof_links(lhs, rhs, captures, bindings)]
+            lines.insert(-1, '    if not (' + " and ".join(links) + '):\n        return None')
         lines.extend(['    if "_shape" not in (cache := result.__dict__):',
                       '        # Same target. All declared constraints follow from the proven chain.',
                       '        cache["_shape"] = root.shape',
                       '        cache["_reshape_valid"] = _PROVED',
                       '    return result'])
     return "\n".join(lines)
+
+def proof_links(lhs: Expr, rhs: Expr, captures: dict[Expr, str], bindings: dict[str, str]) -> list[tuple[str, int, str]]:
+    links = []
+    while lhs.args:
+        child = lhs.args[0]
+        links.append((captures[lhs], 0, captures[child] if child.args else bindings[child.name]))
+        lhs = child
+    return [*links, ("root", 1, bindings[rhs.args[1].name])]
 
 def law(n: Node, *, eliminate_dead: bool = True, strategy: Strategy = "independent",
         operation_spec: Node | None = None, backend: Backend = "upat") -> tuple[str, str]:
@@ -481,14 +504,19 @@ def law(n: Node, *, eliminate_dead: bool = True, strategy: Strategy = "independe
         children = ", ".join(pattern(arg) for arg in e.args)
         return f'UPat(Ops.{e.name}, src=({children}), name="{captures[e]}")'
 
-    match = lower_law(name, lhs, captures, retained) if backend == "uop" else f"pattern_{name} = {pattern(lhs)}"
+    match = lower_law(name, lhs, captures, retained) if backend != "upat" else f"pattern_{name} = {pattern(lhs)}"
     args = ", ".join(f"{v}: UOp" for v in (*captures.values(), *retained.values()))
-    guard = emit_guards(guards, captures, tests, strategy)
     action = f"    return {output}"
     if strategy == "transitive" and rhs.args:
         if operation_spec is None:
             raise ValueError("transitivity requires an operation declaration")
-        action = derive(operation_spec, lhs, rhs, guards, captures, bindings, output)
+        action = derive(operation_spec, lhs, rhs, guards, captures, bindings, output, verified=backend == "verified")
+    if backend == "verified":
+        from verification import guards as guard_graph, render
+        links = proof_links(lhs, rhs, captures, bindings) if rhs.args else []
+        guard = render(guard_graph([captures[g] for g in guards], [(p, bindings[o.name]) for p, o in attributes], links))
+    else:
+        guard = emit_guards(guards, captures, tests, strategy)
     code = f'''
 # {name} (line {n.line})
 def rewrite_{name}({args}) -> UOp | None:
@@ -500,8 +528,10 @@ def rewrite_{name}({args}) -> UOp | None:
     return name, code
 
 def generate(text: str, *, eliminate_dead: bool = True, strategy: Strategy = "independent", backend: Backend = "upat") -> str:
-    if backend not in ("upat", "uop"):
+    if backend not in ("upat", "uop", "verified"):
         raise ValueError(f"unknown backend {backend}")
+    if backend == "verified" and strategy != "transitive":
+        raise ValueError("the verified backend requires the transitive strategy")
     if strategy not in STRATEGIES:
         raise ValueError(f"unknown validation strategy {strategy}")
     tree = parse(text)
@@ -520,7 +550,7 @@ def generate(text: str, *, eliminate_dead: bool = True, strategy: Strategy = "in
             check(name in laws and name not in enabled, n, f"unknown or duplicate orientation {name}")
             enabled.append(name)
     output += "".join(laws[name] for name in enabled)
-    annotation = ": list[tuple[_Predicate, Callable]]" if backend == "uop" else ""
+    annotation = ": list[tuple[_Predicate, Callable]]" if backend != "upat" else ""
     output += f"\nMOVEMENT_RULES{annotation} = [\n"
     output += "".join(f"    (pattern_{name}, rewrite_{name}),\n" for name in enabled)
     return output + "]\n"
@@ -547,13 +577,13 @@ if __name__ == "__main__":
     parser.add_argument("--spec", type=Path, default=SPEC)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--strategy", choices=STRATEGIES, default="independent")
-    parser.add_argument("--backend", choices=("upat", "uop"), default="upat")
+    parser.add_argument("--backend", choices=("upat", "uop", "verified"), default="upat")
     parser.add_argument("--keep-dead-bindings", action="store_true", help="reproduce the original matcher for comparison")
     args = parser.parse_args()
     try:
         default = OUTPUT if args.strategy == "independent" else HERE / f"reshape_{args.strategy}.py"
-        if args.backend == "uop":
-            default = HERE / f"reshape_{args.strategy}_uop.py"
+        if args.backend != "upat":
+            default = HERE / f"reshape_{args.strategy}_{args.backend}.py"
         build(args.spec, args.out or default, args.check, eliminate_dead=not args.keep_dead_bindings, strategy=args.strategy, backend=args.backend)
     except ValueError as e:
         parser.error(str(e))

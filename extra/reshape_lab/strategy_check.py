@@ -79,7 +79,7 @@ def checks(strategy: Strategy, backend: Backend = "upat") -> dict[str, Any]:
     # Repeated variable names are equality constraints. Extra guard occurrences are pure.
     for repeated in (False, True):
         mod = load(triple(repeated))
-        for compile_matcher in ((True,) if backend == "uop" else (False, True)):
+        for compile_matcher in ((False, True) if backend == "upat" else (True,)):
             matcher = PatternMatcher(mod.MOVEMENT_RULES, compiled=compile_matcher)
             assert matcher.rewrite(raw(raw(inner, 2, 3), 3, 2)) is raw(x, 3, 2)
             alternate = raw(raw(inner, 6, 1), 3, 2)
@@ -140,7 +140,7 @@ def checks(strategy: Strategy, backend: Backend = "upat") -> dict[str, Any]:
                       invalid_not_certified=True, transient_node_collected=True)
     return result
 
-def inspect_backends() -> dict[str, Any]:
+def inspect_backends(backend: Backend = "uop") -> dict[str, Any]:
     """Use the staged direct adapter for both frontends. Forbid any silent UPat fallback."""
     from collections import Counter
     import dis
@@ -170,14 +170,16 @@ def inspect_backends() -> dict[str, Any]:
             assert b.op is Ops.AND
             other = upat.upat_compile(q, g)
             src, literals = upat._get_code(q, False)
-        assert ref_literals == literals and instructions(f) == instructions(g)
+        assert ref_literals == literals
+        if backend == "uop":
+            assert instructions(f) == instructions(g)
         assert instructions(ref) == instructions(other)
         def counts(tree: UOp) -> dict[str, int]:
             return dict(Counter(u.op.name for u in tree.toposort(enter_calls=True)))
         info[label] = {"upat_nodes": counts(a), "direct_nodes": counts(b),
                        "upat_source": ref_src.split("\n", 1)[1], "direct_source": src.split("\n", 1)[1],
                        "same_instructions": True, "same_co_code": ref.__code__.co_code == other.__code__.co_code,
-                       "same_callback_instructions": True, "same_literals": True}
+                       "same_callback_instructions": instructions(f) == instructions(g), "same_literals": True}
     x = parse_uir(CHAIN).src[0].src[0]
     pm = PatternMatcher([direct.MOVEMENT_RULES[0]])
     for src in ((), (x,), (x, UOp.const(2), UOp.const(3))):
@@ -190,7 +192,7 @@ def inspect_backends() -> dict[str, Any]:
     for constraint, expected in (("", 2), ("  requires rank(x.shape) <= rank(s)\n", 3)):
         spec = SPEC.read_text().replace("  requires", constraint + "  requires", 1)
         variant = ModuleType("changed")
-        exec(compile(generate(spec, strategy="transitive", backend="uop"), "<changed>", "exec"), variant.__dict__)
+        exec(compile(generate(spec, strategy="transitive", backend=backend), "<changed>", "exec"), variant.__dict__)
         base = parse_uir("%x = [7 8 9 10 11 12]")
         chain = view(view(base, 2, 3), 3, 2)
         with patch.object(variant, "_certify", wraps=variant._certify) as certify:
@@ -211,6 +213,22 @@ def inspect_backends() -> dict[str, Any]:
         sys.setprofile(None)
     assert hits == 16
     info["tensor_16_successful_compositions"] = hits
+    if backend == "verified":
+        import verification
+        graphs = []
+        render = verification.render
+        def record_program(program: UOp) -> str:
+            ids = {u: i for i, u in enumerate(program.toposort(enter_calls=True))}
+            source = render(program)
+            graphs.append({"nodes": [{"op": u.op.name, "inputs": [ids[x] for x in u.src],
+                                      **({"code": u.arg.code} if u.op is Ops.NATIVE else {}),
+                                      **({"arg": repr(u.arg)} if u.op in (Ops.CONST, Ops.REDUCE) else {})} for u in ids],
+                           "before_specialization": render(program, optimize=False), "compiled": source})
+            return source
+        with patch.object(verification, "render", record_program):
+            code = generate(SPEC.read_text(), strategy="transitive", backend=backend)
+            assert code == Path(direct.__file__).read_text()
+        info["programs"] = dict(zip(("certify", "identity", "compose"), graphs, strict=True))
     return info
 
 def main() -> None:
@@ -218,18 +236,24 @@ def main() -> None:
     cli.add_argument("repo", type=Path)
     cli.add_argument("--cpu", action="store_true", help="also test CPU:LLVM")
     cli.add_argument("--backends", action="store_true")
+    cli.add_argument("--verification", action="store_true")
     cli.add_argument("--save", type=Path)
     args = cli.parse_args()
+    if args.verification:
+        args.backends = True
     if not __debug__:
         cli.error("enable assertions")
     repo = args.repo.resolve()
     result: dict[str, Any] = {"source_sha256": source_digest(repo)}
     with TemporaryDirectory() as tmp:
-        trees = prepare(repo, Path(tmp), args.backends)
+        trees = prepare(repo, Path(tmp), args.backends, args.verification)
         if args.backends:
             result["lowering"] = run(trees["uop"], "strategy_check.py", "--worker", "inspect")
             result["profiles"] = {k: run(tree, "strategy_profile.py", "--worker") for k, tree in trees.items()}
             assert result["profiles"]["upat"] == result["profiles"]["uop"]
+            if args.verification:
+                result["verification"] = run(trees["verified"], "strategy_check.py", "--worker", "inspect_verified")
+                assert result["profiles"]["uop"] == result["profiles"]["verified"] == result["profiles"]["original_hook"]
         result["proof_tests"] = {k: run(trees[k], "strategy_check.py", "--worker", k) for k in trees if k != "handwritten"}
         for dev in (["PYTHON", "CPU:LLVM"] if args.cpu else ["PYTHON"]):
             records = {k: run(tree, "exercise.py", "baseline" if k == "handwritten" else "generated", dev=dev)
@@ -246,7 +270,7 @@ def main() -> None:
                         def outcomes(r):
                             return {name:v for name,v in r["graphs"].items() if name != "matcher"}
                         assert outcomes(record) == outcomes(records["upat"])
-                        if key == "uop":
+                        if key in ("uop", "verified", "original_hook"):
                             for name in ("structure_pattern", "pattern_identity", "pattern_compose"):
                                 assert record["tensor"]["calls"][f"compile._lower_{name}"] == 1
                     else:
@@ -261,10 +285,10 @@ def main() -> None:
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--worker":
         mode = sys.argv[2]
-        if mode == "inspect":
-            print(json.dumps(inspect_backends()))
-        elif mode in ("upat", "uop"):
-            print(json.dumps(checks("transitive", mode)))
+        if mode in ("inspect", "inspect_verified"):
+            print(json.dumps(inspect_backends("verified" if mode == "inspect_verified" else "uop")))
+        elif mode in ("upat", "uop", "verified", "original_hook"):
+            print(json.dumps(checks("transitive", "verified" if mode == "original_hook" else mode)))
         else:
             print(json.dumps(checks(mode)))
     else:
