@@ -1,8 +1,25 @@
 # Specification-driven movement operations
 
-Generate tinygrad shape inference, a structural verifier and movement rewrites from [RESHAPE](reshape.tspec) and [EXPAND](expand.tspec). The generator can derive the validity of a replacement from a chain of verified operations. [Read the original RESHAPE measurements and proof limits](reshape-transitivity.md).
+Generate tinygrad shape inference, a structural verifier and movement rewrites from [RESHAPE](reshape.tspec), [EXPAND](expand.tspec) and [PERMUTE](permute.tspec). The generator can derive the validity of a replacement from a chain of verified operations. [Read the original RESHAPE measurements and proof limits](reshape-transitivity.md).
 
 This directory is an opt-in lab. The installer stages copies of the tinygrad package in temporary directories. The default compiler in the checkout stays unchanged.
+
+## Generating the specification lexer
+
+[rules.ebnf](rules.ebnf) defines the syntax and vocabulary of the operation specifications. The last four declarations use two extensions to the lab's EBNF subset. A `token` rule emits a named token. A `skip` rule consumes text while retaining line and column information. Each lexical rule is a sequence of quoted strings and character classes with optional postfix `?`, `*` or `+`. The character classes use Python regular expression syntax.
+
+[grammar.py](grammar.py) reads the EBNF and generates [lexer_generated.py](lexer_generated.py). This module instantiates a shared scanner with the generated token patterns and skip flags. The generator also collects quoted terminals from the syntax rules. The scanner takes the longest match. Ties go to the first declared rule, with literals last. This keeps words such as `operation` usable as names in identifier positions, and reads `==` as one token even though `=` also occurs. Unknown characters produce a source location.
+
+Run these commands from the repository root to regenerate just the lexer and check it.
+
+```bash
+python3.11 extra/reshape_lab/grammar.py
+python3.11 extra/reshape_lab/grammar.py --check
+```
+
+The `generate.py` CLI also regenerates the lexer before generating an operation. Its `--check` mode verifies both artifacts without writing files. Direct calls to `parse` compile an edited grammar in memory if the saved lexer is missing or out of date. The [tests](test_grammar.py) exercise both paths.
+
+For example, `requires rank(s) <= 2` uses a quoted operator from the syntax rules and a `NAT` from the lexical rules. The type checker requires two integers for comparisons and a Boolean result for a standalone predicate. The supported comparisons are `==` for constraints such as matching element counts and `<=` for upper bounds. Adding a quoted operator changes the lexer and parser. Its meaning still needs an implementation in the [Python checks](generate.py) and [UOp verifier](verification.py).
 
 ## Incremental consumer tracking and PERMUTE
 

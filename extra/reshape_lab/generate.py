@@ -6,10 +6,9 @@ import keyword
 from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from typing import Literal
 
-from grammar import Node, parse
+from grammar import Node, build_lexer, parse, write_generated
 
 Strategy = Literal["independent", "cse", "facts", "transitive"]
 STRATEGIES: tuple[Strategy, ...] = ("independent", "cse", "facts", "transitive")
@@ -30,6 +29,7 @@ def check(ok: bool, at: Node, message: str) -> None:
         raise at.fail(message)
 
 def identifier(n: Node) -> str:
+    check(n.text.isidentifier(), n, f"invalid Python identifier {n.text!r}")
     check(not keyword.iskeyword(n.text) and not n.text.startswith("_"), n, f"reserved identifier {n.text}")
     return n.text
 
@@ -136,7 +136,9 @@ def condition(a: Expr, relation: str, b: Expr | None, names: dict[str, str]) -> 
     if b is None:
         return Requirement("d >= 0", "shape can't contain negative numbers", scalar(a.args[0], names))
     # UOp.__eq__ is object identity. Use tinygrad's symbolic != with the appropriate default.
-    opposite = {"==": "!=", "<=": ">"}[relation]
+    opposite = {"==": "!=", "<=": ">"}.get(relation)
+    if opposite is None:
+        raise ValueError(f"unsupported verifier relation {relation}")
     code = f"{scalar(a, names)} {opposite} {scalar(b, names)}"
     return Requirement(code, "bad reshape")
 
@@ -708,15 +710,7 @@ def build(spec: Path = SPEC, dest: Path = OUTPUT, verify: bool = False, *,
         code = generate(spec.read_text(), eliminate_dead=eliminate_dead, strategy=strategy, backend=backend)
     except ValueError as exc:
         raise ValueError(f"{spec.name}:{exc}") from exc
-    compile(code, str(dest), "exec")
-    if verify:
-        if not dest.exists() or dest.read_bytes() != code.encode():
-            raise ValueError(f"stale {dest.name}")
-        return
-    with NamedTemporaryFile("w", dir=dest.parent, delete=False, encoding="utf-8") as tmp:
-        tmp.write(code)
-    Path(tmp.name).replace(dest)
-    dest.chmod(0o644)
+    write_generated(code, dest, verify)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
@@ -728,6 +722,7 @@ if __name__ == "__main__":
     parser.add_argument("--keep-dead-bindings", action="store_true", help="reproduce the original matcher for comparison")
     args = parser.parse_args()
     try:
+        build_lexer(verify=args.check)
         default = OUTPUT if args.strategy == "independent" else HERE / f"reshape_{args.strategy}.py"
         if args.backend != "upat":
             default = HERE / f"reshape_{args.strategy}_{args.backend}.py"
