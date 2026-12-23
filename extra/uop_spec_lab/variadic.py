@@ -73,12 +73,15 @@ def emit_operation(n: Node) -> str:
             preserved = True
     check(not required and derived.keys() == attrs.keys() and preserved, n, f"incomplete {op} contract")
     pattern = predicate("structure_pattern", op, ['_bind("root", uop)'], [])
-    imports = ("from tinygrad.dtype import weak_dtype\nfrom tinygrad.helpers import all_same\nfrom tinygrad.uop.ops import promo_dtype"
+    imports = ("from tinygrad.dtype import weak_dtype\nfrom tinygrad.helpers import all_same\nfrom tinygrad.uop.ops import ParamArg, promo_dtype"
                if stack else "from tinygrad.helpers import is_image_shape")
     structure = conjunction(tests)
     if stack:
         # Verified by spec_shared or on demand. Only a successful scan can publish this local fact.
         structure_code = """    if root.__dict__.get("_stack_valid") is _PROVED:
+        return True
+    if root.src and same_declaration(root.src):
+        root.__dict__["_stack_valid"] = _PROVED
         return True
 """ + render(UOp(Ops.STORE, (atom("ok"), structure))) + """
     if ok:
@@ -89,9 +92,22 @@ def emit_operation(n: Node) -> str:
     shape = "" if stack else "    if not root.src:\n        return False\n    shape = root.src[0].shape\n"
     lane = """_PROVED = object()
 
+_DECLARED = {Ops.PARAM, Ops.REFPARAM, Ops.ALLOC, Ops.BUFFER, Ops.EXTERN}
+
+def same_declaration(xs: tuple[UOp, ...]) -> bool:
+    # These five ops derive shape only from src[0] and image, and dtype from ParamArg.
+    # Validate one representative. Otherwise use the full per-lane checks.
+    first = xs[0]
+    if first.op not in _DECLARED or not first.src or not isinstance(first.arg, ParamArg):
+        return False
+    _ = first.shape
+    return all(x.op in _DECLARED and x.src and x.src[0] is first.src[0] and isinstance(x.arg, ParamArg)
+               and x.arg.image == first.arg.image and x.arg.dtype == first.arg.dtype for x in xs)
+
 def promoted_at(stack: UOp, i: int) -> UOp:
     x = stack.src[i]
-    return x.ccast(stack.dtype) if x.dtype in (dtypes.weakint, dtypes.weakfloat) and x.dtype != stack.dtype else x
+    dtype = x.arg.dtype if x.op in _DECLARED else x.dtype
+    return x.ccast(stack.dtype) if dtype in dtypes.weaks and dtype != stack.dtype else x
 
 """ if stack else ""
     return f'''"""Generated from {op.lower()}.tspec. Use generate.py --strategy transitive --backend verified."""

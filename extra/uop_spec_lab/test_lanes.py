@@ -15,6 +15,7 @@ import stack_verified as stack
 from tinygrad import UOp, dtypes
 from tinygrad.uop import Ops
 from tinygrad.uop.spec import spec_shared
+from tinygrad.uop.ops import ParamArg
 
 
 def emit(text: str) -> str:
@@ -65,6 +66,28 @@ class TestLanes(unittest.TestCase):
                     legal = n <= len(shape) and all(i.op is Ops.CONST and type(i.arg) is int and 0 <= i.arg < d
                                                     for i, d in zip(ii, shape))
                     self.assertEqual(index.defined(node), legal)
+
+    def test_declaration_evidence(self) -> None:
+        # A common storage size alone does not imply an equal view or a common dtype.
+        size = UOp.const(8)
+        for op in (Ops.PARAM, Ops.REFPARAM, Ops.BUFFER, Ops.ALLOC, Ops.EXTERN):
+            a, b = (UOp(op, (size,), ParamArg(i, dtypes.int)) for i in (99, 100))
+            self.assertTrue(stack.same_declaration((a, b)))
+            self.assertTrue(stack.defined(UOp(Ops.STACK, (a, b))))
+            for other in (b.replace(src=(UOp.const(7),)), b.replace(arg=ParamArg(1, dtypes.float)),
+                          b.replace(arg=ParamArg(1, dtypes.int, image=(1, 2)))):
+                self.assertFalse(stack.same_declaration((a, other)))
+                root = UOp(Ops.STACK, (a, other))
+                self.assertFalse(stack.defined(root))
+                self.assertNotIn("_stack_valid", root.__dict__)
+        a, b = UOp.param(8, dtypes.int, 8), UOp.param(9, dtypes.int, 8)
+        expr = a + b
+        self.assertFalse(stack.same_declaration((a, expr)))
+        self.assertTrue(stack.defined(UOp(Ops.STACK, (a, expr))))
+        image = UOp(Ops.PARAM, (size,), ParamArg(88, dtypes.int, image=(1, 2)))
+        lanes = (image.index(0),)
+        self.assertEqual(index.infer_dtype(lanes[0].src), dtypes.float)
+        self.assertIsNone(stack.rewrite_rebuild(UOp(Ops.STACK, lanes), image))
 
     def test_weak_expressions_and_invalid(self) -> None:
         for v, dt in ((UOp.variable("v", 0, 20) + 1, dtypes.int), (UOp.const(1.5) + 0.5, dtypes.half)):

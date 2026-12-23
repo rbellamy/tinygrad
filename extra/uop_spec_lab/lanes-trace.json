@@ -1,0 +1,341 @@
+{
+  "executed_lines": {
+    "shared": {
+      "variadic.py": 76,
+      "verification.py": 33,
+      "grammar.py": 53,
+      "generate.py": 75
+    },
+    "stack_only": {
+      "variadic.py": 17,
+      "verification.py": 1
+    },
+    "index_only": {
+      "variadic.py": 15,
+      "generate.py": 3
+    },
+    "pair": {
+      "variadic.py": 108,
+      "verification.py": 34,
+      "generate.py": 78,
+      "grammar.py": 53
+    },
+    "also_used_by_prior_five": {
+      "verification.py": 34,
+      "grammar.py": 53,
+      "generate.py": 71
+    }
+  },
+  "PYTHON": {
+    "handwritten": {
+      "counts": {
+        "ordered": 5,
+        "rejected": 3408,
+        "selected": 344,
+        "shared": 16
+      },
+      "promotion": {
+        "dtypes.u8": {
+          "raw": {
+            "before": "dtypes.u8",
+            "after": "dtypes.weakint",
+            "simplified": 256
+          },
+          "normalized": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0
+          }
+        },
+        "dtypes.f16": {
+          "raw": {
+            "before": "dtypes.f16",
+            "after": "dtypes.weakfloat",
+            "simplified": 2049
+          },
+          "normalized": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048
+          }
+        }
+      }
+    },
+    "fixed": {
+      "counts": {
+        "ordered": 5,
+        "rejected": 3408,
+        "selected": 344,
+        "shared": 16
+      },
+      "promotion": {
+        "dtypes.u8": {
+          "raw": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0
+          },
+          "normalized": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0
+          }
+        },
+        "dtypes.f16": {
+          "raw": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048
+          },
+          "normalized": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048
+          }
+        }
+      }
+    },
+    "generated": {
+      "counts": {
+        "ordered": 5,
+        "rejected": 3408,
+        "selected": 344,
+        "shared": 16
+      },
+      "promotion": {
+        "dtypes.u8": {
+          "raw": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0
+          },
+          "normalized": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0
+          }
+        },
+        "dtypes.f16": {
+          "raw": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048
+          },
+          "normalized": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048
+          }
+        }
+      }
+    },
+    "joint": {
+      "counts": {
+        "ordered": 5,
+        "rejected": 3408,
+        "selected": 344,
+        "shared": 16
+      },
+      "promotion": {
+        "dtypes.u8": {
+          "raw": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0
+          },
+          "normalized": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0
+          }
+        },
+        "dtypes.f16": {
+          "raw": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048
+          },
+          "normalized": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048
+          }
+        }
+      },
+      "other_five": {
+        "certified": [
+          "RESHAPE",
+          "EXPAND",
+          "PERMUTE",
+          "PAD",
+          "SHRINK"
+        ],
+        "elements": 18
+      }
+    }
+  },
+  "CPU:LLVM": {
+    "handwritten": {
+      "counts": {
+        "ordered": 5,
+        "rejected": 3408,
+        "selected": 344,
+        "shared": 16
+      },
+      "promotion": {
+        "dtypes.u8": {
+          "raw": {
+            "before": "dtypes.u8",
+            "after": "dtypes.weakint",
+            "simplified": 256,
+            "tensor": 256
+          },
+          "normalized": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0,
+            "tensor": 0
+          }
+        },
+        "dtypes.f16": {
+          "raw": {
+            "before": "dtypes.f16",
+            "after": "dtypes.weakfloat",
+            "simplified": 2049,
+            "tensor": 2049
+          },
+          "normalized": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048,
+            "tensor": 2048
+          }
+        }
+      }
+    },
+    "fixed": {
+      "counts": {
+        "ordered": 5,
+        "rejected": 3408,
+        "selected": 344,
+        "shared": 16
+      },
+      "promotion": {
+        "dtypes.u8": {
+          "raw": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0,
+            "tensor": 0
+          },
+          "normalized": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0,
+            "tensor": 0
+          }
+        },
+        "dtypes.f16": {
+          "raw": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048,
+            "tensor": 2048
+          },
+          "normalized": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048,
+            "tensor": 2048
+          }
+        }
+      }
+    },
+    "generated": {
+      "counts": {
+        "ordered": 5,
+        "rejected": 3408,
+        "selected": 344,
+        "shared": 16
+      },
+      "promotion": {
+        "dtypes.u8": {
+          "raw": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0,
+            "tensor": 0
+          },
+          "normalized": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0,
+            "tensor": 0
+          }
+        },
+        "dtypes.f16": {
+          "raw": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048,
+            "tensor": 2048
+          },
+          "normalized": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048,
+            "tensor": 2048
+          }
+        }
+      }
+    },
+    "joint": {
+      "counts": {
+        "ordered": 5,
+        "rejected": 3408,
+        "selected": 344,
+        "shared": 16
+      },
+      "promotion": {
+        "dtypes.u8": {
+          "raw": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0,
+            "tensor": 0
+          },
+          "normalized": {
+            "before": "dtypes.u8",
+            "after": "dtypes.u8",
+            "simplified": 0,
+            "tensor": 0
+          }
+        },
+        "dtypes.f16": {
+          "raw": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048,
+            "tensor": 2048
+          },
+          "normalized": {
+            "before": "dtypes.f16",
+            "after": "dtypes.f16",
+            "simplified": 2048,
+            "tensor": 2048
+          }
+        }
+      },
+      "other_five": {
+        "certified": [
+          "RESHAPE",
+          "EXPAND",
+          "PERMUTE",
+          "PAD",
+          "SHRINK"
+        ],
+        "elements": 18
+      }
+    }
+  }
+}
