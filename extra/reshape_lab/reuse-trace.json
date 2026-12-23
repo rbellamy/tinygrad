@@ -1,0 +1,2202 @@
+{
+  "source_sha256": {
+    "ops.py": "f0a415ab4bf9e49045c75277c33083e8e4ceaeede4e7678dbe1ec618c3e9b1af",
+    "spec.py": "1b91108b03d47ba57a0016684e52ba960902ab0a0a9303ea529d993302e9e740",
+    "movement.py": "dc2bd9ac8cb0fc5cc7a2fb501d5500e69d74b8845692c972ff1067d18f121ca1",
+    "upat.py": "3bc5d4b7a53d15899deb8f9d593dd1bf197b112878e933450e247ad9e8b65651"
+  },
+  "PYTHON": {
+    "handwritten": {
+      "graphs": {
+        "reshape_1_sole": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 10,
+              "out": 10,
+              "changed": false,
+              "entries": 10,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "e37c54bbbe72519c8832835dceb1054e229904fecdd6edf6c6bdfbf6deb80487"
+        },
+        "reshape_16_sole": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 70,
+              "out": 70,
+              "changed": false,
+              "entries": 70,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "889742af4a0a68d9849de6f7695d1804a450d2eb482068ce1c9b6b4fa3b213ad"
+        },
+        "reshape_128_sole": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 518,
+              "out": 518,
+              "changed": false,
+              "entries": 518,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "0be463b7128da2a4e7f1d82ff976d692973d97fdd5ebfd45fa984271e1aaaadc"
+        },
+        "reshape_128_shared": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 646,
+              "out": 646,
+              "changed": false,
+              "entries": 646,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 646
+            }
+          ],
+          "output": "a1c651b41942e523b6162da5ca19521ca4e40c43d43b36d4e801e053230f1f1b"
+        },
+        "expand_1_sole": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 8,
+              "out": 8,
+              "changed": false,
+              "entries": 8,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "0d54d0ff0944c46c9fc69ea6ab67e1376b6eb13adfa025d40873fc79083eb2a6"
+        },
+        "expand_16_sole": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 68,
+              "out": 68,
+              "changed": false,
+              "entries": 68,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 68
+            }
+          ],
+          "output": "76673074b833af7c5f5b0987e485b0a75d1b7645014321d60eb5d46ed004842d"
+        },
+        "expand_128_sole": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 516,
+              "out": 516,
+              "changed": false,
+              "entries": 516,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 516
+            }
+          ],
+          "output": "9b249cab98fd7cf2968e22986aec7a4fec6deb97d02364d9f565961f3160f704"
+        },
+        "expand_128_shared": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 644,
+              "out": 644,
+              "changed": false,
+              "entries": 644,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 644
+            }
+          ],
+          "output": "4e9400bdfb2448e6f2b1157b6a52ac2ab31c4354ea16da68ffa01e1afc324d9f"
+        },
+        "both_128_half": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 583,
+              "out": 583,
+              "changed": false,
+              "entries": 583,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 551
+            }
+          ],
+          "output": "3f5845315e06f778ba65d3a314c318f08a29faa1d269c5577d5320e4de5ebc53"
+        },
+        "both_128_none": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 389,
+              "out": 389,
+              "changed": false,
+              "entries": 389,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "97559f27e62e1447241975ac929fb46f38241db917b9319afa6e03d305e55492"
+        }
+      },
+      "compiled": {
+        "counts": {},
+        "passes": [
+          {
+            "in": 90,
+            "out": 93,
+            "changed": true,
+            "entries": 97,
+            "aliases": 4,
+            "multi_hop": 0,
+            "after": 86
+          }
+        ]
+      },
+      "sha256": {
+        "values": "7de066d1b62b19ae203d6368546f2a1298618369705fc4bbb0e96a617d9940f3",
+        "export": "449176fdb45f792667c7e8ddcba39cb00d6a67f3772bfbae13584fb8f574845b",
+        "instructions": [
+          "3f4e26d54fc957738d942249335cd89a1bc6c011f3fe6eb0d277e570815aeeac",
+          "deeecd0631a1b506fde889cfdc0ea38bf9994c18aa099490d06dbdcebc7b83da",
+          "e5c76eb4a3d4a5c0098648c327e1011e6c8a59d1211ff371efd11f0823b84969"
+        ],
+        "objects": [
+          "fadeebe9e49943740733460897c13118e85a02b314433dc4e7b3225890337ab7",
+          "3a76f11ac7a837c50e271263b1fbc7cbfbf2002e94d84fbd8f905cd8514bda5f",
+          "6ef3ca31d857fd79018d9e853d0c610c8b0ddda6269a4ebd7cf96092833f653d"
+        ],
+        "sources": [
+          "bb7a2f8adac2a2b66c78fe18050fe7c0398e4e9b250f7c26c4d341d3587f3f34",
+          "6ad1e4fbf9d32decb107c3f6c551b60ba774b798b863a3259c3e846bb1375d9c",
+          "f2cefadf4b43ee5cc3f701edc02631064de994e20723708971a7d61aa098a1c1"
+        ]
+      }
+    },
+    "always": {
+      "graphs": {
+        "reshape_1_sole": {
+          "counts": {
+            "RESHAPE_merged": 1
+          },
+          "passes": [
+            {
+              "in": 10,
+              "out": 10,
+              "changed": false,
+              "entries": 10,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "e37c54bbbe72519c8832835dceb1054e229904fecdd6edf6c6bdfbf6deb80487"
+        },
+        "reshape_16_sole": {
+          "counts": {
+            "RESHAPE_merged": 16
+          },
+          "passes": [
+            {
+              "in": 70,
+              "out": 70,
+              "changed": false,
+              "entries": 70,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "889742af4a0a68d9849de6f7695d1804a450d2eb482068ce1c9b6b4fa3b213ad"
+        },
+        "reshape_128_sole": {
+          "counts": {
+            "RESHAPE_merged": 128
+          },
+          "passes": [
+            {
+              "in": 518,
+              "out": 518,
+              "changed": false,
+              "entries": 518,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "0be463b7128da2a4e7f1d82ff976d692973d97fdd5ebfd45fa984271e1aaaadc"
+        },
+        "reshape_128_shared": {
+          "counts": {
+            "RESHAPE_merged": 128
+          },
+          "passes": [
+            {
+              "in": 646,
+              "out": 646,
+              "changed": false,
+              "entries": 646,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 646
+            }
+          ],
+          "output": "a1c651b41942e523b6162da5ca19521ca4e40c43d43b36d4e801e053230f1f1b"
+        },
+        "expand_1_sole": {
+          "counts": {
+            "EXPAND_merged": 1
+          },
+          "passes": [
+            {
+              "in": 8,
+              "out": 8,
+              "changed": false,
+              "entries": 8,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "6b4063b58e7c14124edad22093f527592c89deda2388a45056a286bec37c1d5a"
+        },
+        "expand_16_sole": {
+          "counts": {
+            "EXPAND_merged": 16
+          },
+          "passes": [
+            {
+              "in": 68,
+              "out": 68,
+              "changed": false,
+              "entries": 68,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "36b5b19b57e9728daefa10f488b9741fe56e2f81b8294b83dc0a5c036d6094d9"
+        },
+        "expand_128_sole": {
+          "counts": {
+            "EXPAND_merged": 128
+          },
+          "passes": [
+            {
+              "in": 516,
+              "out": 516,
+              "changed": false,
+              "entries": 516,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "f7792b2a7e49f522da9fd60da2733842bbd9be0a7d926fcb59e4fc38a8fb1144"
+        },
+        "expand_128_shared": {
+          "counts": {
+            "EXPAND_merged": 128
+          },
+          "passes": [
+            {
+              "in": 644,
+              "out": 644,
+              "changed": false,
+              "entries": 644,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 645
+            }
+          ],
+          "output": "df9700412a27fc78d5ae26d096ff43d2f6d645bd69f469d11950051935aaed8d"
+        },
+        "both_128_half": {
+          "counts": {
+            "RESHAPE_merged": 64,
+            "EXPAND_merged": 64
+          },
+          "passes": [
+            {
+              "in": 583,
+              "out": 583,
+              "changed": false,
+              "entries": 583,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 520
+            }
+          ],
+          "output": "10f7eb127536d1a70447b6d20bd04f7cac60b243f3d5689c718c3bafe642ebb1"
+        },
+        "both_128_none": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 389,
+              "out": 389,
+              "changed": false,
+              "entries": 389,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "97559f27e62e1447241975ac929fb46f38241db917b9319afa6e03d305e55492"
+        }
+      },
+      "compiled": {
+        "counts": {
+          "RESHAPE_merged": 8,
+          "EXPAND_merged": 8
+        },
+        "passes": [
+          {
+            "in": 90,
+            "out": 93,
+            "changed": true,
+            "entries": 97,
+            "aliases": 4,
+            "multi_hop": 0,
+            "after": 83
+          }
+        ]
+      },
+      "sha256": {
+        "values": "7de066d1b62b19ae203d6368546f2a1298618369705fc4bbb0e96a617d9940f3",
+        "export": "449176fdb45f792667c7e8ddcba39cb00d6a67f3772bfbae13584fb8f574845b",
+        "instructions": [
+          "3f4e26d54fc957738d942249335cd89a1bc6c011f3fe6eb0d277e570815aeeac",
+          "deeecd0631a1b506fde889cfdc0ea38bf9994c18aa099490d06dbdcebc7b83da",
+          "e5c76eb4a3d4a5c0098648c327e1011e6c8a59d1211ff371efd11f0823b84969"
+        ],
+        "objects": [
+          "fadeebe9e49943740733460897c13118e85a02b314433dc4e7b3225890337ab7",
+          "3a76f11ac7a837c50e271263b1fbc7cbfbf2002e94d84fbd8f905cd8514bda5f",
+          "6ef3ca31d857fd79018d9e853d0c610c8b0ddda6269a4ebd7cf96092833f653d"
+        ],
+        "sources": [
+          "bb7a2f8adac2a2b66c78fe18050fe7c0398e4e9b250f7c26c4d341d3587f3f34",
+          "6ad1e4fbf9d32decb107c3f6c551b60ba774b798b863a3259c3e846bb1375d9c",
+          "f2cefadf4b43ee5cc3f701edc02631064de994e20723708971a7d61aa098a1c1"
+        ]
+      }
+    },
+    "single": {
+      "graphs": {
+        "reshape_1_sole": {
+          "counts": {
+            "full_scans": 1,
+            "RESHAPE_merged": 1
+          },
+          "passes": [
+            {
+              "in": 10,
+              "out": 10,
+              "changed": false,
+              "entries": 10,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "e37c54bbbe72519c8832835dceb1054e229904fecdd6edf6c6bdfbf6deb80487"
+        },
+        "reshape_16_sole": {
+          "counts": {
+            "full_scans": 1,
+            "RESHAPE_merged": 16
+          },
+          "passes": [
+            {
+              "in": 70,
+              "out": 70,
+              "changed": false,
+              "entries": 70,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "889742af4a0a68d9849de6f7695d1804a450d2eb482068ce1c9b6b4fa3b213ad"
+        },
+        "reshape_128_sole": {
+          "counts": {
+            "full_scans": 1,
+            "RESHAPE_merged": 128
+          },
+          "passes": [
+            {
+              "in": 518,
+              "out": 518,
+              "changed": false,
+              "entries": 518,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "0be463b7128da2a4e7f1d82ff976d692973d97fdd5ebfd45fa984271e1aaaadc"
+        },
+        "reshape_128_shared": {
+          "counts": {
+            "full_scans": 1,
+            "RESHAPE_skipped": 128
+          },
+          "passes": [
+            {
+              "in": 646,
+              "out": 646,
+              "changed": false,
+              "entries": 646,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 646
+            }
+          ],
+          "output": "9118d209099276bfdad7b31f15d6208042ae5d157d95d589c4cc4ec1921d2726"
+        },
+        "expand_1_sole": {
+          "counts": {
+            "full_scans": 1,
+            "EXPAND_merged": 1
+          },
+          "passes": [
+            {
+              "in": 8,
+              "out": 8,
+              "changed": false,
+              "entries": 8,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "6b4063b58e7c14124edad22093f527592c89deda2388a45056a286bec37c1d5a"
+        },
+        "expand_16_sole": {
+          "counts": {
+            "full_scans": 1,
+            "EXPAND_merged": 16
+          },
+          "passes": [
+            {
+              "in": 68,
+              "out": 68,
+              "changed": false,
+              "entries": 68,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "36b5b19b57e9728daefa10f488b9741fe56e2f81b8294b83dc0a5c036d6094d9"
+        },
+        "expand_128_sole": {
+          "counts": {
+            "full_scans": 1,
+            "EXPAND_merged": 128
+          },
+          "passes": [
+            {
+              "in": 516,
+              "out": 516,
+              "changed": false,
+              "entries": 516,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "f7792b2a7e49f522da9fd60da2733842bbd9be0a7d926fcb59e4fc38a8fb1144"
+        },
+        "expand_128_shared": {
+          "counts": {
+            "full_scans": 1,
+            "EXPAND_skipped": 128
+          },
+          "passes": [
+            {
+              "in": 644,
+              "out": 644,
+              "changed": false,
+              "entries": 644,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 644
+            }
+          ],
+          "output": "4e9400bdfb2448e6f2b1157b6a52ac2ab31c4354ea16da68ffa01e1afc324d9f"
+        },
+        "both_128_half": {
+          "counts": {
+            "full_scans": 1,
+            "RESHAPE_skipped": 32,
+            "EXPAND_skipped": 32,
+            "RESHAPE_merged": 32,
+            "EXPAND_merged": 32
+          },
+          "passes": [
+            {
+              "in": 583,
+              "out": 583,
+              "changed": false,
+              "entries": 583,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 520
+            }
+          ],
+          "output": "7b9cc8ba2dc51b5d4d02d864c1ee09a146b847e7e584703088caf5788313ebe2"
+        },
+        "both_128_none": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 389,
+              "out": 389,
+              "changed": false,
+              "entries": 389,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "97559f27e62e1447241975ac929fb46f38241db917b9319afa6e03d305e55492"
+        }
+      },
+      "compiled": {
+        "counts": {
+          "full_scans": 1,
+          "RESHAPE_skipped": 4,
+          "EXPAND_skipped": 4,
+          "RESHAPE_merged": 4,
+          "EXPAND_merged": 4
+        },
+        "passes": [
+          {
+            "in": 90,
+            "out": 93,
+            "changed": true,
+            "entries": 97,
+            "aliases": 4,
+            "multi_hop": 0,
+            "after": 83
+          }
+        ]
+      },
+      "sha256": {
+        "values": "7de066d1b62b19ae203d6368546f2a1298618369705fc4bbb0e96a617d9940f3",
+        "export": "449176fdb45f792667c7e8ddcba39cb00d6a67f3772bfbae13584fb8f574845b",
+        "instructions": [
+          "3f4e26d54fc957738d942249335cd89a1bc6c011f3fe6eb0d277e570815aeeac",
+          "deeecd0631a1b506fde889cfdc0ea38bf9994c18aa099490d06dbdcebc7b83da",
+          "e5c76eb4a3d4a5c0098648c327e1011e6c8a59d1211ff371efd11f0823b84969"
+        ],
+        "objects": [
+          "fadeebe9e49943740733460897c13118e85a02b314433dc4e7b3225890337ab7",
+          "3a76f11ac7a837c50e271263b1fbc7cbfbf2002e94d84fbd8f905cd8514bda5f",
+          "6ef3ca31d857fd79018d9e853d0c610c8b0ddda6269a4ebd7cf96092833f653d"
+        ],
+        "sources": [
+          "bb7a2f8adac2a2b66c78fe18050fe7c0398e4e9b250f7c26c4d341d3587f3f34",
+          "6ad1e4fbf9d32decb107c3f6c551b60ba774b798b863a3259c3e846bb1375d9c",
+          "f2cefadf4b43ee5cc3f701edc02631064de994e20723708971a7d61aa098a1c1"
+        ]
+      }
+    },
+    "order": {
+      "graphs": {
+        "reshape_1_sole": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "RESHAPE_merged": 1
+          },
+          "passes": [
+            {
+              "in": 10,
+              "out": 10,
+              "changed": false,
+              "entries": 10,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "e37c54bbbe72519c8832835dceb1054e229904fecdd6edf6c6bdfbf6deb80487"
+        },
+        "reshape_16_sole": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "RESHAPE_merged": 16
+          },
+          "passes": [
+            {
+              "in": 70,
+              "out": 70,
+              "changed": false,
+              "entries": 70,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "889742af4a0a68d9849de6f7695d1804a450d2eb482068ce1c9b6b4fa3b213ad"
+        },
+        "reshape_128_sole": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "RESHAPE_merged": 128
+          },
+          "passes": [
+            {
+              "in": 518,
+              "out": 518,
+              "changed": false,
+              "entries": 518,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "0be463b7128da2a4e7f1d82ff976d692973d97fdd5ebfd45fa984271e1aaaadc"
+        },
+        "reshape_128_shared": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "RESHAPE_skipped": 128
+          },
+          "passes": [
+            {
+              "in": 646,
+              "out": 646,
+              "changed": false,
+              "entries": 646,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 646
+            }
+          ],
+          "output": "9118d209099276bfdad7b31f15d6208042ae5d157d95d589c4cc4ec1921d2726"
+        },
+        "expand_1_sole": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "EXPAND_merged": 1
+          },
+          "passes": [
+            {
+              "in": 8,
+              "out": 8,
+              "changed": false,
+              "entries": 8,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "6b4063b58e7c14124edad22093f527592c89deda2388a45056a286bec37c1d5a"
+        },
+        "expand_16_sole": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "EXPAND_merged": 16
+          },
+          "passes": [
+            {
+              "in": 68,
+              "out": 68,
+              "changed": false,
+              "entries": 68,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "36b5b19b57e9728daefa10f488b9741fe56e2f81b8294b83dc0a5c036d6094d9"
+        },
+        "expand_128_sole": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "EXPAND_merged": 128
+          },
+          "passes": [
+            {
+              "in": 516,
+              "out": 516,
+              "changed": false,
+              "entries": 516,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "f7792b2a7e49f522da9fd60da2733842bbd9be0a7d926fcb59e4fc38a8fb1144"
+        },
+        "expand_128_shared": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "EXPAND_skipped": 128
+          },
+          "passes": [
+            {
+              "in": 644,
+              "out": 644,
+              "changed": false,
+              "entries": 644,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 644
+            }
+          ],
+          "output": "4e9400bdfb2448e6f2b1157b6a52ac2ab31c4354ea16da68ffa01e1afc324d9f"
+        },
+        "both_128_half": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "RESHAPE_skipped": 32,
+            "EXPAND_skipped": 32,
+            "RESHAPE_merged": 32,
+            "EXPAND_merged": 32
+          },
+          "passes": [
+            {
+              "in": 583,
+              "out": 583,
+              "changed": false,
+              "entries": 583,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 520
+            }
+          ],
+          "output": "7b9cc8ba2dc51b5d4d02d864c1ee09a146b847e7e584703088caf5788313ebe2"
+        },
+        "both_128_none": {
+          "counts": {
+            "order": 1
+          },
+          "passes": [
+            {
+              "in": 389,
+              "out": 389,
+              "changed": false,
+              "entries": 389,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "97559f27e62e1447241975ac929fb46f38241db917b9319afa6e03d305e55492"
+        }
+      },
+      "compiled": {
+        "counts": {
+          "order": 1,
+          "order_reads": 1,
+          "RESHAPE_skipped": 4,
+          "EXPAND_skipped": 4,
+          "RESHAPE_merged": 4,
+          "EXPAND_merged": 4
+        },
+        "passes": [
+          {
+            "in": 90,
+            "out": 93,
+            "changed": true,
+            "entries": 97,
+            "aliases": 4,
+            "multi_hop": 0,
+            "after": 83
+          }
+        ]
+      },
+      "sha256": {
+        "values": "7de066d1b62b19ae203d6368546f2a1298618369705fc4bbb0e96a617d9940f3",
+        "export": "449176fdb45f792667c7e8ddcba39cb00d6a67f3772bfbae13584fb8f574845b",
+        "instructions": [
+          "3f4e26d54fc957738d942249335cd89a1bc6c011f3fe6eb0d277e570815aeeac",
+          "deeecd0631a1b506fde889cfdc0ea38bf9994c18aa099490d06dbdcebc7b83da",
+          "e5c76eb4a3d4a5c0098648c327e1011e6c8a59d1211ff371efd11f0823b84969"
+        ],
+        "objects": [
+          "fadeebe9e49943740733460897c13118e85a02b314433dc4e7b3225890337ab7",
+          "3a76f11ac7a837c50e271263b1fbc7cbfbf2002e94d84fbd8f905cd8514bda5f",
+          "6ef3ca31d857fd79018d9e853d0c610c8b0ddda6269a4ebd7cf96092833f653d"
+        ],
+        "sources": [
+          "bb7a2f8adac2a2b66c78fe18050fe7c0398e4e9b250f7c26c4d341d3587f3f34",
+          "6ad1e4fbf9d32decb107c3f6c551b60ba774b798b863a3259c3e846bb1375d9c",
+          "f2cefadf4b43ee5cc3f701edc02631064de994e20723708971a7d61aa098a1c1"
+        ]
+      }
+    },
+    "fused": {
+      "graphs": {
+        "reshape_1_sole": {
+          "counts": {
+            "parents": 1,
+            "RESHAPE_merged": 1
+          },
+          "passes": [
+            {
+              "in": 10,
+              "out": 10,
+              "changed": false,
+              "entries": 10,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "e37c54bbbe72519c8832835dceb1054e229904fecdd6edf6c6bdfbf6deb80487"
+        },
+        "reshape_16_sole": {
+          "counts": {
+            "parents": 1,
+            "RESHAPE_merged": 16
+          },
+          "passes": [
+            {
+              "in": 70,
+              "out": 70,
+              "changed": false,
+              "entries": 70,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "889742af4a0a68d9849de6f7695d1804a450d2eb482068ce1c9b6b4fa3b213ad"
+        },
+        "reshape_128_sole": {
+          "counts": {
+            "parents": 1,
+            "RESHAPE_merged": 128
+          },
+          "passes": [
+            {
+              "in": 518,
+              "out": 518,
+              "changed": false,
+              "entries": 518,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "0be463b7128da2a4e7f1d82ff976d692973d97fdd5ebfd45fa984271e1aaaadc"
+        },
+        "reshape_128_shared": {
+          "counts": {
+            "parents": 1,
+            "RESHAPE_skipped": 128
+          },
+          "passes": [
+            {
+              "in": 646,
+              "out": 646,
+              "changed": false,
+              "entries": 646,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 646
+            }
+          ],
+          "output": "9118d209099276bfdad7b31f15d6208042ae5d157d95d589c4cc4ec1921d2726"
+        },
+        "expand_1_sole": {
+          "counts": {
+            "parents": 1,
+            "EXPAND_merged": 1
+          },
+          "passes": [
+            {
+              "in": 8,
+              "out": 8,
+              "changed": false,
+              "entries": 8,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "6b4063b58e7c14124edad22093f527592c89deda2388a45056a286bec37c1d5a"
+        },
+        "expand_16_sole": {
+          "counts": {
+            "parents": 1,
+            "EXPAND_merged": 16
+          },
+          "passes": [
+            {
+              "in": 68,
+              "out": 68,
+              "changed": false,
+              "entries": 68,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "36b5b19b57e9728daefa10f488b9741fe56e2f81b8294b83dc0a5c036d6094d9"
+        },
+        "expand_128_sole": {
+          "counts": {
+            "parents": 1,
+            "EXPAND_merged": 128
+          },
+          "passes": [
+            {
+              "in": 516,
+              "out": 516,
+              "changed": false,
+              "entries": 516,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "f7792b2a7e49f522da9fd60da2733842bbd9be0a7d926fcb59e4fc38a8fb1144"
+        },
+        "expand_128_shared": {
+          "counts": {
+            "parents": 1,
+            "EXPAND_skipped": 128
+          },
+          "passes": [
+            {
+              "in": 644,
+              "out": 644,
+              "changed": false,
+              "entries": 644,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 644
+            }
+          ],
+          "output": "4e9400bdfb2448e6f2b1157b6a52ac2ab31c4354ea16da68ffa01e1afc324d9f"
+        },
+        "both_128_half": {
+          "counts": {
+            "parents": 1,
+            "RESHAPE_skipped": 32,
+            "EXPAND_skipped": 32,
+            "RESHAPE_merged": 32,
+            "EXPAND_merged": 32
+          },
+          "passes": [
+            {
+              "in": 583,
+              "out": 583,
+              "changed": false,
+              "entries": 583,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 520
+            }
+          ],
+          "output": "7b9cc8ba2dc51b5d4d02d864c1ee09a146b847e7e584703088caf5788313ebe2"
+        },
+        "both_128_none": {
+          "counts": {
+            "parents": 1
+          },
+          "passes": [
+            {
+              "in": 389,
+              "out": 389,
+              "changed": false,
+              "entries": 389,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "97559f27e62e1447241975ac929fb46f38241db917b9319afa6e03d305e55492"
+        }
+      },
+      "compiled": {
+        "counts": {
+          "order": 1,
+          "order_reads": 1,
+          "RESHAPE_skipped": 4,
+          "EXPAND_skipped": 4,
+          "RESHAPE_merged": 4,
+          "EXPAND_merged": 4
+        },
+        "passes": [
+          {
+            "in": 90,
+            "out": 93,
+            "changed": true,
+            "entries": 97,
+            "aliases": 4,
+            "multi_hop": 0,
+            "after": 83
+          }
+        ]
+      },
+      "sha256": {
+        "values": "7de066d1b62b19ae203d6368546f2a1298618369705fc4bbb0e96a617d9940f3",
+        "export": "449176fdb45f792667c7e8ddcba39cb00d6a67f3772bfbae13584fb8f574845b",
+        "instructions": [
+          "3f4e26d54fc957738d942249335cd89a1bc6c011f3fe6eb0d277e570815aeeac",
+          "deeecd0631a1b506fde889cfdc0ea38bf9994c18aa099490d06dbdcebc7b83da",
+          "e5c76eb4a3d4a5c0098648c327e1011e6c8a59d1211ff371efd11f0823b84969"
+        ],
+        "objects": [
+          "fadeebe9e49943740733460897c13118e85a02b314433dc4e7b3225890337ab7",
+          "3a76f11ac7a837c50e271263b1fbc7cbfbf2002e94d84fbd8f905cd8514bda5f",
+          "6ef3ca31d857fd79018d9e853d0c610c8b0ddda6269a4ebd7cf96092833f653d"
+        ],
+        "sources": [
+          "bb7a2f8adac2a2b66c78fe18050fe7c0398e4e9b250f7c26c4d341d3587f3f34",
+          "6ad1e4fbf9d32decb107c3f6c551b60ba774b798b863a3259c3e846bb1375d9c",
+          "f2cefadf4b43ee5cc3f701edc02631064de994e20723708971a7d61aa098a1c1"
+        ]
+      }
+    }
+  },
+  "CPU:LLVM": {
+    "handwritten": {
+      "graphs": {
+        "reshape_1_sole": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 10,
+              "out": 10,
+              "changed": false,
+              "entries": 10,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "e37c54bbbe72519c8832835dceb1054e229904fecdd6edf6c6bdfbf6deb80487"
+        },
+        "reshape_16_sole": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 70,
+              "out": 70,
+              "changed": false,
+              "entries": 70,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "889742af4a0a68d9849de6f7695d1804a450d2eb482068ce1c9b6b4fa3b213ad"
+        },
+        "reshape_128_sole": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 518,
+              "out": 518,
+              "changed": false,
+              "entries": 518,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "0be463b7128da2a4e7f1d82ff976d692973d97fdd5ebfd45fa984271e1aaaadc"
+        },
+        "reshape_128_shared": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 646,
+              "out": 646,
+              "changed": false,
+              "entries": 646,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 646
+            }
+          ],
+          "output": "a1c651b41942e523b6162da5ca19521ca4e40c43d43b36d4e801e053230f1f1b"
+        },
+        "expand_1_sole": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 8,
+              "out": 8,
+              "changed": false,
+              "entries": 8,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "0d54d0ff0944c46c9fc69ea6ab67e1376b6eb13adfa025d40873fc79083eb2a6"
+        },
+        "expand_16_sole": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 68,
+              "out": 68,
+              "changed": false,
+              "entries": 68,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 68
+            }
+          ],
+          "output": "76673074b833af7c5f5b0987e485b0a75d1b7645014321d60eb5d46ed004842d"
+        },
+        "expand_128_sole": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 516,
+              "out": 516,
+              "changed": false,
+              "entries": 516,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 516
+            }
+          ],
+          "output": "9b249cab98fd7cf2968e22986aec7a4fec6deb97d02364d9f565961f3160f704"
+        },
+        "expand_128_shared": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 644,
+              "out": 644,
+              "changed": false,
+              "entries": 644,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 644
+            }
+          ],
+          "output": "4e9400bdfb2448e6f2b1157b6a52ac2ab31c4354ea16da68ffa01e1afc324d9f"
+        },
+        "both_128_half": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 583,
+              "out": 583,
+              "changed": false,
+              "entries": 583,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 551
+            }
+          ],
+          "output": "3f5845315e06f778ba65d3a314c318f08a29faa1d269c5577d5320e4de5ebc53"
+        },
+        "both_128_none": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 389,
+              "out": 389,
+              "changed": false,
+              "entries": 389,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "97559f27e62e1447241975ac929fb46f38241db917b9319afa6e03d305e55492"
+        }
+      },
+      "compiled": {
+        "counts": {},
+        "passes": [
+          {
+            "in": 90,
+            "out": 93,
+            "changed": true,
+            "entries": 97,
+            "aliases": 4,
+            "multi_hop": 0,
+            "after": 86
+          }
+        ]
+      },
+      "sha256": {
+        "values": "7de066d1b62b19ae203d6368546f2a1298618369705fc4bbb0e96a617d9940f3",
+        "export": "b8bdf86ebb60aea6ff0f907755a1d462aee054f6f390f3d235fcb904e33c4a89",
+        "instructions": [
+          "930660279bee7bdf0bdc0f2a88daa53a213c59b313a4b46b64f0826e301eeaec",
+          "fd7cf05b6d8e87a878211874a8c31766156dcc2a3de276282851aaafd2d05858",
+          "18905a43a1d6273f2fa52ed64399244c697a9d9ed99023aafcac74d30617bfd6"
+        ],
+        "objects": [
+          "8db5ccf2c9379364d7d3ab08a0b1c628ba55f4c75fc4712b68b2fff2e1b67593",
+          "2ff39c85d8951c9fda02c68b5e8f44ecde05191245b40a738ba14afe3602496c",
+          "bf768475b03d5cede2874f276b95c9732d19f19eeac984100bc8dcc51503d49e"
+        ],
+        "sources": [
+          "de388fe4ed16ae5ab3af17295c53ede59871dc374eb495ad5a8ff445521befcc",
+          "bdfc7b83466b05e07c28a52dffd96d63c7c5a1198d8b7ad3fa0af740b714cd64",
+          "d023e1eed25faf3d7bc69820e064304113b95f204be6b9b593417dbb82f5a835"
+        ]
+      }
+    },
+    "always": {
+      "graphs": {
+        "reshape_1_sole": {
+          "counts": {
+            "RESHAPE_merged": 1
+          },
+          "passes": [
+            {
+              "in": 10,
+              "out": 10,
+              "changed": false,
+              "entries": 10,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "e37c54bbbe72519c8832835dceb1054e229904fecdd6edf6c6bdfbf6deb80487"
+        },
+        "reshape_16_sole": {
+          "counts": {
+            "RESHAPE_merged": 16
+          },
+          "passes": [
+            {
+              "in": 70,
+              "out": 70,
+              "changed": false,
+              "entries": 70,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "889742af4a0a68d9849de6f7695d1804a450d2eb482068ce1c9b6b4fa3b213ad"
+        },
+        "reshape_128_sole": {
+          "counts": {
+            "RESHAPE_merged": 128
+          },
+          "passes": [
+            {
+              "in": 518,
+              "out": 518,
+              "changed": false,
+              "entries": 518,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "0be463b7128da2a4e7f1d82ff976d692973d97fdd5ebfd45fa984271e1aaaadc"
+        },
+        "reshape_128_shared": {
+          "counts": {
+            "RESHAPE_merged": 128
+          },
+          "passes": [
+            {
+              "in": 646,
+              "out": 646,
+              "changed": false,
+              "entries": 646,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 646
+            }
+          ],
+          "output": "a1c651b41942e523b6162da5ca19521ca4e40c43d43b36d4e801e053230f1f1b"
+        },
+        "expand_1_sole": {
+          "counts": {
+            "EXPAND_merged": 1
+          },
+          "passes": [
+            {
+              "in": 8,
+              "out": 8,
+              "changed": false,
+              "entries": 8,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "6b4063b58e7c14124edad22093f527592c89deda2388a45056a286bec37c1d5a"
+        },
+        "expand_16_sole": {
+          "counts": {
+            "EXPAND_merged": 16
+          },
+          "passes": [
+            {
+              "in": 68,
+              "out": 68,
+              "changed": false,
+              "entries": 68,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "36b5b19b57e9728daefa10f488b9741fe56e2f81b8294b83dc0a5c036d6094d9"
+        },
+        "expand_128_sole": {
+          "counts": {
+            "EXPAND_merged": 128
+          },
+          "passes": [
+            {
+              "in": 516,
+              "out": 516,
+              "changed": false,
+              "entries": 516,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "f7792b2a7e49f522da9fd60da2733842bbd9be0a7d926fcb59e4fc38a8fb1144"
+        },
+        "expand_128_shared": {
+          "counts": {
+            "EXPAND_merged": 128
+          },
+          "passes": [
+            {
+              "in": 644,
+              "out": 644,
+              "changed": false,
+              "entries": 644,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 645
+            }
+          ],
+          "output": "df9700412a27fc78d5ae26d096ff43d2f6d645bd69f469d11950051935aaed8d"
+        },
+        "both_128_half": {
+          "counts": {
+            "RESHAPE_merged": 64,
+            "EXPAND_merged": 64
+          },
+          "passes": [
+            {
+              "in": 583,
+              "out": 583,
+              "changed": false,
+              "entries": 583,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 520
+            }
+          ],
+          "output": "10f7eb127536d1a70447b6d20bd04f7cac60b243f3d5689c718c3bafe642ebb1"
+        },
+        "both_128_none": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 389,
+              "out": 389,
+              "changed": false,
+              "entries": 389,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "97559f27e62e1447241975ac929fb46f38241db917b9319afa6e03d305e55492"
+        }
+      },
+      "compiled": {
+        "counts": {
+          "RESHAPE_merged": 8,
+          "EXPAND_merged": 8
+        },
+        "passes": [
+          {
+            "in": 90,
+            "out": 93,
+            "changed": true,
+            "entries": 97,
+            "aliases": 4,
+            "multi_hop": 0,
+            "after": 83
+          }
+        ]
+      },
+      "sha256": {
+        "values": "7de066d1b62b19ae203d6368546f2a1298618369705fc4bbb0e96a617d9940f3",
+        "export": "b8bdf86ebb60aea6ff0f907755a1d462aee054f6f390f3d235fcb904e33c4a89",
+        "instructions": [
+          "930660279bee7bdf0bdc0f2a88daa53a213c59b313a4b46b64f0826e301eeaec",
+          "fd7cf05b6d8e87a878211874a8c31766156dcc2a3de276282851aaafd2d05858",
+          "18905a43a1d6273f2fa52ed64399244c697a9d9ed99023aafcac74d30617bfd6"
+        ],
+        "objects": [
+          "8db5ccf2c9379364d7d3ab08a0b1c628ba55f4c75fc4712b68b2fff2e1b67593",
+          "2ff39c85d8951c9fda02c68b5e8f44ecde05191245b40a738ba14afe3602496c",
+          "bf768475b03d5cede2874f276b95c9732d19f19eeac984100bc8dcc51503d49e"
+        ],
+        "sources": [
+          "de388fe4ed16ae5ab3af17295c53ede59871dc374eb495ad5a8ff445521befcc",
+          "bdfc7b83466b05e07c28a52dffd96d63c7c5a1198d8b7ad3fa0af740b714cd64",
+          "d023e1eed25faf3d7bc69820e064304113b95f204be6b9b593417dbb82f5a835"
+        ]
+      }
+    },
+    "single": {
+      "graphs": {
+        "reshape_1_sole": {
+          "counts": {
+            "full_scans": 1,
+            "RESHAPE_merged": 1
+          },
+          "passes": [
+            {
+              "in": 10,
+              "out": 10,
+              "changed": false,
+              "entries": 10,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "e37c54bbbe72519c8832835dceb1054e229904fecdd6edf6c6bdfbf6deb80487"
+        },
+        "reshape_16_sole": {
+          "counts": {
+            "full_scans": 1,
+            "RESHAPE_merged": 16
+          },
+          "passes": [
+            {
+              "in": 70,
+              "out": 70,
+              "changed": false,
+              "entries": 70,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "889742af4a0a68d9849de6f7695d1804a450d2eb482068ce1c9b6b4fa3b213ad"
+        },
+        "reshape_128_sole": {
+          "counts": {
+            "full_scans": 1,
+            "RESHAPE_merged": 128
+          },
+          "passes": [
+            {
+              "in": 518,
+              "out": 518,
+              "changed": false,
+              "entries": 518,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "0be463b7128da2a4e7f1d82ff976d692973d97fdd5ebfd45fa984271e1aaaadc"
+        },
+        "reshape_128_shared": {
+          "counts": {
+            "full_scans": 1,
+            "RESHAPE_skipped": 128
+          },
+          "passes": [
+            {
+              "in": 646,
+              "out": 646,
+              "changed": false,
+              "entries": 646,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 646
+            }
+          ],
+          "output": "9118d209099276bfdad7b31f15d6208042ae5d157d95d589c4cc4ec1921d2726"
+        },
+        "expand_1_sole": {
+          "counts": {
+            "full_scans": 1,
+            "EXPAND_merged": 1
+          },
+          "passes": [
+            {
+              "in": 8,
+              "out": 8,
+              "changed": false,
+              "entries": 8,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "6b4063b58e7c14124edad22093f527592c89deda2388a45056a286bec37c1d5a"
+        },
+        "expand_16_sole": {
+          "counts": {
+            "full_scans": 1,
+            "EXPAND_merged": 16
+          },
+          "passes": [
+            {
+              "in": 68,
+              "out": 68,
+              "changed": false,
+              "entries": 68,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "36b5b19b57e9728daefa10f488b9741fe56e2f81b8294b83dc0a5c036d6094d9"
+        },
+        "expand_128_sole": {
+          "counts": {
+            "full_scans": 1,
+            "EXPAND_merged": 128
+          },
+          "passes": [
+            {
+              "in": 516,
+              "out": 516,
+              "changed": false,
+              "entries": 516,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "f7792b2a7e49f522da9fd60da2733842bbd9be0a7d926fcb59e4fc38a8fb1144"
+        },
+        "expand_128_shared": {
+          "counts": {
+            "full_scans": 1,
+            "EXPAND_skipped": 128
+          },
+          "passes": [
+            {
+              "in": 644,
+              "out": 644,
+              "changed": false,
+              "entries": 644,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 644
+            }
+          ],
+          "output": "4e9400bdfb2448e6f2b1157b6a52ac2ab31c4354ea16da68ffa01e1afc324d9f"
+        },
+        "both_128_half": {
+          "counts": {
+            "full_scans": 1,
+            "RESHAPE_skipped": 32,
+            "EXPAND_skipped": 32,
+            "RESHAPE_merged": 32,
+            "EXPAND_merged": 32
+          },
+          "passes": [
+            {
+              "in": 583,
+              "out": 583,
+              "changed": false,
+              "entries": 583,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 520
+            }
+          ],
+          "output": "7b9cc8ba2dc51b5d4d02d864c1ee09a146b847e7e584703088caf5788313ebe2"
+        },
+        "both_128_none": {
+          "counts": {},
+          "passes": [
+            {
+              "in": 389,
+              "out": 389,
+              "changed": false,
+              "entries": 389,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "97559f27e62e1447241975ac929fb46f38241db917b9319afa6e03d305e55492"
+        }
+      },
+      "compiled": {
+        "counts": {
+          "full_scans": 1,
+          "RESHAPE_skipped": 4,
+          "EXPAND_skipped": 4,
+          "RESHAPE_merged": 4,
+          "EXPAND_merged": 4
+        },
+        "passes": [
+          {
+            "in": 90,
+            "out": 93,
+            "changed": true,
+            "entries": 97,
+            "aliases": 4,
+            "multi_hop": 0,
+            "after": 83
+          }
+        ],
+        "relabeled_sources": [
+          "de388fe4ed16ae5ab3af17295c53ede59871dc374eb495ad5a8ff445521befcc",
+          "bdfc7b83466b05e07c28a52dffd96d63c7c5a1198d8b7ad3fa0af740b714cd64",
+          "d023e1eed25faf3d7bc69820e064304113b95f204be6b9b593417dbb82f5a835"
+        ],
+        "relabeled_instructions": [
+          "930660279bee7bdf0bdc0f2a88daa53a213c59b313a4b46b64f0826e301eeaec",
+          "fd7cf05b6d8e87a878211874a8c31766156dcc2a3de276282851aaafd2d05858",
+          "18905a43a1d6273f2fa52ed64399244c697a9d9ed99023aafcac74d30617bfd6"
+        ]
+      },
+      "sha256": {
+        "values": "7de066d1b62b19ae203d6368546f2a1298618369705fc4bbb0e96a617d9940f3",
+        "export": "b8bdf86ebb60aea6ff0f907755a1d462aee054f6f390f3d235fcb904e33c4a89",
+        "instructions": [
+          "b5f78d2819df218d6a352ab963473b462e2219f572b73c8f5e1225460e558358",
+          "fd7cf05b6d8e87a878211874a8c31766156dcc2a3de276282851aaafd2d05858",
+          "18905a43a1d6273f2fa52ed64399244c697a9d9ed99023aafcac74d30617bfd6"
+        ],
+        "objects": [
+          "8db5ccf2c9379364d7d3ab08a0b1c628ba55f4c75fc4712b68b2fff2e1b67593",
+          "2ff39c85d8951c9fda02c68b5e8f44ecde05191245b40a738ba14afe3602496c",
+          "bf768475b03d5cede2874f276b95c9732d19f19eeac984100bc8dcc51503d49e"
+        ],
+        "sources": [
+          "3fff6b85d2016ec7ff8a2643a7f5641e3873e461bd0bbd94a3cacdae9a643427",
+          "bdfc7b83466b05e07c28a52dffd96d63c7c5a1198d8b7ad3fa0af740b714cd64",
+          "d023e1eed25faf3d7bc69820e064304113b95f204be6b9b593417dbb82f5a835"
+        ]
+      }
+    },
+    "order": {
+      "graphs": {
+        "reshape_1_sole": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "RESHAPE_merged": 1
+          },
+          "passes": [
+            {
+              "in": 10,
+              "out": 10,
+              "changed": false,
+              "entries": 10,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "e37c54bbbe72519c8832835dceb1054e229904fecdd6edf6c6bdfbf6deb80487"
+        },
+        "reshape_16_sole": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "RESHAPE_merged": 16
+          },
+          "passes": [
+            {
+              "in": 70,
+              "out": 70,
+              "changed": false,
+              "entries": 70,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "889742af4a0a68d9849de6f7695d1804a450d2eb482068ce1c9b6b4fa3b213ad"
+        },
+        "reshape_128_sole": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "RESHAPE_merged": 128
+          },
+          "passes": [
+            {
+              "in": 518,
+              "out": 518,
+              "changed": false,
+              "entries": 518,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "0be463b7128da2a4e7f1d82ff976d692973d97fdd5ebfd45fa984271e1aaaadc"
+        },
+        "reshape_128_shared": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "RESHAPE_skipped": 128
+          },
+          "passes": [
+            {
+              "in": 646,
+              "out": 646,
+              "changed": false,
+              "entries": 646,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 646
+            }
+          ],
+          "output": "9118d209099276bfdad7b31f15d6208042ae5d157d95d589c4cc4ec1921d2726"
+        },
+        "expand_1_sole": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "EXPAND_merged": 1
+          },
+          "passes": [
+            {
+              "in": 8,
+              "out": 8,
+              "changed": false,
+              "entries": 8,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "6b4063b58e7c14124edad22093f527592c89deda2388a45056a286bec37c1d5a"
+        },
+        "expand_16_sole": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "EXPAND_merged": 16
+          },
+          "passes": [
+            {
+              "in": 68,
+              "out": 68,
+              "changed": false,
+              "entries": 68,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "36b5b19b57e9728daefa10f488b9741fe56e2f81b8294b83dc0a5c036d6094d9"
+        },
+        "expand_128_sole": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "EXPAND_merged": 128
+          },
+          "passes": [
+            {
+              "in": 516,
+              "out": 516,
+              "changed": false,
+              "entries": 516,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "f7792b2a7e49f522da9fd60da2733842bbd9be0a7d926fcb59e4fc38a8fb1144"
+        },
+        "expand_128_shared": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "EXPAND_skipped": 128
+          },
+          "passes": [
+            {
+              "in": 644,
+              "out": 644,
+              "changed": false,
+              "entries": 644,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 644
+            }
+          ],
+          "output": "4e9400bdfb2448e6f2b1157b6a52ac2ab31c4354ea16da68ffa01e1afc324d9f"
+        },
+        "both_128_half": {
+          "counts": {
+            "order": 1,
+            "order_reads": 1,
+            "RESHAPE_skipped": 32,
+            "EXPAND_skipped": 32,
+            "RESHAPE_merged": 32,
+            "EXPAND_merged": 32
+          },
+          "passes": [
+            {
+              "in": 583,
+              "out": 583,
+              "changed": false,
+              "entries": 583,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 520
+            }
+          ],
+          "output": "7b9cc8ba2dc51b5d4d02d864c1ee09a146b847e7e584703088caf5788313ebe2"
+        },
+        "both_128_none": {
+          "counts": {
+            "order": 1
+          },
+          "passes": [
+            {
+              "in": 389,
+              "out": 389,
+              "changed": false,
+              "entries": 389,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "97559f27e62e1447241975ac929fb46f38241db917b9319afa6e03d305e55492"
+        }
+      },
+      "compiled": {
+        "counts": {
+          "order": 1,
+          "order_reads": 1,
+          "RESHAPE_skipped": 4,
+          "EXPAND_skipped": 4,
+          "RESHAPE_merged": 4,
+          "EXPAND_merged": 4
+        },
+        "passes": [
+          {
+            "in": 90,
+            "out": 93,
+            "changed": true,
+            "entries": 97,
+            "aliases": 4,
+            "multi_hop": 0,
+            "after": 83
+          }
+        ],
+        "relabeled_sources": [
+          "de388fe4ed16ae5ab3af17295c53ede59871dc374eb495ad5a8ff445521befcc",
+          "bdfc7b83466b05e07c28a52dffd96d63c7c5a1198d8b7ad3fa0af740b714cd64",
+          "d023e1eed25faf3d7bc69820e064304113b95f204be6b9b593417dbb82f5a835"
+        ],
+        "relabeled_instructions": [
+          "930660279bee7bdf0bdc0f2a88daa53a213c59b313a4b46b64f0826e301eeaec",
+          "fd7cf05b6d8e87a878211874a8c31766156dcc2a3de276282851aaafd2d05858",
+          "18905a43a1d6273f2fa52ed64399244c697a9d9ed99023aafcac74d30617bfd6"
+        ]
+      },
+      "sha256": {
+        "values": "7de066d1b62b19ae203d6368546f2a1298618369705fc4bbb0e96a617d9940f3",
+        "export": "b8bdf86ebb60aea6ff0f907755a1d462aee054f6f390f3d235fcb904e33c4a89",
+        "instructions": [
+          "b5f78d2819df218d6a352ab963473b462e2219f572b73c8f5e1225460e558358",
+          "fd7cf05b6d8e87a878211874a8c31766156dcc2a3de276282851aaafd2d05858",
+          "18905a43a1d6273f2fa52ed64399244c697a9d9ed99023aafcac74d30617bfd6"
+        ],
+        "objects": [
+          "8db5ccf2c9379364d7d3ab08a0b1c628ba55f4c75fc4712b68b2fff2e1b67593",
+          "2ff39c85d8951c9fda02c68b5e8f44ecde05191245b40a738ba14afe3602496c",
+          "bf768475b03d5cede2874f276b95c9732d19f19eeac984100bc8dcc51503d49e"
+        ],
+        "sources": [
+          "3fff6b85d2016ec7ff8a2643a7f5641e3873e461bd0bbd94a3cacdae9a643427",
+          "bdfc7b83466b05e07c28a52dffd96d63c7c5a1198d8b7ad3fa0af740b714cd64",
+          "d023e1eed25faf3d7bc69820e064304113b95f204be6b9b593417dbb82f5a835"
+        ]
+      }
+    },
+    "fused": {
+      "graphs": {
+        "reshape_1_sole": {
+          "counts": {
+            "parents": 1,
+            "RESHAPE_merged": 1
+          },
+          "passes": [
+            {
+              "in": 10,
+              "out": 10,
+              "changed": false,
+              "entries": 10,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "e37c54bbbe72519c8832835dceb1054e229904fecdd6edf6c6bdfbf6deb80487"
+        },
+        "reshape_16_sole": {
+          "counts": {
+            "parents": 1,
+            "RESHAPE_merged": 16
+          },
+          "passes": [
+            {
+              "in": 70,
+              "out": 70,
+              "changed": false,
+              "entries": 70,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "889742af4a0a68d9849de6f7695d1804a450d2eb482068ce1c9b6b4fa3b213ad"
+        },
+        "reshape_128_sole": {
+          "counts": {
+            "parents": 1,
+            "RESHAPE_merged": 128
+          },
+          "passes": [
+            {
+              "in": 518,
+              "out": 518,
+              "changed": false,
+              "entries": 518,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "0be463b7128da2a4e7f1d82ff976d692973d97fdd5ebfd45fa984271e1aaaadc"
+        },
+        "reshape_128_shared": {
+          "counts": {
+            "parents": 1,
+            "RESHAPE_skipped": 128
+          },
+          "passes": [
+            {
+              "in": 646,
+              "out": 646,
+              "changed": false,
+              "entries": 646,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 646
+            }
+          ],
+          "output": "9118d209099276bfdad7b31f15d6208042ae5d157d95d589c4cc4ec1921d2726"
+        },
+        "expand_1_sole": {
+          "counts": {
+            "parents": 1,
+            "EXPAND_merged": 1
+          },
+          "passes": [
+            {
+              "in": 8,
+              "out": 8,
+              "changed": false,
+              "entries": 8,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 8
+            }
+          ],
+          "output": "6b4063b58e7c14124edad22093f527592c89deda2388a45056a286bec37c1d5a"
+        },
+        "expand_16_sole": {
+          "counts": {
+            "parents": 1,
+            "EXPAND_merged": 16
+          },
+          "passes": [
+            {
+              "in": 68,
+              "out": 68,
+              "changed": false,
+              "entries": 68,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 53
+            }
+          ],
+          "output": "36b5b19b57e9728daefa10f488b9741fe56e2f81b8294b83dc0a5c036d6094d9"
+        },
+        "expand_128_sole": {
+          "counts": {
+            "parents": 1,
+            "EXPAND_merged": 128
+          },
+          "passes": [
+            {
+              "in": 516,
+              "out": 516,
+              "changed": false,
+              "entries": 516,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "f7792b2a7e49f522da9fd60da2733842bbd9be0a7d926fcb59e4fc38a8fb1144"
+        },
+        "expand_128_shared": {
+          "counts": {
+            "parents": 1,
+            "EXPAND_skipped": 128
+          },
+          "passes": [
+            {
+              "in": 644,
+              "out": 644,
+              "changed": false,
+              "entries": 644,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 644
+            }
+          ],
+          "output": "4e9400bdfb2448e6f2b1157b6a52ac2ab31c4354ea16da68ffa01e1afc324d9f"
+        },
+        "both_128_half": {
+          "counts": {
+            "parents": 1,
+            "RESHAPE_skipped": 32,
+            "EXPAND_skipped": 32,
+            "RESHAPE_merged": 32,
+            "EXPAND_merged": 32
+          },
+          "passes": [
+            {
+              "in": 583,
+              "out": 583,
+              "changed": false,
+              "entries": 583,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 520
+            }
+          ],
+          "output": "7b9cc8ba2dc51b5d4d02d864c1ee09a146b847e7e584703088caf5788313ebe2"
+        },
+        "both_128_none": {
+          "counts": {
+            "parents": 1
+          },
+          "passes": [
+            {
+              "in": 389,
+              "out": 389,
+              "changed": false,
+              "entries": 389,
+              "aliases": 0,
+              "multi_hop": 0,
+              "after": 389
+            }
+          ],
+          "output": "97559f27e62e1447241975ac929fb46f38241db917b9319afa6e03d305e55492"
+        }
+      },
+      "compiled": {
+        "counts": {
+          "order": 1,
+          "order_reads": 1,
+          "RESHAPE_skipped": 4,
+          "EXPAND_skipped": 4,
+          "RESHAPE_merged": 4,
+          "EXPAND_merged": 4
+        },
+        "passes": [
+          {
+            "in": 90,
+            "out": 93,
+            "changed": true,
+            "entries": 97,
+            "aliases": 4,
+            "multi_hop": 0,
+            "after": 83
+          }
+        ],
+        "relabeled_sources": [
+          "de388fe4ed16ae5ab3af17295c53ede59871dc374eb495ad5a8ff445521befcc",
+          "bdfc7b83466b05e07c28a52dffd96d63c7c5a1198d8b7ad3fa0af740b714cd64",
+          "d023e1eed25faf3d7bc69820e064304113b95f204be6b9b593417dbb82f5a835"
+        ],
+        "relabeled_instructions": [
+          "930660279bee7bdf0bdc0f2a88daa53a213c59b313a4b46b64f0826e301eeaec",
+          "fd7cf05b6d8e87a878211874a8c31766156dcc2a3de276282851aaafd2d05858",
+          "18905a43a1d6273f2fa52ed64399244c697a9d9ed99023aafcac74d30617bfd6"
+        ]
+      },
+      "sha256": {
+        "values": "7de066d1b62b19ae203d6368546f2a1298618369705fc4bbb0e96a617d9940f3",
+        "export": "b8bdf86ebb60aea6ff0f907755a1d462aee054f6f390f3d235fcb904e33c4a89",
+        "instructions": [
+          "b5f78d2819df218d6a352ab963473b462e2219f572b73c8f5e1225460e558358",
+          "fd7cf05b6d8e87a878211874a8c31766156dcc2a3de276282851aaafd2d05858",
+          "18905a43a1d6273f2fa52ed64399244c697a9d9ed99023aafcac74d30617bfd6"
+        ],
+        "objects": [
+          "8db5ccf2c9379364d7d3ab08a0b1c628ba55f4c75fc4712b68b2fff2e1b67593",
+          "2ff39c85d8951c9fda02c68b5e8f44ecde05191245b40a738ba14afe3602496c",
+          "bf768475b03d5cede2874f276b95c9732d19f19eeac984100bc8dcc51503d49e"
+        ],
+        "sources": [
+          "3fff6b85d2016ec7ff8a2643a7f5641e3873e461bd0bbd94a3cacdae9a643427",
+          "bdfc7b83466b05e07c28a52dffd96d63c7c5a1198d8b7ad3fa0af740b714cd64",
+          "d023e1eed25faf3d7bc69820e064304113b95f204be6b9b593417dbb82f5a835"
+        ]
+      }
+    }
+  }
+}

@@ -4,6 +4,20 @@ Generate tinygrad shape inference, a structural verifier and movement rewrites f
 
 This directory is an opt-in lab. The installer stages copies of the tinygrad package in temporary directories. The default compiler in the checkout stays unchanged.
 
+## Reusing consumer information
+
+[Results on larger graphs](reuse-results.md) compare the original scan with reuse of the previous rewrite's node order and direct parent tracking in its existing traversal. All three use the same generated verifiers. The [staging code](reuse.py) wires a [single-use handoff](consumer_reuse.py) from inlining to earliest rewrites.
+
+```bash
+# From the repository root with CPython 3.11 and CPU:LLVM. Pick an available logical CPU.
+export PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 UPAT_COMPILE=1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+LAB=extra/reshape_lab
+python3.11 -m pytest -q -n12 "$LAB"/test_*.py
+python3.11 "$LAB/reuse_check.py" . --save /tmp/reuse-trace.json
+python3.11 "$LAB/fresh_probe.py" . --reuse --cpu 3 --blocks 10 --save /tmp/reuse-fresh.json
+python3.11 "$LAB/reuse_cost.py" . --cpu 3 --save /tmp/reuse-cost.json
+```
+
 ## When should two movements compose?
 
 [Single-consumer results](composition-results.md) compare stock tinygrad and four composition policies with both generated verifiers installed together. The optional `if single_consumer` clause belongs to the rewrite orientation. It leaves validity and proof derivation unchanged.
