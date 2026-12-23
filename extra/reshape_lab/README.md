@@ -4,6 +4,22 @@ Generate tinygrad shape inference, a structural verifier and two movement rewrit
 
 This directory is an opt-in lab. The installer stages copies of the tinygrad package in temporary directories. The default compiler in the checkout stays unchanged.
 
+## Direct predicate UOps
+
+[Compare the three paths](reshape-direct-uops.md) on CPython 3.11. The generator can now lower the same typed laws either to UPat or directly to the UOp predicates consumed by tinygrad's pattern compiler. Both generated variants in this comparison use the transitive verification strategy.
+
+```bash
+# From the repository root. Omit --cpu 3 on systems where that CPU is unavailable.
+LAB=extra/reshape_lab
+python3.11 "$LAB/generate.py" --backend uop --strategy transitive --check
+PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 python3.11 -m pytest -x -q -n12 "$LAB"/test_*.py
+python3.11 "$LAB/strategy_check.py" . --backends --cpu --save /tmp/backend-trace.json
+python3.11 "$LAB/strategy_bench.py" . --backends --cycles 4 --cpu 3 --save /tmp/backend-timing.json
+python3.11 "$LAB/strategy_bench.py" . --first-use --cycles 4 --cpu 3 --save /tmp/backend-first-use.json
+```
+
+To try [the generated builders](reshape_transitive_uop.py) in the demo below, substitute `reshape_transitive_uop.py` for `reshape_transitive.py`. [The staging adapter](integration-uop.diff) adds one entry point for predicate builders in `upat.py`. Direct rules require `UPAT_COMPILE=1`. The interpreted UPat path remains available with the default `--backend upat`.
+
 ## Run with Python 3.11
 
 Use the repository root as the working directory. The tested base is [rbellamy/tinygrad at 7fddbdc19be8](https://github.com/rbellamy/tinygrad/commit/7fddbdc19be8cb303b821841280d72b9785f3961). The generator uses only the Python standard library. If using the standalone archive, set LAB to the extracted reshape_lab directory instead.

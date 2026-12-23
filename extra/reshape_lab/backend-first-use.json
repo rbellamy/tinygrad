@@ -1,0 +1,1422 @@
+{
+  "target": "7fddbdc19be8cb303b821841280d72b9785f3961",
+  "platform": "x86_64",
+  "python": "3.11.18",
+  "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "affinity": 3,
+  "clock": "wall, perf_counter",
+  "seed": 542019,
+  "env": {
+    "DEV": "PYTHON",
+    "SPEC": 1,
+    "UPAT_COMPILE": 1,
+    "PYTHONHASHSEED": 0
+  },
+  "chain": "%x = [1 2 3 4 5 6]\n%a = reshape %x [2 3]\n%b = reshape %a [3 2]",
+  "source_sha256": {
+    "ops.py": "f0a415ab4bf9e49045c75277c33083e8e4ceaeede4e7678dbe1ec618c3e9b1af",
+    "spec.py": "1b91108b03d47ba57a0016684e52ba960902ab0a0a9303ea529d993302e9e740",
+    "movement.py": "dc2bd9ac8cb0fc5cc7a2fb501d5500e69d74b8845692c972ff1067d18f121ca1",
+    "upat.py": "3bc5d4b7a53d15899deb8f9d593dd1bf197b112878e933450e247ad9e8b65651"
+  },
+  "repeats": 1,
+  "fresh": {},
+  "warm": {},
+  "draws": 10000,
+  "units": "ns per operation",
+  "comparison": "paired median percent change, 95% percentile interval",
+  "first_use": true,
+  "modules": {
+    "upat": "5f52ce3e424f61f8feb5700b743e84aedd98beab9f1103b213036ac847547c3a",
+    "uop": "dfc0ff92c7ea6d22be422c2837e8fed1d239bf51483bc96f1852e91da493988f"
+  },
+  "strategy": "transitive",
+  "staged_sources": {
+    "handwritten": {
+      "ops.py": "f0a415ab4bf9e49045c75277c33083e8e4ceaeede4e7678dbe1ec618c3e9b1af",
+      "spec.py": "1b91108b03d47ba57a0016684e52ba960902ab0a0a9303ea529d993302e9e740",
+      "movement.py": "dc2bd9ac8cb0fc5cc7a2fb501d5500e69d74b8845692c972ff1067d18f121ca1",
+      "upat.py": "3bc5d4b7a53d15899deb8f9d593dd1bf197b112878e933450e247ad9e8b65651"
+    },
+    "upat": {
+      "ops.py": "deb9f88847f1a29b58b6773db627f320858b9ba196f8a8192f5aa166a4840f33",
+      "spec.py": "dcfb6d12a33dc98d034a52adf6de4e8d705e7bf0969059b77dcbae08a398e5b3",
+      "movement.py": "d102b8398a7ab2a8fc0cbe65f9b370a1786588928e9a5a0b009f7d04114c63cf",
+      "upat.py": "3bc5d4b7a53d15899deb8f9d593dd1bf197b112878e933450e247ad9e8b65651"
+    },
+    "uop": {
+      "ops.py": "8a2f27ab594d9b5af858dcf3c3115fbf79077d58b0a7f241bf7323cd17ad39ff",
+      "spec.py": "dcfb6d12a33dc98d034a52adf6de4e8d705e7bf0969059b77dcbae08a398e5b3",
+      "movement.py": "d102b8398a7ab2a8fc0cbe65f9b370a1786588928e9a5a0b009f7d04114c63cf",
+      "upat.py": "90dc7eff8db118a3064a49ef1756b817e8490aac1b0b8c98311941a31f2804a8"
+    }
+  },
+  "raw": [
+    {
+      "handwritten": {
+        "ns": {
+          "import": [
+            359314565
+          ],
+          "setup_export": [
+            105369280
+          ],
+          "first_compile": [
+            172474048
+          ],
+          "import_through_compile": [
+            637157893
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            290473235
+          ],
+          "setup_export": [
+            63996421
+          ],
+          "first_compile": [
+            124416139
+          ],
+          "import_through_compile": [
+            478885795
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            310201326
+          ],
+          "setup_export": [
+            158691747
+          ],
+          "first_compile": [
+            111837688
+          ],
+          "import_through_compile": [
+            580730761
+          ]
+        }
+      }
+    },
+    {
+      "upat": {
+        "ns": {
+          "import": [
+            315908883
+          ],
+          "setup_export": [
+            76897109
+          ],
+          "first_compile": [
+            173592230
+          ],
+          "import_through_compile": [
+            566398222
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            301679960
+          ],
+          "setup_export": [
+            67595235
+          ],
+          "first_compile": [
+            142425902
+          ],
+          "import_through_compile": [
+            511701097
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            304199425
+          ],
+          "setup_export": [
+            99332092
+          ],
+          "first_compile": [
+            121198825
+          ],
+          "import_through_compile": [
+            524730342
+          ]
+        }
+      }
+    },
+    {
+      "uop": {
+        "ns": {
+          "import": [
+            311232930
+          ],
+          "setup_export": [
+            94588894
+          ],
+          "first_compile": [
+            189307474
+          ],
+          "import_through_compile": [
+            595129298
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            297768735
+          ],
+          "setup_export": [
+            70178626
+          ],
+          "first_compile": [
+            121346442
+          ],
+          "import_through_compile": [
+            489293803
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            306035596
+          ],
+          "setup_export": [
+            57486739
+          ],
+          "first_compile": [
+            119429948
+          ],
+          "import_through_compile": [
+            482952283
+          ]
+        }
+      }
+    },
+    {
+      "uop": {
+        "ns": {
+          "import": [
+            301491878
+          ],
+          "setup_export": [
+            69137126
+          ],
+          "first_compile": [
+            145661835
+          ],
+          "import_through_compile": [
+            516290839
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            395937042
+          ],
+          "setup_export": [
+            73804587
+          ],
+          "first_compile": [
+            121488153
+          ],
+          "import_through_compile": [
+            591229782
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            294323931
+          ],
+          "setup_export": [
+            57241018
+          ],
+          "first_compile": [
+            114676860
+          ],
+          "import_through_compile": [
+            466241809
+          ]
+        }
+      }
+    },
+    {
+      "upat": {
+        "ns": {
+          "import": [
+            304097270
+          ],
+          "setup_export": [
+            65739896
+          ],
+          "first_compile": [
+            121631792
+          ],
+          "import_through_compile": [
+            491468958
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            291779802
+          ],
+          "setup_export": [
+            57922887
+          ],
+          "first_compile": [
+            123664877
+          ],
+          "import_through_compile": [
+            473367566
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            292075000
+          ],
+          "setup_export": [
+            61456607
+          ],
+          "first_compile": [
+            120446449
+          ],
+          "import_through_compile": [
+            473978056
+          ]
+        }
+      }
+    },
+    {
+      "handwritten": {
+        "ns": {
+          "import": [
+            293259318
+          ],
+          "setup_export": [
+            66330952
+          ],
+          "first_compile": [
+            122602147
+          ],
+          "import_through_compile": [
+            482192417
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            399235568
+          ],
+          "setup_export": [
+            67532965
+          ],
+          "first_compile": [
+            141505486
+          ],
+          "import_through_compile": [
+            608274019
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            297339325
+          ],
+          "setup_export": [
+            65190574
+          ],
+          "first_compile": [
+            115162598
+          ],
+          "import_through_compile": [
+            477692497
+          ]
+        }
+      }
+    },
+    {
+      "handwritten": {
+        "ns": {
+          "import": [
+            305608355
+          ],
+          "setup_export": [
+            74381594
+          ],
+          "first_compile": [
+            129562630
+          ],
+          "import_through_compile": [
+            509552579
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            347840726
+          ],
+          "setup_export": [
+            100119917
+          ],
+          "first_compile": [
+            165693319
+          ],
+          "import_through_compile": [
+            613653962
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            287160545
+          ],
+          "setup_export": [
+            63214888
+          ],
+          "first_compile": [
+            118663365
+          ],
+          "import_through_compile": [
+            469038798
+          ]
+        }
+      }
+    },
+    {
+      "upat": {
+        "ns": {
+          "import": [
+            336702535
+          ],
+          "setup_export": [
+            86566408
+          ],
+          "first_compile": [
+            123610261
+          ],
+          "import_through_compile": [
+            546879204
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            293878621
+          ],
+          "setup_export": [
+            61583132
+          ],
+          "first_compile": [
+            127910150
+          ],
+          "import_through_compile": [
+            483371903
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            307809222
+          ],
+          "setup_export": [
+            69371847
+          ],
+          "first_compile": [
+            134641057
+          ],
+          "import_through_compile": [
+            511822126
+          ]
+        }
+      }
+    },
+    {
+      "upat": {
+        "ns": {
+          "import": [
+            307987498
+          ],
+          "setup_export": [
+            60842540
+          ],
+          "first_compile": [
+            144310800
+          ],
+          "import_through_compile": [
+            513140838
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            322432052
+          ],
+          "setup_export": [
+            68816976
+          ],
+          "first_compile": [
+            126726335
+          ],
+          "import_through_compile": [
+            517975363
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            293045893
+          ],
+          "setup_export": [
+            68583378
+          ],
+          "first_compile": [
+            124921490
+          ],
+          "import_through_compile": [
+            486550761
+          ]
+        }
+      }
+    },
+    {
+      "handwritten": {
+        "ns": {
+          "import": [
+            343394076
+          ],
+          "setup_export": [
+            63219170
+          ],
+          "first_compile": [
+            143287181
+          ],
+          "import_through_compile": [
+            549900427
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            340479027
+          ],
+          "setup_export": [
+            94710515
+          ],
+          "first_compile": [
+            131488891
+          ],
+          "import_through_compile": [
+            566678433
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            290820227
+          ],
+          "setup_export": [
+            66853403
+          ],
+          "first_compile": [
+            115433636
+          ],
+          "import_through_compile": [
+            473107266
+          ]
+        }
+      }
+    },
+    {
+      "uop": {
+        "ns": {
+          "import": [
+            347462782
+          ],
+          "setup_export": [
+            82084447
+          ],
+          "first_compile": [
+            121883725
+          ],
+          "import_through_compile": [
+            551430954
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            294295663
+          ],
+          "setup_export": [
+            63305553
+          ],
+          "first_compile": [
+            122786011
+          ],
+          "import_through_compile": [
+            480387227
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            324374824
+          ],
+          "setup_export": [
+            76097643
+          ],
+          "first_compile": [
+            136619695
+          ],
+          "import_through_compile": [
+            537092162
+          ]
+        }
+      }
+    },
+    {
+      "uop": {
+        "ns": {
+          "import": [
+            302857422
+          ],
+          "setup_export": [
+            63698214
+          ],
+          "first_compile": [
+            122921278
+          ],
+          "import_through_compile": [
+            489476914
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            440426247
+          ],
+          "setup_export": [
+            127448873
+          ],
+          "first_compile": [
+            171834974
+          ],
+          "import_through_compile": [
+            739710094
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            300625510
+          ],
+          "setup_export": [
+            79409668
+          ],
+          "first_compile": [
+            137972205
+          ],
+          "import_through_compile": [
+            518007383
+          ]
+        }
+      }
+    },
+    {
+      "upat": {
+        "ns": {
+          "import": [
+            309862629
+          ],
+          "setup_export": [
+            72254081
+          ],
+          "first_compile": [
+            133793066
+          ],
+          "import_through_compile": [
+            515909776
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            377698734
+          ],
+          "setup_export": [
+            100187609
+          ],
+          "first_compile": [
+            130480379
+          ],
+          "import_through_compile": [
+            608366722
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            317671375
+          ],
+          "setup_export": [
+            78529284
+          ],
+          "first_compile": [
+            136467625
+          ],
+          "import_through_compile": [
+            532668284
+          ]
+        }
+      }
+    },
+    {
+      "handwritten": {
+        "ns": {
+          "import": [
+            422077325
+          ],
+          "setup_export": [
+            68774268
+          ],
+          "first_compile": [
+            142404118
+          ],
+          "import_through_compile": [
+            633255711
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            381816725
+          ],
+          "setup_export": [
+            102977016
+          ],
+          "first_compile": [
+            125203433
+          ],
+          "import_through_compile": [
+            609997174
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            314022844
+          ],
+          "setup_export": [
+            62495697
+          ],
+          "first_compile": [
+            140389285
+          ],
+          "import_through_compile": [
+            516907826
+          ]
+        }
+      }
+    },
+    {
+      "uop": {
+        "ns": {
+          "import": [
+            323439425
+          ],
+          "setup_export": [
+            105014209
+          ],
+          "first_compile": [
+            132160459
+          ],
+          "import_through_compile": [
+            560614093
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            409813640
+          ],
+          "setup_export": [
+            77255464
+          ],
+          "first_compile": [
+            126555129
+          ],
+          "import_through_compile": [
+            613624233
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            501920159
+          ],
+          "setup_export": [
+            76908693
+          ],
+          "first_compile": [
+            129953405
+          ],
+          "import_through_compile": [
+            708782257
+          ]
+        }
+      }
+    },
+    {
+      "upat": {
+        "ns": {
+          "import": [
+            322027830
+          ],
+          "setup_export": [
+            69112609
+          ],
+          "first_compile": [
+            135608081
+          ],
+          "import_through_compile": [
+            526748520
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            356805823
+          ],
+          "setup_export": [
+            79035693
+          ],
+          "first_compile": [
+            126631079
+          ],
+          "import_through_compile": [
+            562472595
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            306951880
+          ],
+          "setup_export": [
+            84749035
+          ],
+          "first_compile": [
+            118082981
+          ],
+          "import_through_compile": [
+            509783896
+          ]
+        }
+      }
+    },
+    {
+      "uop": {
+        "ns": {
+          "import": [
+            325806721
+          ],
+          "setup_export": [
+            78781486
+          ],
+          "first_compile": [
+            125378267
+          ],
+          "import_through_compile": [
+            529966474
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            442722716
+          ],
+          "setup_export": [
+            86586414
+          ],
+          "first_compile": [
+            151606542
+          ],
+          "import_through_compile": [
+            680915672
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            322110071
+          ],
+          "setup_export": [
+            70036649
+          ],
+          "first_compile": [
+            120519286
+          ],
+          "import_through_compile": [
+            512666006
+          ]
+        }
+      }
+    },
+    {
+      "handwritten": {
+        "ns": {
+          "import": [
+            415754037
+          ],
+          "setup_export": [
+            71560722
+          ],
+          "first_compile": [
+            127638078
+          ],
+          "import_through_compile": [
+            614952837
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            323348450
+          ],
+          "setup_export": [
+            78875700
+          ],
+          "first_compile": [
+            172150259
+          ],
+          "import_through_compile": [
+            574374409
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            326941884
+          ],
+          "setup_export": [
+            91941534
+          ],
+          "first_compile": [
+            133540229
+          ],
+          "import_through_compile": [
+            552423647
+          ]
+        }
+      }
+    },
+    {
+      "handwritten": {
+        "ns": {
+          "import": [
+            327516927
+          ],
+          "setup_export": [
+            72721731
+          ],
+          "first_compile": [
+            116981598
+          ],
+          "import_through_compile": [
+            517220256
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            304262081
+          ],
+          "setup_export": [
+            73954272
+          ],
+          "first_compile": [
+            146842775
+          ],
+          "import_through_compile": [
+            525059128
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            317506770
+          ],
+          "setup_export": [
+            62426746
+          ],
+          "first_compile": [
+            132040172
+          ],
+          "import_through_compile": [
+            511973688
+          ]
+        }
+      }
+    },
+    {
+      "uop": {
+        "ns": {
+          "import": [
+            305369602
+          ],
+          "setup_export": [
+            76300470
+          ],
+          "first_compile": [
+            116664934
+          ],
+          "import_through_compile": [
+            498335006
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            302624532
+          ],
+          "setup_export": [
+            68815404
+          ],
+          "first_compile": [
+            150047986
+          ],
+          "import_through_compile": [
+            521487922
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            307333671
+          ],
+          "setup_export": [
+            65490987
+          ],
+          "first_compile": [
+            129362139
+          ],
+          "import_through_compile": [
+            502186797
+          ]
+        }
+      }
+    },
+    {
+      "uop": {
+        "ns": {
+          "import": [
+            321225958
+          ],
+          "setup_export": [
+            76397229
+          ],
+          "first_compile": [
+            130700312
+          ],
+          "import_through_compile": [
+            528323499
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            299204685
+          ],
+          "setup_export": [
+            72020539
+          ],
+          "first_compile": [
+            154907276
+          ],
+          "import_through_compile": [
+            526132500
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            303198201
+          ],
+          "setup_export": [
+            68523290
+          ],
+          "first_compile": [
+            128392093
+          ],
+          "import_through_compile": [
+            500113584
+          ]
+        }
+      }
+    },
+    {
+      "handwritten": {
+        "ns": {
+          "import": [
+            312490834
+          ],
+          "setup_export": [
+            63346346
+          ],
+          "first_compile": [
+            119966114
+          ],
+          "import_through_compile": [
+            495803294
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            335338590
+          ],
+          "setup_export": [
+            63589108
+          ],
+          "first_compile": [
+            146432174
+          ],
+          "import_through_compile": [
+            545359872
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            297867875
+          ],
+          "setup_export": [
+            64823690
+          ],
+          "first_compile": [
+            122879978
+          ],
+          "import_through_compile": [
+            485571543
+          ]
+        }
+      }
+    },
+    {
+      "upat": {
+        "ns": {
+          "import": [
+            302285150
+          ],
+          "setup_export": [
+            70438837
+          ],
+          "first_compile": [
+            115069549
+          ],
+          "import_through_compile": [
+            487793536
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            310841236
+          ],
+          "setup_export": [
+            67419451
+          ],
+          "first_compile": [
+            152391078
+          ],
+          "import_through_compile": [
+            530651765
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            299257669
+          ],
+          "setup_export": [
+            68692387
+          ],
+          "first_compile": [
+            116169034
+          ],
+          "import_through_compile": [
+            484119090
+          ]
+        }
+      }
+    },
+    {
+      "upat": {
+        "ns": {
+          "import": [
+            300294218
+          ],
+          "setup_export": [
+            62501869
+          ],
+          "first_compile": [
+            119442262
+          ],
+          "import_through_compile": [
+            482238349
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            397005417
+          ],
+          "setup_export": [
+            72429130
+          ],
+          "first_compile": [
+            124150221
+          ],
+          "import_through_compile": [
+            593584768
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            325908267
+          ],
+          "setup_export": [
+            65234685
+          ],
+          "first_compile": [
+            130624926
+          ],
+          "import_through_compile": [
+            521767878
+          ]
+        }
+      }
+    }
+  ],
+  "summary": {
+    "import": {
+      "handwritten": {
+        "median_ns": 306471013.0,
+        "vs_hand_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vs_upat_pct": [
+          1.2061303307195015,
+          -3.706593461001217,
+          7.643031272109124
+        ]
+      },
+      "upat": {
+        "median_ns": 313055104.5,
+        "vs_hand_pct": [
+          -1.1905746685823781,
+          -7.100349350798595,
+          3.849270260783699
+        ],
+        "vs_upat_pct": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "uop": {
+        "median_ns": 312627887.0,
+        "vs_hand_pct": [
+          0.42179709489673645,
+          -13.972289628244095,
+          4.521695335139864
+        ],
+        "vs_upat_pct": [
+          -0.09600854376394796,
+          -6.359770041730894,
+          4.353052788066614
+        ]
+      }
+    },
+    "setup_export": {
+      "handwritten": {
+        "median_ns": 70869674.0,
+        "vs_hand_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vs_upat_pct": [
+          -2.0294547138338173,
+          -16.810100149882437,
+          8.68491151385622
+        ]
+      },
+      "upat": {
+        "median_ns": 71346459.0,
+        "vs_hand_pct": [
+          2.0721571003926464,
+          -7.9909082069308015,
+          20.206900333056097
+        ],
+        "vs_upat_pct": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "uop": {
+        "median_ns": 68977051.0,
+        "vs_hand_pct": [
+          5.912813771837644,
+          -4.315401698833315,
+          12.647481131683925
+        ],
+        "vs_upat_pct": [
+          -2.6865189185273253,
+          -12.096519779436699,
+          11.490894555705065
+        ]
+      }
+    },
+    "first_compile": {
+      "handwritten": {
+        "median_ns": 127134578.5,
+        "vs_hand_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vs_upat_pct": [
+          1.280098707060373,
+          -7.287528975091097,
+          3.4785858109303676
+        ]
+      },
+      "upat": {
+        "median_ns": 127473611.0,
+        "vs_hand_pct": [
+          -1.262905063025943,
+          -3.3616480005691507,
+          7.089098561657202
+        ],
+        "vs_upat_pct": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "uop": {
+        "median_ns": 130662619.0,
+        "vs_hand_pct": [
+          0.3549695710255818,
+          -6.068041369618104,
+          12.872600697419088
+        ],
+        "vs_upat_pct": [
+          2.914746581370009,
+          -10.786124211446968,
+          11.247059220322942
+        ]
+      }
+    },
+    "import_through_compile": {
+      "handwritten": {
+        "median_ns": 517613819.5,
+        "vs_hand_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vs_upat_pct": [
+          0.2798974385949504,
+          -3.701164338759122,
+          5.202601335459823
+        ]
+      },
+      "upat": {
+        "median_ns": 525903824.0,
+        "vs_hand_pct": [
+          -0.26852967516410864,
+          -4.945316246382802,
+          3.8434154611993954
+        ],
+        "vs_upat_pct": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "uop": {
+        "median_ns": 517441594.5,
+        "vs_hand_pct": [
+          -0.8501122258529614,
+          -6.598624408004805,
+          6.458648206697592
+        ],
+        "vs_upat_pct": [
+          -2.856407338218747,
+          -8.638860258310565,
+          3.973537722218468
+        ]
+      }
+    }
+  }
+}
