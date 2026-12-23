@@ -6,7 +6,7 @@ lex = Lexer((
     ("NAT", "[0-9]+", False),
     ("WHITESPACE", "[\\s]+", True),
     ("COMMENT", "(?:\\#)[^\\r\\n]*", True),
-    ("literal", "movement_cleanup|single_consumer|equatable|operation|preserves|requires|symbolic|derives|ordered|orient|valid|type|when|and|law|!=|\\->|<=|==|>=|fn|if|in|\\(|\\)|\\*|,|\\.|:|;|<|=|>|\\{|\\}", False),
+    ("literal", "movement_cleanup|single_consumer|data_invalid|equatable|operation|predicate|preserves|fallback|optional|requires|symbolic|derives|ordered|orient|valid|value|write|read|type|when|and|law|use|!=|\\->|<=|==|>=|as|fn|if|in|\\(|\\)|\\*|,|\\.|:|;|<|=|>|\\{|\\}", False),
 ))
 
 parse = Parser(lex, {
@@ -24,7 +24,11 @@ parse = Parser(lex, {
     "parameters": [["binding", "more_param*"]],
     "more_param": [["\",\"", "binding"]],
     "binding": [["NAME", "\":\"", "type_ref"]],
-    "clause": [["require"], ["derive"], ["preserve"]],
+    "clause": [["require"], ["derive"], ["preserve"], ["use"], ["optional"]],
+    "use": [["\"use\"", "NAME", "\"as\"", "role"]],
+    "role": [["\"read\""], ["\"write\""], ["\"value\""], ["\"fallback\""], ["\"predicate\""]],
+    "optional": [["\"optional\"", "\"(\"", "parameters", "\")\"", "\"{\"", "extra+", "\"}\""]],
+    "extra": [["use"], ["require"]],
     "require": [["\"requires\"", "predicate"]],
     "derive": [["\"derives\"", "attribute", "\"=\"", "expr"]],
     "preserve": [["\"preserves\"", "expr", "\"==\"", "expr"]],
@@ -42,6 +46,6 @@ parse = Parser(lex, {
     "more_guard": [["\"and\"", "guard_term"]],
     "validity": [["\"valid\"", "\"(\"", "expr", "\")\""]],
     "orientation": [["\"orient\"", "NAME", "\"in\"", "pass_name", "use_guard?"]],
-    "pass_name": [["\"movement_cleanup\""], ["\"symbolic\""]],
+    "pass_name": [["\"movement_cleanup\""], ["\"symbolic\""], ["\"data_invalid\""]],
     "use_guard": [["\"if\"", "\"single_consumer\""]],
 })

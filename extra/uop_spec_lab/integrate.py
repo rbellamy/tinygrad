@@ -29,7 +29,7 @@ def change(name: str, src: str, *, node_inference: bool = False, direct: bool = 
             for signature in ("upat_interpret(p:UPat", "upat_deferred_compile(p:UPat",
                               "patterns:Sequence[tuple[UPat", "patterns:list[tuple[UPat"):
                 swap(signature, signature + "|_Predicate")
-        if op in ("STACK", "INDEX", "CAST", "BITCAST"):
+        if op in ("STACK", "INDEX", "CAST", "BITCAST", "LOAD", "STORE"):
             return src  # paired shape and dtype dispatch are installed together
         start = src.index(f"        case Ops.{op}:\n")
         end = src.index("        case Ops.", start+1)

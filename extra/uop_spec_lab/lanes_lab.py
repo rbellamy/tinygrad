@@ -72,12 +72,13 @@ def stage(tree: Path) -> None:
 """))
 
 
-def prepare_versions(repo: Path, base: Path, patch: str, install: Callable[[Path], None]) -> dict[str, Path]:
+def prepare_versions(repo: Path, base: Path, patch: str | tuple[str, ...], install: Callable[[Path], None]) -> dict[str, Path]:
     trees = {name: base / name for name in CONFIGS}
     for name, tree in trees.items():
         shutil.copytree(repo / "tinygrad", tree / "tinygrad", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         if name == "fixed":
-            subprocess.run(["git", "apply", "--include=tinygrad/*", str(HERE / patch)], cwd=tree, check=True)
+            for diff in ((patch,) if isinstance(patch, str) else patch):
+                subprocess.run(["git", "apply", "--include=tinygrad/*", str(HERE / diff)], cwd=tree, check=True)
         if name == "generated":
             install(tree)
     return trees

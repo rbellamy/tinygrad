@@ -49,7 +49,7 @@ def contract(n: Node, required: set[Expr], shape: Expr, dtype: Expr, values: Exp
     return tests
 
 
-def module(op: str, imports: str, body: str) -> str:
+def module(op: str, imports: str, body: str, support: str = "type_ops") -> str:
     pattern = predicate("structure_pattern", op, ['_bind("root", uop)'], [])
     return f'''"""Generated from {op.lower()}.tspec. Use generate.py --strategy transitive --backend verified."""
 from typing import Callable, TYPE_CHECKING
@@ -57,9 +57,9 @@ from tinygrad.dtype import DType, dtypes
 from tinygrad.uop.ops import Ops, UOp, sint
 {imports}
 if TYPE_CHECKING or __package__ == "tinygrad.uop":
-    from tinygrad.uop import type_ops as types
+    from tinygrad.uop import {support} as types
 else:
-    import type_ops as types
+    import {support} as types
 
 {body}
 

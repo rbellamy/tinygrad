@@ -2,6 +2,7 @@
 # Tensor is a value represented by a UOp. No tensor data is read by the verifier.
 type Tensor { shape: Shape, dtype: DType };
 type Tensor*;
+type Effect { shape: Shape, dtype: DType };
 type Shape;
 type Axes;
 type Sequence;
@@ -59,3 +60,27 @@ fn storage_bytes(Tensor) -> Sequence;
 fn literal(Tensor) -> Bool;
 fn committed(Tensor, DType, DType) -> Tensor;
 fn raw_storage(DType) -> Bool;
+
+# Memory access. Effect is an ordering dependency with void dtype.
+fn LOAD(Tensor) -> Tensor;
+fn gated_load(Tensor, Tensor, Tensor) -> Tensor;
+fn STORE(Tensor, Tensor) -> Effect;
+fn load_address(Tensor) -> Bool;
+fn store_address(Tensor) -> Bool;
+fn assignable(Tensor, DType) -> Bool;
+fn matches_dtype(Tensor, DType) -> Bool;
+fn fallback_shape(Tensor, Tensor) -> Bool;
+fn boolean(Tensor) -> Bool;
+fn void_type() -> DType;
+fn invalid_index(Tensor) -> Bool;
+fn invalid_value(Tensor) -> Bool;
+fn simple_index(Tensor) -> Bool;
+fn single_coordinate(Tensor) -> Bool;
+fn nonvolatile(Tensor) -> Bool;
+fn zero_like(Tensor) -> Tensor;
+fn after_operands(Tensor, Tensor) -> Effect;
+fn after_address(Tensor) -> Effect;
+fn choose(Tensor, Tensor, Tensor) -> Tensor;
+fn masked(Tensor, Tensor) -> Tensor;
+fn inverse(Tensor) -> Tensor;
+fn invalid() -> Tensor;

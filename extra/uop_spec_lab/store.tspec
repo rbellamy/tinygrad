@@ -1,0 +1,44 @@
+operation STORE(addr: Tensor, data: Tensor) -> done: Effect {
+  use addr as write
+  use data as value
+  requires store_address(addr)
+  requires assignable(data, addr.dtype)
+  optional (gate: Tensor) {
+    use gate as predicate
+    requires boolean(gate)
+  }
+  derives done.shape = addr.shape
+  derives done.dtype = void_type()
+}
+
+law masked_value(addr: Tensor, data: Tensor)
+  when invalid_value(data)
+  STORE(addr, data) == after_operands(addr, data)
+
+law masked_write(addr: Tensor, data: Tensor)
+  when invalid_index(addr)
+  STORE(addr, data) == after_operands(addr, data)
+
+# Repeated addr is the same INDEX node, including any AFTER dependencies.
+law redundant(addr: Tensor)
+  when simple_index(addr) and nonvolatile(addr)
+  STORE(addr, LOAD(addr)) == after_address(addr)
+
+law write_if(addr: Tensor, gate: Tensor, data: Tensor)
+  when single_coordinate(addr) and nonvolatile(addr) and boolean(gate)
+  STORE(addr, choose(gate, data, LOAD(addr))) == STORE(masked(addr, gate), data)
+
+law write_unless(addr: Tensor, gate: Tensor, data: Tensor)
+  when single_coordinate(addr) and nonvolatile(addr) and boolean(gate)
+  STORE(addr, choose(gate, LOAD(addr), data)) == STORE(masked(addr, inverse(gate)), data)
+
+law write_valid(addr: Tensor, gate: Tensor, data: Tensor)
+  when single_coordinate(addr) and boolean(gate)
+  STORE(addr, choose(gate, data, invalid())) == STORE(masked(addr, gate), data)
+
+orient masked_value in data_invalid
+orient masked_write in data_invalid
+orient redundant in symbolic
+orient write_if in symbolic
+orient write_unless in symbolic
+orient write_valid in symbolic

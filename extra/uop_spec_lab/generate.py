@@ -22,6 +22,7 @@ SPEC, OUTPUT = HERE / "reshape.tspec", HERE / "reshape_generated.py"
 WINDOWS = ("PAD", "SHRINK")
 VARIADIC = ("STACK", "INDEX")
 CONVERSIONS = ("CAST", "BITCAST")
+ACCESS = ("LOAD", "STORE")
 TYPES = HERE / "types.tdecl"
 
 def check(ok: bool, at: Node, message: str) -> None:
@@ -827,6 +828,11 @@ def generate(text: str, *, eliminate_dead: bool = True, strategy: Strategy = "in
         raise ValueError(f"unknown validation strategy {strategy}")
     tree = parse(text)
     check(tree[0].tag == "operation", tree, "expected operation")
+    if tree[0][0].text in ACCESS:
+        check(backend == "verified", tree, "access operations require the verified backend")
+        from access import emit
+        return emit(tree)
+    check(all(c[0].tag not in ("use", "optional") for c in tree[0].children[3:]), tree[0], "unexpected access declaration")
     output = operation(tree[0], strategy, backend)
     restricted = {n[0].text for n in tree.children if n.tag == "orientation" and len(n.children) == 3}
     if restricted:
@@ -876,7 +882,7 @@ if __name__ == "__main__":
         default = OUTPUT if args.strategy == "independent" else HERE / f"reshape_{args.strategy}.py"
         if args.backend != "upat":
             default = HERE / f"reshape_{args.strategy}_{args.backend}.py"
-        if args.spec.stem in ("expand", "permute", "pad", "shrink", "stack", "index", "cast", "bitcast"):
+        if args.spec.stem in ("expand", "permute", "pad", "shrink", "stack", "index", "cast", "bitcast", "load", "store"):
             default = HERE / f"{args.spec.stem}_{args.backend}.py"
         build(args.spec, args.out or default, args.check, eliminate_dead=not args.keep_dead_bindings, strategy=args.strategy, backend=args.backend)
     except ValueError as e:

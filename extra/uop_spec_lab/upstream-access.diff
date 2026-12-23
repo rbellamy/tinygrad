@@ -1,0 +1,60 @@
+diff --git a/test/null/test_uop_symbolic.py b/test/null/test_uop_symbolic.py
+index a537353..e3b78d6 100644
+--- a/test/null/test_uop_symbolic.py
++++ b/test/null/test_uop_symbolic.py
+@@ -1581,2 +1581,23 @@ class TestStoreLoadFolding(unittest.TestCase):
+   """Tests for store(index, load(index)) -> NOOP rule. This rule matches patterns that EMERGE during simplification."""
++  def test_volatile_store_load(self):
++    buf = UOp.param(0, dtypes.int, 4, volatile=True)
++    gate, alt = UOp.variable("g", 0, 1).ne(0), UOp.const(7, dtypes.int)
++    for src in (buf, buf.after(UOp(Ops.BARRIER))):
++      idx = src.index(0)
++      ld = idx.load()
++      for value in (ld, gate.where(alt, ld), gate.where(ld, alt)):
++        folded = graph_rewrite(idx.store(value), sym)
++        self.assertEqual(folded.op, Ops.STORE)
++        self.assertIn(ld, folded.toposort())
++
++  def test_conditional_store_preserves_coordinates(self):
++    idx = UOp.param(0, dtypes.int, (4, 5)).index(0, 1)
++    gate, alt = UOp.variable("g", 0, 1).ne(0), UOp.const(7, dtypes.int)
++    for value in (gate.where(idx.load(), alt), gate.where(alt, idx.load()), gate.where(alt, UOp.invalid())):
++      st = idx.store(value)
++      folded = graph_rewrite(st, sym)
++      self.assertEqual(folded.op, Ops.STORE)
++      self.assertEqual(folded.shape, st.shape)
++      self.assertIs(folded.src[0].src[2], idx.src[2])
++
+   def test_store_load_folding(self):
+diff --git a/tinygrad/uop/symbolic.py b/tinygrad/uop/symbolic.py
+index b65b44b..56578bf 100644
+--- a/tinygrad/uop/symbolic.py
++++ b/tinygrad/uop/symbolic.py
+@@ -471,2 +471,10 @@ pm_clean_up_group_sink = PatternMatcher([
+
++def volatile_index(index:UOp) -> bool:
++  return (buf:=index.buf_uop).op in {Ops.PARAM, Ops.REFPARAM} and buf.arg.volatile
++
++def gate_store(index:UOp, gate:UOp, val:UOp) -> UOp|None:
++  # Only the single-coordinate form can be rebuilt from src[1] alone.
++  if len(index.src) != 2: return None
++  return index.src[0].index(index.src[1].valid(gate)).store(val)
++
+ sym = symbolic+pm_simplify_valid+PatternMatcher([
+@@ -475,11 +483,12 @@ sym = symbolic+pm_simplify_valid+PatternMatcher([
+   # ** load/store folding **
+-  (UPat.store(UPat(Ops.INDEX, name="index"), UPat.load(UPat(Ops.INDEX, name="index"))), lambda index: UOp(Ops.NOOP).after(index)),
++  (UPat.store(UPat(Ops.INDEX, name="index"), UPat.load(UPat(Ops.INDEX, name="index"))),
++   lambda index: None if volatile_index(index) else UOp(Ops.NOOP).after(index)),
+   (UPat.store(UPat(Ops.INDEX, name="index"), UPat.var("gate").where(UPat.var("alt"),
+                                                                     UPat.load(UPat(Ops.INDEX, name="index")))),
+-   lambda index, gate, alt: UOp.store(index.src[0].index(index.src[1].valid(gate)), alt)),
++   lambda index, gate, alt: None if volatile_index(index) else gate_store(index, gate, alt)),
+   (UPat.store(UPat(Ops.INDEX, name="index"), UPat.var("gate").where(UPat.load(UPat(Ops.INDEX, name="index")), UPat.var("alt"))),
+-   lambda index, gate, alt: UOp.store(index.src[0].index(index.src[1].valid(gate.logical_not())), alt)),
++   lambda index, gate, alt: None if volatile_index(index) else gate_store(index, gate.logical_not(), alt)),
+   # store of where with invalid -> gated store
+   (UPat(Ops.STORE, src=(UPat(Ops.INDEX, name="index"), UPat.var("cond").where(UPat.var("val"), invalid_pat))),
+-   lambda index, cond, val, i: UOp.store(index.src[0].index(index.src[1].valid(cond)), val)),
++   lambda index, cond, val, i: gate_store(index, cond, val)),
+   (UPat.var("x") * ((1+UPat.var("x")).reciprocal().named("d")), lambda x,d: 1-d), # x*/(1+x) -> 1-1/(1+x)

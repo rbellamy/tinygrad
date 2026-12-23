@@ -1,0 +1,24 @@
+operation LOAD(addr: Tensor) -> y: Tensor {
+  use addr as read
+  requires load_address(addr)
+  optional (alt: Tensor, gate: Tensor) {
+    use alt as fallback
+    use gate as predicate
+    requires matches_dtype(alt, addr.dtype)
+    requires fallback_shape(alt, addr)
+    requires boolean(gate)
+  }
+  derives y.shape = addr.shape
+  derives y.dtype = addr.dtype
+}
+
+law masked_zero(addr: Tensor)
+  when invalid_index(addr)
+  LOAD(addr) == zero_like(addr)
+
+law masked_fallback(addr: Tensor, alt: Tensor, gate: Tensor)
+  when invalid_index(addr) and matches_dtype(alt, addr.dtype) and fallback_shape(alt, addr) and boolean(gate)
+  gated_load(addr, alt, gate) == alt
+
+orient masked_zero in data_invalid
+orient masked_fallback in data_invalid
