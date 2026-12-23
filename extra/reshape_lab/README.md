@@ -4,6 +4,41 @@ Generate tinygrad shape inference, a structural verifier and movement rewrites f
 
 This directory is an opt-in lab. The installer stages copies of the tinygrad package in temporary directories. The default compiler in the checkout stays unchanged.
 
+## Incremental consumer tracking and PERMUTE
+
+[Experiment and results](mutation-results.md) · [PERMUTE specification](permute.tspec) · [Generated Python](permute_verified.py) · [Parent index](consumer_delta.py)
+
+The verified backend supports PERMUTE with concrete axes, symbolic dimension sizes and composition by indexing the inner axis order with the outer one. The [three-operation installer](incremental.py) enables the same optional single-consumer orientation for all three operations. It compares the previous Scan, Order and Fused strategies with an incremental update when the graph changes.
+
+```bash
+# From the repository root in a CPython 3.11 environment with NumPy, pytest, pytest-xdist and CPU:LLVM.
+# Select a logical CPU in your process affinity mask.
+export PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 UPAT_COMPILE=1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+LAB=extra/reshape_lab
+CPU=3
+python3.11 "$LAB/generate.py" --spec "$LAB/permute.tspec" --strategy transitive --backend verified --check
+python3.11 -m pytest -q -n12 "$LAB"/test_*.py
+python3.11 "$LAB/mutation_check.py" . --save /tmp/mutation-trace.json
+python3.11 "$LAB/fresh_probe.py" . --mutation --cpu "$CPU" --blocks 10 --save /tmp/mutation-fresh.json
+python3.11 "$LAB/mutation_cost.py" . --cpu "$CPU" --save /tmp/mutation-cost.json
+```
+
+To reproduce the targeted upstream tests in all five isolated trees, continue in the same shell.
+
+```bash
+STAGE=$(mktemp -d)
+PYTHONPATH="$PWD:$LAB" python3.11 -c 'import sys
+from pathlib import Path
+from incremental import prepare
+prepare(Path.cwd(), Path(sys.argv[1]))' "$STAGE"
+for policy in handwritten single order fused incremental; do
+  cp -r test pyproject.toml conftest.py "$STAGE/$policy/"
+  (cd "$STAGE/$policy" && PYTHONPATH="$PWD" DEV=CPU:LLVM PARALLEL=0 CACHELEVEL=0 SCACHE=0 CCACHE=0 \
+    python3.11 -m pytest -q -n12 test/null/test_pattern_matcher.py test/null/test_symbolic_tensor.py \
+    test/null/test_uop_graph.py test/runtime/test_export.py test/runtime/test_range_movement.py)
+done
+```
+
 ## Reusing consumer information
 
 [Results on larger graphs](reuse-results.md) compare the original scan with reuse of the previous rewrite's node order and direct parent tracking in its existing traversal. All three use the same generated verifiers. The [staging code](reuse.py) wires a [single-use handoff](consumer_reuse.py) from inlining to earliest rewrites.
