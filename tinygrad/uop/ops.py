@@ -538,7 +538,8 @@ class UOp(Mixin, metaclass=UOpMetaClass):
   def _stack_lane(self, i:int) -> UOp:
     # A raw STACK may still contain a weak operand. Match the promotion in _mop when selecting it.
     x = self.src[i]
-    return x.ccast(self.dtype) if x.dtype in (dtypes.weakint, dtypes.weakfloat) and x.dtype != self.dtype else x
+    dt = x.arg.dtype if x.op in GroupOp.Defines and isinstance(x.arg, ParamArg) else x.dtype
+    return x.ccast(self.dtype) if dt in dtypes.weaks and dt != self.dtype else x
   def index(self, *srcs:UOp|int|None, **kwargs):
     new_srcs: list[UOp] = [UOp.const(x) if isinstance(x, int) else x for x in srcs if x is not None]
     if len(new_srcs) == 1 and new_srcs[0].op is Ops.CONST and self.op is Ops.STACK: return self._stack_lane(new_srcs[0].val)
