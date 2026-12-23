@@ -23,6 +23,7 @@ WINDOWS = ("PAD", "SHRINK")
 VARIADIC = ("STACK", "INDEX")
 CONVERSIONS = ("CAST", "BITCAST")
 ACCESS = ("LOAD", "STORE")
+ORDERING = ("AFTER", "BARRIER")
 
 def parameters(n: Node) -> dict[str, str]:
     env: dict[str, str] = {}
@@ -793,11 +794,15 @@ def generate(text: str, *, base: Path = SPEC.parent, eliminate_dead: bool = True
 
 def emit_module(tree: Node, eliminate_dead: bool, strategy: Strategy, backend: Backend) -> str:
     check(tree[0][0].text in active.get().signatures, tree[0], f"undeclared operation {tree[0][0].text}")
+    if tree[0][0].text in ORDERING:
+        check(backend == "verified", tree, "ordering operations require the verified backend")
+        from ordering import emit as emit_ordering
+        return emit_ordering(tree)
     if tree[0][0].text in ACCESS:
         check(backend == "verified", tree, "access operations require the verified backend")
         from access import emit
         return emit(tree)
-    check(all(c[0].tag not in ("use", "optional") for c in tree[0].children[3:]), tree[0], "unexpected access declaration")
+    check(all(c[0].tag not in ("use", "optional", "retain", "scope") for c in tree[0].children[3:]), tree[0], "unexpected access declaration")
     output = operation(tree[0], strategy, backend)
     restricted = {n[0].text for n in tree.children if n.tag == "orientation" and len(n.children) == 3}
     if restricted:
@@ -847,7 +852,7 @@ if __name__ == "__main__":
         default = OUTPUT if args.strategy == "independent" else HERE / "generated" / f"reshape_{args.strategy}.py"
         if args.backend != "upat":
             default = HERE / "generated" / f"reshape_{args.strategy}_{args.backend}.py"
-        if args.spec.stem in ("expand", "permute", "pad", "shrink", "stack", "index", "cast", "bitcast", "load", "store"):
+        if args.spec.stem in ("expand", "permute", "pad", "shrink", "stack", "index", "cast", "bitcast", "load", "store", "after", "barrier"):
             default = HERE / "generated" / f"{args.spec.stem}_{args.backend}.py"
         build(args.spec, args.out or default, args.check, eliminate_dead=not args.keep_dead_bindings, strategy=args.strategy, backend=args.backend)
     except ValueError as e:

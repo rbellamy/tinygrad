@@ -1,6 +1,6 @@
 # UOp specification lab
 
-Generate shape and dtype inference, structural checks and rewrites for all five members of [GroupOp.Movement](../../tinygrad/uop/__init__.py), plus [STACK](spec/stack.tspec), [INDEX](spec/index.tspec), [CAST](spec/cast.tspec), [BITCAST](spec/bitcast.tspec), [LOAD](spec/load.tspec) and [STORE](spec/store.tspec). The [RESHAPE](spec/reshape.tspec), [EXPAND](spec/expand.tspec), [PERMUTE](spec/permute.tspec), [PAD](spec/pad.tspec) and [SHRINK](spec/shrink.tspec) specifications share a parser and generator. [Read the original RESHAPE measurements and proof limits](results/reshape-transitivity.md).
+Generate shape and dtype inference, structural checks and rewrites for all five members of [GroupOp.Movement](../../tinygrad/uop/__init__.py), plus [STACK](spec/stack.tspec), [INDEX](spec/index.tspec), [CAST](spec/cast.tspec), [BITCAST](spec/bitcast.tspec), [LOAD](spec/load.tspec), [STORE](spec/store.tspec), [AFTER](spec/after.tspec) and [BARRIER](spec/barrier.tspec). The [RESHAPE](spec/reshape.tspec), [EXPAND](spec/expand.tspec), [PERMUTE](spec/permute.tspec), [PAD](spec/pad.tspec) and [SHRINK](spec/shrink.tspec) specifications share a parser and generator. [Read the original RESHAPE measurements and proof limits](results/reshape-transitivity.md).
 
 This directory is an opt-in lab. The installer stages copies of the tinygrad package in temporary directories. The default compiler in the checkout stays unchanged.
 
@@ -18,6 +18,29 @@ For each UOp, [review findings against stock tinygrad](upstream/README.md). Reco
 | [upstream](upstream/) | Review standalone patches and regression evidence. |
 
 The lab root holds the generator, runtime primitives and standalone experiment scripts.
+
+## AFTER and BARRIER
+
+[Results and limits](results/ordering-results.md) · [Raw timings](results/ordering-fresh.json) · [Execution and rendering trace](results/ordering-trace.json) · [Independent fixes](upstream/README.md#after-and-barrier)
+
+Read [AFTER](spec/after.tspec) and [BARRIER](spec/barrier.tspec) beside their [ordering vocabulary](spec/ordering.tdecl). AFTER forwards the value at slot zero and preserves a variable number of dependency edges. BARRIER distinguishes a system fence from a workgroup rendezvous. The [generator](ordering.py) checks the supported equations and emits [AFTER](generated/after_verified.py) and [BARRIER](generated/barrier_verified.py) matchers for existing compiler passes.
+
+Run from the repository root on Linux with CPython 3.11, Git history, tinygrad's test dependencies and CPU LLVM. Replace 3 with an available logical CPU.
+
+```bash
+export PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 UPAT_COMPILE=1 CHECK_OOB=0 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+LAB=extra/uop_spec_lab
+python3.11 -B -S "$LAB/grammar.py" --check
+for op in after barrier; do
+  python3.11 -B -S "$LAB/generate.py" --spec "$LAB/spec/$op.tspec" --strategy transitive --backend verified --check
+done
+python3.11 -B -S "$LAB/compare_frontends.py"
+python3.11 -m pytest -q -n12 "$LAB/tests"
+python3.11 "$LAB/ordering_check.py" . --save /tmp/ordering-trace.json
+python3.11 -B -S "$LAB/fresh_probe.py" . --ordering --blocks 12 --cpu 3 --save /tmp/ordering-fresh.json
+```
+
+The timing run compares stock tinygrad, handwritten tinygrad with both fixes and the generated pair on equivalent outputs. The integration check also installs all 13 generated operations in one package. Remove `--check` from the generation commands to update emitted files.
 
 ## LOAD and STORE
 
@@ -105,11 +128,11 @@ Drop the check flag to regenerate. The [tests](tests/test_windows.py) mutate the
 
 ## Self-hosting EBNF parser
 
-[metagrammar.ebnf](spec/metagrammar.ebnf) describes the EBNF dialect used in both grammar files. [rules.ebnf](spec/rules.ebnf) describes the language of the type declarations and eleven specifications. The two generated modules contain token and production tables for the same handwritten [lexer and parser engine](grammar.py). Regeneration and parsing use the Python standard library.
+[metagrammar.ebnf](spec/metagrammar.ebnf) describes the EBNF dialect used in both grammar files. [rules.ebnf](spec/rules.ebnf) describes the language of the type declarations and thirteen specifications. The two generated modules contain token and production tables for the same handwritten [lexer and parser engine](grammar.py). Regeneration and parsing use the Python standard library.
 
 1. The checked-in [metaparser](generated/metaparser_generated.py) reads the metagrammar. This seed is required on a clean checkout. Restore it from Git if it is lost.
 2. The compiler builds a new metaparser and uses it to read the same file. It requires byte-identical Python from both generations before writing either module.
-3. The resulting metaparser reads `rules.ebnf` and builds the [operation parser](generated/parser_generated.py). This parser reads `types.tdecl` and the `.tspec` files. [generate.py](generate.py) still checks types, recognizes supported laws and emits tinygrad code.
+3. The resulting metaparser reads `rules.ebnf` and builds the [operation parser](generated/parser_generated.py). Each specification explicitly [imports its declarations](#explicit-vocabulary-imports). [generate.py](generate.py) still checks types, recognizes supported laws and emits tinygrad code.
 
 Run from the repository root. The `-S` flag disables Python site initialization.
 
@@ -121,7 +144,7 @@ python3.11 -B -S extra/uop_spec_lab/compare_frontends.py
 
 The first command regenerates both parsers. The second checks both without writing files. The `generate.py` CLI also runs these steps in build or check mode for the selected operation. Calling `parse` directly compiles an edited grammar in memory when the saved operation parser is missing or stale.
 
-The [parser comparison](compare_frontends.py) needs Git history. It reads the previous handwritten EBNF reader at `9c240fe` and uses a simpler character class to read the new metagrammar independently. It checks the resulting seed, compares parse trees including source locations, removes each token in turn and checks all eighteen operation modules against the checked-in outputs.
+The [parser comparison](compare_frontends.py) needs Git history. It reads the previous handwritten EBNF reader at `9c240fe` and uses a simpler character class to read the new metagrammar independently. It checks the resulting seed, compares parse trees including source locations, removes each token in turn and checks all twenty operation modules against the checked-in outputs.
 
 ### Original three-operation results on Python 3.11
 

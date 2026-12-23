@@ -18,10 +18,13 @@ operation   = "operation" NAME "(" parameters ")" "->" binding "{" clause+ "}" ;
 parameters  = binding more_param* ;
 more_param  = "," binding ;
 binding     = NAME ":" type_ref ;
-clause      = require | derive | preserve | use | optional ;
+clause      = require | derive | preserve | use | optional | retain | scope ;
 # A use names an operand slot. All members of an optional trailing group occur together.
 use         = "use" NAME "as" role ;
-role        = "read" | "write" | "value" | "fallback" | "predicate" ;
+role        = "read" | "write" | "value" | "fallback" | "predicate" | "dependency" ;
+retain      = "retain" NAME more_name* ;
+more_name   = "," NAME ;
+scope       = "scope" NAME "as" NAME ;
 optional    = "optional" "(" parameters ")" "{" extra+ "}" ;
 extra       = use | require ;
 require     = "requires" predicate ;
@@ -42,7 +45,7 @@ guard_term  = validity | predicate ;
 more_guard  = "and" guard_term ;
 validity    = "valid" "(" expr ")" ;
 orientation = "orient" NAME "in" pass_name use_guard? ;
-pass_name   = "movement_cleanup" | "symbolic" | "data_invalid" ;
+pass_name   = "movement_cleanup" | "symbolic" | "data_invalid" | "inline_calls" | "implicit_barriers" ;
 # One distinct direct parent in this pass. Repeated operands still count as one parent.
 use_guard   = "if" "single_consumer" ;
 

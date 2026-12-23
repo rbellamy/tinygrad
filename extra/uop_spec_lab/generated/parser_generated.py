@@ -7,7 +7,7 @@ lex = Lexer((
     ("NAT", "[0-9]+", False),
     ("WHITESPACE", "[\\s]+", True),
     ("COMMENT", "(?:\\#)[^\\r\\n]*", True),
-    ("literal", "movement_cleanup|single_consumer|data_invalid|equatable|operation|predicate|preserves|fallback|optional|requires|symbolic|derives|ordered|import|orient|valid|value|write|read|type|when|and|law|use|!=|\\->|<=|==|>=|as|fn|if|in|\\(|\\)|\\*|,|\\.|:|;|<|=|>|\\{|\\}", False),
+    ("literal", "implicit_barriers|movement_cleanup|single_consumer|data_invalid|inline_calls|dependency|equatable|operation|predicate|preserves|fallback|optional|requires|symbolic|derives|ordered|import|orient|retain|scope|valid|value|write|read|type|when|and|law|use|!=|\\->|<=|==|>=|as|fn|if|in|\\(|\\)|\\*|,|\\.|:|;|<|=|>|\\{|\\}", False),
 ))
 
 parse = Parser(lex, {
@@ -26,9 +26,12 @@ parse = Parser(lex, {
     "parameters": [["binding", "more_param*"]],
     "more_param": [["\",\"", "binding"]],
     "binding": [["NAME", "\":\"", "type_ref"]],
-    "clause": [["require"], ["derive"], ["preserve"], ["use"], ["optional"]],
+    "clause": [["require"], ["derive"], ["preserve"], ["use"], ["optional"], ["retain"], ["scope"]],
     "use": [["\"use\"", "NAME", "\"as\"", "role"]],
-    "role": [["\"read\""], ["\"write\""], ["\"value\""], ["\"fallback\""], ["\"predicate\""]],
+    "role": [["\"read\""], ["\"write\""], ["\"value\""], ["\"fallback\""], ["\"predicate\""], ["\"dependency\""]],
+    "retain": [["\"retain\"", "NAME", "more_name*"]],
+    "more_name": [["\",\"", "NAME"]],
+    "scope": [["\"scope\"", "NAME", "\"as\"", "NAME"]],
     "optional": [["\"optional\"", "\"(\"", "parameters", "\")\"", "\"{\"", "extra+", "\"}\""]],
     "extra": [["use"], ["require"]],
     "require": [["\"requires\"", "predicate"]],
@@ -48,6 +51,6 @@ parse = Parser(lex, {
     "more_guard": [["\"and\"", "guard_term"]],
     "validity": [["\"valid\"", "\"(\"", "expr", "\")\""]],
     "orientation": [["\"orient\"", "NAME", "\"in\"", "pass_name", "use_guard?"]],
-    "pass_name": [["\"movement_cleanup\""], ["\"symbolic\""], ["\"data_invalid\""]],
+    "pass_name": [["\"movement_cleanup\""], ["\"symbolic\""], ["\"data_invalid\""], ["\"inline_calls\""], ["\"implicit_barriers\""]],
     "use_guard": [["\"if\"", "\"single_consumer\""]],
 })

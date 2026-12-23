@@ -184,10 +184,52 @@ Use a disposable upstream checkout, set `LAB` to the absolute path of the experi
 
 ```bash
 export PYTHONPATH="$PWD" DEV=CPU:LLVM PARALLEL=0 SPEC=1 UPAT_COMPILE=1
-for patch in upstream-access upstream-load-fallback; do git apply --include='test/*' "$LAB/$patch.diff"; done
+for patch in upstream-access upstream-load-fallback; do git apply --include='test/*' "$LAB/upstream/$patch.diff"; done
 python3.11 -m pytest -q -n12 test/null/{test_uop_graph,test_uop_symbolic}.py \
   -k 'volatile_store_load or conditional_store_preserves_coordinates or gated_load_fallback_shape'
-for patch in upstream-access upstream-load-fallback; do git apply --include='tinygrad/*' "$LAB/$patch.diff"; done
+for patch in upstream-access upstream-load-fallback; do git apply --include='tinygrad/*' "$LAB/upstream/$patch.diff"; done
 python3.11 -m pytest -q -n12 test/null/{test_uop_graph,test_uop_symbolic,test_uops,test_validate_oob,test_simplify_valid_idx}.py \
   test/runtime/{test_after,test_effect,test_range_movement}.py
 ```
+
+## AFTER and BARRIER
+
+We reproduced both issues against [upstream d7cce01](https://github.com/tinygrad/tinygrad/tree/d7cce01a1796b5a0bea1888c22c3986f1e64c043). The [lab comparison](../results/ordering-results.md) uses its established [7fddbdc base](https://github.com/tinygrad/tinygrad/tree/7fddbdc19be8cb303b821841280d72b9785f3961). The patches apply to both revisions. Searches of open issues and pull requests for `resolve_returned_after`, `AFTER SINK` and `system barrier` found no obvious duplicate.
+
+### AFTER loses a trailing store
+
+[Patch and runtime regression](upstream-after.diff) · [Upstream inliner](https://github.com/tinygrad/tinygrad/blob/d7cce01a1796b5a0bea1888c22c3986f1e64c043/tinygrad/codegen/prepare.py#L177-L180)
+
+```python
+from tinygrad import Tensor, UOp
+
+x, y = Tensor([0]).realize().uop, Tensor([0]).realize()
+out = x.after(UOp.sink(x.store(7)), y.uop.store(5))
+print((Tensor(out) + 0).tolist(), y.tolist())
+```
+
+The second store is reachable before inlining. Stock returns `[7] [0]` on PYTHON and CPU LLVM. With both dependencies passed as direct stores it returns `[7] [5]`. The matcher accepts extra operands, but its callback only receives the value and the first SINK. Pass the complete AFTER to the callback and retain the tail on both the ordinary store and whole-private-output paths. Keep the existing unique-store requirement. This reproduces with a hand-built UOp graph consumed by Tensor execution. We have not established how often a high-level Tensor program creates this shape.
+
+### BARRIER treats a fence as workgroup synchronization
+
+[Patch and kernel regression](upstream-barrier.diff) · [Upstream insertion rules](https://github.com/tinygrad/tinygrad/blob/d7cce01a1796b5a0bea1888c22c3986f1e64c043/tinygrad/codegen/__init__.py#L255-L279)
+
+In a four-lane local array each lane writes its slot and reads its neighbour's. A repeating loop also has to finish those reads before overwriting the array. Stock skips the workgroup barrier at either position if it sees a system fence. In the doubly fenced case PTX emits two `membar.sys` instructions and no `bar.sync`. AMD LLVM emits two sequentially consistent fences and no `s.barrier` calls. Compare [CUDA memory fences](https://docs.nvidia.com/cuda/archive/12.6.0/cuda-c-programming-guide/index.html#memory-fence-functions) with [block synchronization](https://docs.nvidia.com/cuda/archive/12.6.0/cuda-c-programming-guide/index.html#synchronization-functions).
+
+Use the same test for a workgroup barrier in both insertion rules. Traverse through system fences and keep them in place. Existing group barriers remain sufficient. The patch restores one group barrier after each fence in the combined case. The evidence covers emitted instructions and IR order. It does not include a hardware race observation or a proof of barrier uniformity.
+
+### Replay both regressions
+
+Point `LAB` at the absolute lab directory and run in a disposable clean upstream checkout. Either patch can be tested separately by selecting its file and corresponding test. Both tests should fail after installing only the test hunks.
+
+```bash
+export DEV=CPU:LLVM PARALLEL=0 SPEC=1 UPAT_COMPILE=1
+for op in after barrier; do git apply --include='test/*' "$LAB/upstream/upstream-$op.diff"; done
+python3.11 -m pytest -q -n12 \
+  test/runtime/test_after.py::TestAfterCounterexamples::test_inline_return_keeps_other_stores \
+  test/null/test_custom_kernel.py::TestCustomKernel::test_local_barrier_with_system_fence
+for op in after barrier; do git apply --include='tinygrad/*' "$LAB/upstream/upstream-$op.diff"; done
+python3.11 -m pytest -q -n12 test/null/test_custom_kernel.py test/runtime/{test_after,test_effect}.py
+```
+
+After both fixes the upstream run had 64 passes, 5 skips and 5 expected failures, plus 22 passing subtests. The staged generated compiler passed 593 tests with 7 skips and 14 expected failures, plus 128 passing subtests, across the same three modules and `test_uop_graph`, `test_uop_symbolic`, `test_uops`, `test_validate_oob`, `test_simplify_valid_idx` and `test_range_movement`. The two changes are review candidates. Neither changes the default compiler on this branch.

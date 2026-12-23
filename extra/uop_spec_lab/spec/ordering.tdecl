@@ -1,0 +1,22 @@
+# A Node denotes an existing tinygrad UOp, including an effect or a control node.
+type MaybeShape;
+type Node { shape: MaybeShape, dtype: DType, ended_ranges: Node* };
+type Node*;
+type LoopEnd;
+
+fn AFTER(Node, Node*) -> Node;
+fn BARRIER(Node*) -> Node;
+fn orderable(Node) -> Bool;
+fn no_shape() -> MaybeShape;
+fn ended(Node*) -> Node*;
+fn normalize(Node*) -> Node*;
+fn prepend(Node, Node*) -> Node*;
+fn unique_output(Node, Node) -> Bool;
+fn returned(Node, Node) -> Node;
+fn local(Node) -> Bool;
+fn pending_local_write(Node*) -> Bool;
+fn single(Node) -> Node*;
+fn unprotected_loop(LoopEnd) -> Bool;
+fn local_reuse(LoopEnd) -> Bool;
+fn body(LoopEnd) -> Node;
+fn with_body(LoopEnd, Node) -> LoopEnd;

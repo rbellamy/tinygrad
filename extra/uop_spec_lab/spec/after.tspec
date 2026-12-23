@@ -1,0 +1,25 @@
+import "types.tdecl";
+import "ordering.tdecl";
+
+operation AFTER(x: Node, deps: Node*) -> y: Node {
+  use x as value
+  use deps as dependency
+  requires orderable(x)
+  derives y.shape = x.shape
+  derives y.dtype = x.dtype
+  derives y.ended_ranges = ended(deps)
+
+  # Stop at these nodes. REDUCE retains its ended body. Expand other dependencies.
+  retain Effect, RANGE, END, BACKEDGE, LINEAR, STAGE, LOAD
+}
+
+law simplify(x: Node, deps: Node*)
+  AFTER(x, deps) == AFTER(x, normalize(deps))
+
+# Resolving a returned value consumes exactly one dependency.
+law inline_output(x: Node, call: Node, tail: Node*)
+  when unique_output(x, call)
+  AFTER(x, prepend(call, tail)) == AFTER(returned(x, call), tail)
+
+orient simplify in symbolic
+orient inline_output in inline_calls

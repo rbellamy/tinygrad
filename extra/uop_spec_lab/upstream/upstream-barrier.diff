@@ -1,0 +1,38 @@
+diff --git a/test/null/test_custom_kernel.py b/test/null/test_custom_kernel.py
+index 154cd00..050d5a9 100644
+--- a/test/null/test_custom_kernel.py
++++ b/test/null/test_custom_kernel.py
+@@ -80,2 +80,13 @@ class TestCustomKernel(unittest.TestCase):
+
++  def test_local_barrier_with_system_fence(self):
++    # A system fence orders one lane's accesses. Neighbouring lanes must still rendezvous.
++    def kernel(C:UOp, A:UOp) -> UOp:
++      l, t = UOp.range(4, 0, AxisType.LOCAL), UOp.range(3, 1)
++      tmp = UOp.placeholder((4,), dtypes.float, slot=0, addrspace=AddrSpace.LOCAL)
++      v = tmp.after(tmp[l].store(A[t, l]).barrier(arg="system"))[(l+1)%4]
++      return C[l].store(C.after(t)[l] + v).barrier(arg="system").end(t).end(l).sink(arg=KernelInfo(opts_to_apply=()))
++    ast = Tensor.custom_kernel(Tensor.empty(4), Tensor.empty(3, 4), fxn=kernel)[0].schedule_linear().src[-1].src[0]
++    prg = to_program(ast, AMDLLVMRenderer(Target("AMD", arch="gfx1100")))
++    self.assertEqual([u.arg for u in prg.src[1].src if u.op is Ops.BARRIER], ["system", None, "system", None])
++
+   def test_split_loop_local_barrier(self):
+diff --git a/tinygrad/codegen/__init__.py b/tinygrad/codegen/__init__.py
+index c390495..8da4641 100644
+--- a/tinygrad/codegen/__init__.py
++++ b/tinygrad/codegen/__init__.py
+@@ -256,2 +256,5 @@ def _is_local_store(x:UOp): return x.op is Ops.STORE and x.src[0].addrspace is A
+
++# A system fence orders memory without synchronizing the workgroup.
++def _is_workgroup_barrier(x:UOp) -> bool: return x.op is Ops.BARRIER and x.arg is None
++
+ def add_raw_barrier(after:UOp):
+@@ -260,3 +263,3 @@ def add_raw_barrier(after:UOp):
+   # one toposort over all the deps
+-  deps = UOp.sink(*after.src[1:]).toposort(gate=lambda x: x.op is not Ops.BARRIER)
++  deps = UOp.sink(*after.src[1:]).toposort(gate=lambda x: not _is_workgroup_barrier(x))
+   if not any(_is_local_store(x) for x in deps): return None
+@@ -267,3 +270,3 @@ def add_war_barrier(end:UOp):
+   rngs = [r for r in end.ended_ranges if r.axis_type in (AxisType.WEAK, AxisType.LOOP) and r.vmax > 0]
+-  if not rngs or end.src[0].op is Ops.BARRIER: return None
++  if not rngs or _is_workgroup_barrier(end.src[0]): return None
+   sl = end.src[0].backward_slice_with_self

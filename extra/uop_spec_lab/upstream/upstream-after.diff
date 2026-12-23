@@ -1,0 +1,51 @@
+diff --git a/test/runtime/test_after.py b/test/runtime/test_after.py
+index 1f7dce2..b50ea7d 100644
+--- a/test/runtime/test_after.py
++++ b/test/runtime/test_after.py
+@@ -1,7 +1,13 @@
+ import unittest
+-from tinygrad import Tensor
++from tinygrad import Tensor, UOp
+ from tinygrad.dtype import dtypes, Invalid
+
+ class TestAfterCounterexamples(unittest.TestCase):
++  def test_inline_return_keeps_other_stores(self):
++    x, y = Tensor([0]).realize().uop, Tensor([0]).realize()
++    out = x.after(UOp.sink(x.store(7)), y.uop.store(5))
++    self.assertEqual((Tensor(out) + 0).tolist(), [7])
++    self.assertEqual(y.tolist(), [5])
++
+   def test_ordered_writes_allowed(self):
+     x = Tensor([0.]).realize().uop
+diff --git a/tinygrad/codegen/prepare.py b/tinygrad/codegen/prepare.py
+index e5da4ba..d948019 100644
+--- a/tinygrad/codegen/prepare.py
++++ b/tinygrad/codegen/prepare.py
+@@ -177,5 +177,5 @@ def materialize_cross_device_src(dest:UOp, src:UOp):
+ pm_inline_calls = PatternMatcher([
+   (UPat(Ops.CALL, name="c"), resolve_function),
+-  (UPat(Ops.AFTER, src=(UPat(name="r"), UPat(Ops.SINK, name="t")), allow_any_len=True), resolve_returned_after),
++  (UPat(Ops.AFTER, src=(UPat(), UPat(Ops.SINK)), name="a", allow_any_len=True), resolve_returned_after),
+ ])
+
+diff --git a/tinygrad/uop/ops.py b/tinygrad/uop/ops.py
+index 95aaf11..3abe96d 100644
+--- a/tinygrad/uop/ops.py
++++ b/tinygrad/uop/ops.py
+@@ -1897,12 +1897,13 @@ pm_flatten_linear = PatternMatcher([
+ ])
+
+-def resolve_returned_after(r:UOp, t:UOp) -> UOp|None:
++def resolve_returned_after(a:UOp) -> UOp|None:
+   """A call output is its target after the matching store, or the stored value if that store writes all of a private target in order."""
++  r, t = a.src[:2]
+   stores = [st for st in t.src if st.op is Ops.STORE and st.src[0].unsharded_base is r.unsharded_base]
+   if len(stores) != 1: return None
+   dst = stores[0].src[0]
+   while dst.op is Ops.RESHAPE: dst = dst.src[0]  # storage is flat, its shaped views are reshapes of it
+-  if dst is r and r.storage_base.op not in {Ops.PARAM, Ops.EXTERN}: return stores[0].src[1].reshape(r.shape)
+-  return r.after(stores[0])
++  if dst is r and r.storage_base.op not in {Ops.PARAM, Ops.EXTERN}: return stores[0].src[1].reshape(r.shape).after(*a.src[2:])
++  return a.replace(src=(r, stores[0])+a.src[2:])
+
+ # a store's storage keeps the views and drops AFTERs (they only sequence stores)

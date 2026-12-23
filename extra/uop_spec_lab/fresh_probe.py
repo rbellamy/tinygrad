@@ -82,6 +82,7 @@ def main() -> None:
     mode_group.add_argument("--composition", action="store_true", help="compare composition policies on both verified operations")
     mode_group.add_argument("--reuse", action="store_true", help="compare consumer discovery and traversal reuse across graph sizes")
     mode_group.add_argument("--mutation", action="store_true", help="track live consumers as inlining changes the graph")
+    mode_group.add_argument("--ordering", action="store_true", help="compare fresh AFTER and BARRIER operations")
     mode_group.add_argument("--access", action="store_true", help="compare fresh LOAD and STORE operations")
     mode_group.add_argument("--casts", action="store_true", help="compare fresh CAST and BITCAST cleanups")
     mode_group.add_argument("--lanes", action="store_true", help="compare fresh STACK and INDEX cleanups")
@@ -94,6 +95,12 @@ def main() -> None:
     data = machine(args.cpu)
     keys, metrics, module, mode = VERIFICATION, METRICS, "reshape_generated.py", "--worker"
     dev = "PYTHON"
+    if args.ordering:
+        from ordering_lab import CONFIGS as order_keys
+        from ordering_bench import METRICS as order_metrics, BATCHES, WIDTH as order_width
+        keys, metrics, mode = order_keys, order_metrics, "--ordering-worker"
+        data.update(operations_per_wide_graph=order_width)
+        data["env"]["CHECK_OOB"] = 0
     if args.access:
         from access_lab import CONFIGS as access_keys
         from access_bench import METRICS as access_metrics, BATCHES, WIDTH as access_width
@@ -136,7 +143,12 @@ def main() -> None:
     rounds = len(sequences) // args.blocks
     rows = []
     with TemporaryDirectory() as tmp:
-        if args.access:
+        if args.ordering:
+            from ordering_lab import prepare as prepare_ordering
+            trees = prepare_ordering(repo, Path(tmp))
+            data.update(prepare_sha256={k: hashlib.sha256((v / "tinygrad/codegen/prepare.py").read_bytes()).hexdigest()
+                                        for k, v in trees.items()})
+        elif args.access:
             from access_lab import prepare as prepare_access
             trees = prepare_access(repo, Path(tmp))
         elif args.casts:
@@ -160,14 +172,14 @@ def main() -> None:
             trees = prepare(repo, Path(tmp), True, True)
         data.update(batch=BATCH, units="ns per graph", source_sha256=source_digest(repo),
                     staged_sources={k: source_digest(v) for k,v in trees.items()})
-        if args.access:
+        if args.access or args.ordering:
             data.update(codegen_sha256={k: hashlib.sha256((v / "tinygrad/codegen/__init__.py").read_bytes()).hexdigest()
                                         for k, v in trees.items()})
-        if args.lanes or args.casts or args.access:
+        if args.lanes or args.casts or args.access or args.ordering:
             data.update(batch=BATCHES, rounds=rounds,
                         modules={k: {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                                      for p in sorted((v / "tinygrad/uop").glob("*.py"))
-                                     if p.name.endswith("_generated.py") or p.name in ("type_ops.py", "symbolic.py", "access_ops.py")}
+                                     if p.name.endswith("_generated.py") or p.name in ("type_ops.py", "symbolic.py", "access_ops.py", "ordering_ops.py")}
                                  for k, v in trees.items()})
         elif args.windows:
             data.update(batch={"shape": BATCH, "sole": BATCH, "shared": BATCH, "wide": BATCH // window_width, "compile": 1},
@@ -241,6 +253,9 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["--mutation-worker"]:
         from mutation_bench import worker as mutation_worker
         mutation_worker()
+    elif sys.argv[1:] == ["--ordering-worker"]:
+        from ordering_bench import worker as ordering_worker
+        ordering_worker()
     elif sys.argv[1:] == ["--access-worker"]:
         from access_bench import worker as access_worker
         access_worker()

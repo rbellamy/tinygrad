@@ -71,12 +71,12 @@ def compare(tmp: Path) -> None:
     targets: dict[str, tuple[Backend, ...]] = {
         "reshape": ("uop", "verified"), "expand": ("upat", "uop", "verified"), "permute": ("verified",),
         "pad": ("verified",), "shrink": ("verified",), "stack": ("verified",), "index": ("verified",), "cast": ("verified",), "bitcast": ("verified",),
-        "load": ("verified",), "store": ("verified",)}
+        "load": ("verified",), "store": ("verified",), "after": ("verified",), "barrier": ("verified",)}
     for op, backends in targets.items():
         stem = "reshape_transitive" if op == "reshape" else op
         for backend in backends:
             build(HERE / "spec" / f"{op}.tspec", HERE / "generated" / f"{stem}_{backend}.py", verify=True, strategy="transitive", backend=backend)
-    print("All eighteen generated operation modules match")
+    print(4 + sum(map(len, targets.values())), "generated operation modules match")
     print("Nonblank lines excluding full-line comments, before -> after")
     print("  Handwritten frontend Python", lines(old.read_bytes()), "->", lines((HERE / "grammar.py").read_bytes()))
     print("  Operation generator", lines(previous("generate.py")), "->", lines((HERE / "generate.py").read_bytes()))

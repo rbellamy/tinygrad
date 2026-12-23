@@ -1,0 +1,24 @@
+import "types.tdecl";
+import "ordering.tdecl";
+
+operation BARRIER(deps: Node*) -> done: Node {
+  use deps as dependency
+  # Scope is arg metadata. Only a workgroup rendezvous discharges these hazards.
+  scope default as workgroup
+  scope system as fence
+  derives done.dtype = void_type()
+  derives done.shape = no_shape()
+  derives done.ended_ranges = ended(deps)
+}
+
+# The one-argument BARRIER constructor uses the default scope.
+law before_read(x: Node, deps: Node*)
+  when local(x) and pending_local_write(deps)
+  AFTER(x, deps) == AFTER(x, single(BARRIER(deps)))
+
+law before_reuse(edge: LoopEnd)
+  when unprotected_loop(edge) and local_reuse(edge)
+  edge == with_body(edge, BARRIER(single(body(edge))))
+
+orient before_read in implicit_barriers
+orient before_reuse in implicit_barriers
