@@ -226,12 +226,12 @@ def worker(key: str, seed: int, backends: bool = False) -> dict[str, Any]:
     assert not counts["proven"] and not counts["_certify"]
     return {"ns": samples, "warm_profile": dict(counts)}
 
-def orders(cycles: int, backends: bool = False, verification: bool = False) -> list[list[str]]:
+def orders(cycles: int, backends: bool = False, verification: bool = False, *, configurations: tuple[str, ...] = ()) -> list[list[str]]:
     # A balanced Latin square, with randomized labels and row order per cycle.
     rng = random.Random(SEED)
     out = []
     for _ in range(cycles):
-        labels = list(VERIFICATION if verification else BACKENDS if backends else KEYS)
+        labels = list(configurations or (VERIFICATION if verification else BACKENDS if backends else KEYS))
         rng.shuffle(labels)
         if len(labels) == 3:
             rows = [list(p) for p in itertools.permutations(labels)]
@@ -244,12 +244,15 @@ def orders(cycles: int, backends: bool = False, verification: bool = False) -> l
         out.extend(rows)
     return out
 
-def summarize(rows: list[dict[str, Any]], backends: bool = False, verification: bool = False) -> dict[str, Any]:
+def summarize(rows: list[dict[str, Any]], backends: bool = False, verification: bool = False, *,
+              configurations: tuple[str, ...] = ()) -> dict[str, Any]:
     summary = {}
     keys = BACKENDS if backends else KEYS
     refs = ("handwritten", "upat") if backends else ("handwritten", "independent", "facts")
     if verification:
         keys, refs = VERIFICATION, VERIFICATION[:-1]
+    if configurations:
+        keys, refs = configurations, configurations[:-1]
     for metric in rows[0]["handwritten"]["ns"]:
         values = {k: [median(r[k]["ns"][metric]) for r in rows] for k in keys}
         rng = random.Random(SEED)

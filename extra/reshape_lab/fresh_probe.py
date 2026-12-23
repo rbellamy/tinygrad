@@ -77,33 +77,42 @@ def main() -> None:
     parser.add_argument("repo", type=Path)
     parser.add_argument("--cpu", type=int)
     parser.add_argument("--blocks", type=int, default=10)
+    parser.add_argument("--expand", action="store_true", help="benchmark EXPAND with an independent handwritten cleanup control")
     parser.add_argument("--save", type=Path, required=True)
     args = parser.parse_args()
     if not __debug__ or sys.version_info[:2] != (3, 11) or args.blocks < 2:
         parser.error("use Python 3.11, assertions and at least two blocks")
     repo = args.repo.resolve()
     data = machine(args.cpu)
-    sequences = orders(args.blocks, True, True)
+    keys, metrics, module, mode = VERIFICATION, METRICS, "reshape_generated.py", "--worker"
+    if args.expand:
+        from expand_lab import CONFIGS, METRICS as expand_metrics
+        keys, metrics, module, mode = CONFIGS, expand_metrics, "expand_generated.py", "--expand-worker"
+    sequences = orders(args.blocks, configurations=keys)
     rows = []
     with TemporaryDirectory() as tmp:
-        trees = prepare(repo, Path(tmp), True, True)
+        if args.expand:
+            from expand_lab import prepare_expand
+            trees = prepare_expand(repo, Path(tmp))
+        else:
+            trees = prepare(repo, Path(tmp), True, True)
         data.update(batch=BATCH, units="ns per graph", source_sha256=source_digest(repo),
                     staged_sources={k: source_digest(v) for k,v in trees.items()},
-                    modules={k: hashlib.sha256((v / "tinygrad/uop/reshape_generated.py").read_bytes()).hexdigest()
+                    modules={k: hashlib.sha256((v / "tinygrad/uop" / module).read_bytes()).hexdigest()
                              for k,v in trees.items() if k != "handwritten"})
         for block in range(args.blocks):
-            samples = {k: {"ns": {m: [] for m in METRICS}} for k in VERIFICATION}
+            samples = {k: {"ns": {m: [] for m in metrics}} for k in keys}
             with ExitStack() as stack:
                 workers: dict[str, subprocess.Popen[str]] = {}
                 for k in sequences[10*block]:
                     tree = trees[k]
                     p = workers[k] = stack.enter_context(subprocess.Popen(
-                        [sys.executable, str(Path(__file__).resolve()), "--worker"], cwd=tree, env=env(tree),
+                        [sys.executable, str(Path(__file__).resolve()), mode], cwd=tree, env=env(tree),
                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True))
-                    request(p)  # prime the matcher and both fixture types before switching workers
+                    request(p)  # prime the matcher and all fixture types before switching workers
                 for order in sequences[10*block:10*(block+1)]:
                     for k in order:
-                        for metric, value in zip(METRICS, request(workers[k]), strict=True):
+                        for metric, value in zip(metrics, request(workers[k]), strict=True):
                             samples[k]["ns"][metric].append(value)
                 for p in workers.values():
                     assert p.stdin
@@ -114,11 +123,14 @@ def main() -> None:
             rows.append(samples)
             print(f"Block {block+1}/{args.blocks} complete", file=sys.stderr, flush=True)
     # Resample independent interpreter blocks. Treating each batch as independent would understate uncertainty.
-    data.update(orders=sequences, raw=rows, summary=summarize(rows, True, True))
+    data.update(orders=sequences, raw=rows, summary=summarize(rows, configurations=keys))
     args.save.write_text(json.dumps(data, indent=2) + "\n")
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--worker"]:
         worker()
+    elif sys.argv[1:] == ["--expand-worker"]:
+        from expand_lab import worker as expand_worker
+        expand_worker(BATCH)
     else:
         main()

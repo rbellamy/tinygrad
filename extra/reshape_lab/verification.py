@@ -1,4 +1,4 @@
-"""Lower checked RESHAPE obligations to host-side UOps and compile them ahead of time.
+"""Lower checked movement obligations to host-side UOps and compile them ahead of time.
 
 As in upat.py, NATIVE/CALL denotes Python primitives. LINEAR preserves check
 order. These programs operate on shape tuples, never on device buffers.
@@ -19,6 +19,10 @@ def call(template: str, *args: UOp) -> UOp:
     return UOp.native(template, fmt=True).call(*args)
 
 def scalar(e: Expr, names: dict[str, str]) -> UOp:
+    if e.name == "empty()":
+        return atom("()")
+    if e.name == "concat" and e.args:
+        return call("({0} + {1})", *(scalar(x, names) for x in e.args))
     if not e.args:
         return atom(e.name if e.name.isdecimal() else names[e.name])
     if e.name == "shape":
@@ -30,7 +34,7 @@ def scalar(e: Expr, names: dict[str, str]) -> UOp:
         return call("len({0})", x)
     raise ValueError(f"unsupported verifier expression {e}")
 
-def requirement(left: Expr, relation: str, right: Expr | None, names: dict[str, str], line: int) -> UOp:
+def requirement(left: Expr, relation: str, right: Expr | None, names: dict[str, str], line: int, op: str = "RESHAPE") -> UOp:
     """A false violation proves the clause. An unknown must still run later checks."""
     if right is None:
         if left.name != "all_nonnegative":
@@ -47,7 +51,7 @@ def requirement(left: Expr, relation: str, right: Expr | None, names: dict[str, 
             violation = UOp(Ops.CMPLT, (y, x))
         else:
             raise ValueError(f"unsupported verifier relation {relation}")
-        message = "bad reshape"
+        message = f"bad {op.lower()}"
     bad = atom("bad")
     may_fail = UOp(Ops.IF, (call("resolve({0}, True)", bad),))
     must_fail = UOp(Ops.IF, (call("resolve({0}, False)", bad),))
@@ -63,12 +67,12 @@ def requirement(left: Expr, relation: str, right: Expr | None, names: dict[str, 
 def certification(clauses: list[UOp]) -> UOp:
     return UOp(Ops.LINEAR, (UOp(Ops.STORE, (atom("complete"), atom("True"))), *clauses, atom("return complete")))
 
-def guards(nodes: list[str], attrs: list[tuple[str, str]], links: list[tuple[str, int, str]]) -> UOp:
+def guards(nodes: list[str], attrs: list[tuple[str, str]], links: list[tuple[str, int, str]], op: str = "RESHAPE") -> UOp:
     """Keep the source order. The first unknown must short-circuit before the next shape read."""
     checks: list[UOp] = []
     for name in dict.fromkeys(nodes):
         node = atom(name)
-        token = call('{0}.__dict__.get("_reshape_valid")', node)
+        token = call(f'{{0}}.__dict__.get("_{op.lower()}_valid")', node)
         checks.append(UOp(Ops.OR, (call("{0} is {1}", token, atom("_PROVED")), call("defined({0})", node))))
     for parent, operand in attrs:
         checks.extend([call("{0}._shape is not None", atom(operand)),

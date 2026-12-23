@@ -1,0 +1,18 @@
+# The UOp prepends a prefix. Tensor.expand resolves the public target shape first.
+operation EXPAND(x: Tensor, p: Shape) -> y: Tensor {
+  requires all_nonnegative(p)
+  derives y.shape = concat(p, x.shape)
+  derives y.dtype = x.dtype
+  preserves row_major_sequence(y) == repeat(row_major_sequence(x), product(p))
+}
+
+law identity(x: Tensor)
+  when valid(EXPAND(x, empty()))
+  EXPAND(x, empty()) == x
+
+law compose(x: Tensor, a: Shape, b: Shape)
+  when valid(EXPAND(x, a)) and valid(EXPAND(EXPAND(x, a), b))
+  EXPAND(EXPAND(x, a), b) == EXPAND(x, concat(b, a))
+
+orient compose left_to_right in movement_cleanup
+orient identity left_to_right in movement_cleanup
