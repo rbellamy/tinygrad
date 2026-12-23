@@ -1,0 +1,128 @@
+--- a/tinygrad/uop/ops.py
++++ b/tinygrad/uop/ops.py
+@@ -11,6 +11,7 @@
+ from tinygrad.helpers import VIZ, SPEC, CAPTURE_PROCESS_REPLAY, DISALLOW_BROADCAST, get_shape, fully_flatten, to_tuple
+ from tinygrad.helpers import colored, ansilen, printable, Target, is_image_shape, strides_for_shape, is_disk_device, canonicalize_device
+ if TYPE_CHECKING:
++  from tinygrad.uop.reshape_generated import _Predicate
+   from tinygrad.device import Buffer, BufferSpec, MultiBuffer
+   from tinygrad.renderer import Estimates
+   from tinygrad.codegen.hcq2 import HCQInfo
+@@ -390,10 +391,8 @@
+       if ps is None: raise RuntimeError(f"movement op {self.op} requires shape, {self.src[0].op} doesn't have one")
+       match self.op:
+         case Ops.RESHAPE:
+-          if not all(resolve(x >= 0) for x in self.marg): raise ValueError(f"shape can't contain negative numbers {self.marg}")
+-          # with symbolic views prod equality can be true at runtime but unprovable, only reject provably unequal products
+-          if resolve(prod(ps) != prod(self.marg), False): raise ValueError(f"bad reshape: {ps} -> {self.marg}")
+-          return self.marg
++          from tinygrad.uop.reshape_generated import infer_node
++          return infer_node(self)
+         case Ops.EXPAND:
+           return tuple(self.marg) + ps
+         case Ops.PERMUTE:
+@@ -1560,7 +1559,7 @@
+   return pickle.loads(pickle.dumps(ret)) if getenv("TEST_PICKLE") else ret
+
+ @functools.cache
+-def upat_interpret(p:UPat, fxn:Callable) -> Callable:
++def upat_interpret(p:UPat|_Predicate, fxn:Callable) -> Callable:
+   if 'ctx' in inspect.signature(fxn).parameters:
+     def universal_match(uop, ctx):
+       for match in p.match(uop, {}):
+@@ -1573,7 +1572,7 @@
+       return None
+   return universal_match
+
+-def upat_deferred_compile(p:UPat, fxn:Callable, entry:list) -> Callable:
++def upat_deferred_compile(p:UPat|_Predicate, fxn:Callable, entry:list) -> Callable:
+   def lazy_compile(uop, ctx):
+     from tinygrad.uop.upat import upat_compile
+     entry[1] = upat_compile(p, fxn)
+@@ -1581,9 +1580,9 @@
+   return lazy_compile
+
+ class PatternMatcher:
+-  def __init__(self, patterns:Sequence[tuple[UPat, Callable|tuple]], compiled=bool(getenv("UPAT_COMPILE", 1))):
++  def __init__(self, patterns:Sequence[tuple[UPat|_Predicate, Callable|tuple]], compiled=bool(getenv("UPAT_COMPILE", 1))):
+     # if this comes from a pickle, we reconstruct the lambda functions here
+-    self.patterns:list[tuple[UPat, Callable]] = [(p,types.FunctionType(*fxn) if isinstance(fxn, tuple) else fxn) for p,fxn in patterns]
++    self.patterns:list[tuple[UPat|_Predicate, Callable]] = [(p,types.FunctionType(*fxn) if isinstance(fxn, tuple) else fxn) for p,fxn in patterns]
+     # NOTE: use of DefaultDict here is very dangerous! all keys will live for the lifetime of the PatternMatcher!
+     self.pdict: dict[Ops, list[list]] = {}
+     # uop is required, arg is optional
+--- a/tinygrad/uop/spec.py
++++ b/tinygrad/uop/spec.py
+@@ -1,6 +1,7 @@
+ from tinygrad.uop.ops import PatternMatcher, UPat, GroupOp, Ops, UOp, AxisType, ParamArg, CallInfo, OPAQUE_CALL_BODIES, \
+   NativeInfo
+ from tinygrad.uop.uir import render_uir
++from tinygrad.uop.reshape_generated import TENSOR_RULE
+ from tinygrad.dtype import DType, dtypes, AddrSpace, Invalid, weak_dtype
+ from tinygrad.helpers import DEBUG, Context, CHECK_OOB, all_same, is_image_shape, is_disk_device
+
+@@ -158,7 +159,8 @@
+   (UPat(Ops.SPECIAL, src=(UPat(dtype=dtypes.weakint),), name="s"), lambda s: isinstance(s.arg, str)),
+
+   # movement ops
+-  (UPat((Ops.RESHAPE, Ops.EXPAND), src=(UPat(), UPat(dtype=dtypes.ints+(dtypes.weakint, dtypes.void)))), lambda: True),
++  TENSOR_RULE,
++  (UPat(Ops.EXPAND, src=(UPat(), UPat(dtype=dtypes.ints+(dtypes.weakint, dtypes.void)))), lambda: True),
+   (UPat((Ops.PAD, Ops.SHRINK), src=(UPat(), UPat(), UPat()), name="x"), lambda x: x.src[1].shape == x.src[2].shape),
+   (UPat(Ops.PERMUTE, name="mv", src=(UPat(), UPat(Ops.STACK, src=UPat.cvar(dtype=dtypes.weakint), name="s"))),
+    lambda mv, s: len(s.src) >= 2 and sorted(v.arg for v in s.src) == list(range(len(s.src)))),
+--- a/tinygrad/uop/movement.py
++++ b/tinygrad/uop/movement.py
+@@ -1,15 +1,14 @@
+ from tinygrad.uop.ops import PatternMatcher, UPat, Ops
+
+ # TODO: pm_mops from rangeify belongs here. this is all pattern matchers that strictly clean up movement ops
++
++from tinygrad.uop.reshape_generated import MOVEMENT_RULES
+
+ mop_cleanup = PatternMatcher([
+   # merge adjacent SHRINKs
+   (UPat(Ops.SHRINK, name="x").f(Ops.SHRINK, allow_any_len=True, name="s"),
+    lambda s,x: x.src[0]._mop(Ops.SHRINK, tuple((o+p, n) for (o,_),(p,n) in zip(x.marg, s.marg)))),
+-  # merge adjacent RESHAPES
+-  (UPat(Ops.RESHAPE, src=(UPat(Ops.RESHAPE, name="x2"), UPat()), name="x"), lambda x,x2: x.replace(src=(x2.src[0], x.src[1]))),
+-  # remove noop RESHAPEs
+-  (UPat(Ops.RESHAPE, src=(UPat(name="x2"), UPat()), name="x"), lambda x,x2: x2 if x2._shape is not None and x2.shape == x.shape else None),
++  *MOVEMENT_RULES,
+   # merge PERMUTEs
+   (UPat(Ops.PERMUTE, src=(UPat(Ops.PERMUTE, name="x2"), UPat()), name="x"),
+    lambda x,x2: x2.src[0].permute(tuple(x2.marg[i] for i in x.marg))),
+--- a/tinygrad/uop/upat.py
++++ b/tinygrad/uop/upat.py
+@@ -1,7 +1,9 @@
+-from typing import Any, Callable
++from typing import Any, Callable, TYPE_CHECKING
+ import itertools, inspect, functools, types
+ from tinygrad.helpers import partition, dedup, Context
+ from tinygrad.uop.ops import UPat, UOp, Ops, PatternMatcher, graph_rewrite, deconstruct_function
++
++if TYPE_CHECKING: from tinygrad.uop.reshape_generated import _Predicate
+
+ class UPatCompileError(Exception): pass
+
+@@ -152,8 +154,9 @@
+   and_clause = ' and '.join(and_pieces + [f"(_ret:=_fxn({store_clause})) is not None"])
+   return [f"{'  '*depth}if {and_clause}: return _ret"]
+
+-def _get_code(self:UPat, has_ctx:bool):
+-  ret = _get_clause(self, UOp.native("uop", fmt=True).call(inline=True))
++def _get_code(self:"UPat|_Predicate", has_ctx:bool):
++  base = UOp.native("uop", fmt=True).call(inline=True)
++  ret = self.lower_predicate(base) if hasattr(self, "lower_predicate") else _get_clause(self, base)
+   try:
+     # TODO: this should be tracked in a "system" rewrite, not untracked or tracked with kernel
+     with Context(TRACK_MATCH_STATS=0):
+@@ -167,7 +170,7 @@
+   return '\n'.join([f"# match for {self.location}", "def compiled_match(uop, ctx):"] + rendered + ["  return None"]), dyn_lookup
+
+ @functools.cache
+-def upat_compile(self:UPat, fxn) -> Callable:
++def upat_compile(self:"UPat|_Predicate", fxn) -> Callable:
+   real_fxn = types.FunctionType(*deconstruct_function(fxn))
+   code = _get_code(self, 'ctx' in inspect.signature(real_fxn).parameters)
+   if code is None: raise UPatCompileError(f"can't compile pattern defined at {self.location[0]}:{self.location[1]}")

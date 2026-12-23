@@ -13,6 +13,7 @@ from grammar import Node, parse
 
 Strategy = Literal["independent", "cse", "facts", "transitive"]
 STRATEGIES: tuple[Strategy, ...] = ("independent", "cse", "facts", "transitive")
+Backend = Literal["upat", "uop"]
 
 HERE = Path(__file__).resolve().parent
 SPEC, OUTPUT = HERE / "reshape.tspec", HERE / "reshape_generated.py"
@@ -112,7 +113,53 @@ def condition(node: Node, env: dict[str, str], names: dict[str, str]) -> Require
     code = f"{scalar(a, names)} {opposite} {scalar(b, names)}"
     return Requirement(code, "bad reshape")
 
-def operation(n: Node, strategy: Strategy) -> str:
+# The direct backend emits lazy builders for tinygrad's existing predicate IR.
+# Only dispatch metadata is needed until the first match in PatternMatcher.
+UOP_HELPERS = '''class _Predicate:
+    def __init__(self, op: Ops, early: set[Ops], lower: Callable[[UOp], UOp]):
+        self.op, self.early_reject, self.lower_predicate = (op,), early, lower
+        self.location = (lower.__code__.co_filename, lower.__code__.co_firstlineno)
+
+    def match(self, *_):
+        raise RuntimeError("direct predicates require compiled matching (UPAT_COMPILE=1)")
+
+def _node(value: UOp, op: Ops, arity: int) -> tuple[UOp, UOp]:
+    return (UOp.native("{0}.op is {1}", fmt=True).call(value, UOp(Ops.PYLITERAL, arg=op)),
+            UOp.native("len({0}.src) == " + str(arity), fmt=True).call(value))
+
+def _bind(name: str, value: UOp) -> UOp:
+    return UOp(Ops.STORE, src=(UOp.native(name, fmt=True).call(inline=True), value))
+
+'''
+
+def predicate(name: str, root_op: str, terms: list[str], early: list[str]) -> str:
+    body = ",\n        ".join(terms)
+    required = "{" + ", ".join(early) + "}" if early else "set()"
+    return f'''def _lower_{name}(uop: UOp) -> UOp:
+    return UOp(Ops.AND, src=(
+        {body},
+    ))
+
+{name} = _Predicate(Ops.{root_op}, {required}, _lower_{name})'''
+
+def lower_law(name: str, lhs: Expr, captures: dict[Expr, str], retained: dict[str, str]) -> str:
+    terms: list[str] = []
+
+    def visit(e: Expr, path: str) -> None:
+        if not e.args:
+            if e.name in retained:
+                terms.append(f'_bind("{retained[e.name]}", {path})')
+        elif e.name != "shape":  # Attribute equality stays in the checked callback.
+            # Check each parent's arity before dereferencing children. Duplicate
+            # STOREs become identity tests in tinygrad's pm_proc.
+            terms.extend([f"*_node({path}, Ops.{e.name}, {len(e.args)})", f'_bind("{captures[e]}", {path})'])
+            for i, child in enumerate(e.args):
+                visit(child, f"{path}.index({i})")
+
+    visit(lhs, "uop")
+    return predicate("pattern_" + name, lhs.name, terms, [f"Ops.{a.name}" for a in lhs.args if a.args and a.name != "shape"])
+
+def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
     key = n[0].text
     env = parameters(n[1])
     out = identifier(n[2][0])
@@ -148,8 +195,18 @@ def operation(n: Node, strategy: Strategy) -> str:
     check(attrs["shape"] == Expr(target, "Shape"), n, "this adapter expects target-shape inference")
     check(len(observations) == 1, n, "expected one observable sequence equation")
     check(bool(checks), n, "missing constraints")
-    patterns = {"Tensor": "UPat()", "Shape": "UPat(dtype=dtypes.ints + (dtypes.weakint, dtypes.void))"}
-    operands = ", ".join(patterns[k] for k in env.values())
+    shape_types = "dtypes.ints + (dtypes.weakint, dtypes.void)"
+    if backend == "uop":
+        terms = [f"*_node(uop, Ops.{key}, {len(env)})"]
+        for i, kind in enumerate(env.values()):
+            if kind == "Shape":
+                terms.append('UOp.native("{0}.dtype in {1}", fmt=True).call('
+                             f'uop.index({i}), UOp(Ops.PYLITERAL, arg=frozenset({shape_types})))')
+        tensor_rule = UOP_HELPERS + predicate("structure_pattern", key, terms, []) + "\nTENSOR_RULE = (structure_pattern, structure)"
+    else:
+        patterns = {"Tensor": "UPat()", "Shape": f"UPat(dtype={shape_types})"}
+        operands = ", ".join(patterns[k] for k in env.values())
+        tensor_rule = f"TENSOR_RULE = (UPat(Ops.{key}, src=({operands})), structure)"
     if strategy in ("facts", "transitive"):
         inference = f'''# The tokens belong to this loaded specification. They carry no graph references.
 _PROVED, _UNKNOWN = object(), object()
@@ -197,10 +254,12 @@ def infer_node(node: UOp) -> Shape:
 '''
     imports = "all_int, prod" if strategy not in ("facts", "transitive") else "prod"
     flag = "" if strategy == "independent" else f" --strategy {strategy} --out reshape_{strategy}.py"
+    if backend == "uop":
+        flag = f" --strategy {strategy} --backend uop"
     return f'''"""Generated from reshape.tspec. Regenerate with python3 generate.py{flag}."""
-from tinygrad.dtype import dtypes
+{"from typing import Callable" + chr(10) if backend == "uop" else ""}from tinygrad.dtype import dtypes
 from tinygrad.helpers import {imports}
-from tinygrad.uop.ops import GroupOp, Ops, UOp, UPat, resolve, sint
+from tinygrad.uop.ops import GroupOp, Ops, UOp, {"UPat, " if backend == "upat" else ""}resolve, sint
 
 Shape = tuple[sint, ...]
 # The existing dtype dispatcher already implements y.dtype = x.dtype.
@@ -209,7 +268,7 @@ assert Ops.{key} in GroupOp.PassthroughDType
 def structure() -> bool:
     return True
 
-TENSOR_RULE = (UPat(Ops.{key}, src=({operands})), structure)
+{tensor_rule}
 
 {inference}def proven(x_shape: Shape, s: Shape) -> bool:
     return {" and ".join(proofs)}
@@ -356,7 +415,7 @@ def derive(operation: Node, lhs: Expr, rhs: Expr, guards: list[Expr], captures: 
     return "\n".join(lines)
 
 def law(n: Node, *, eliminate_dead: bool = True, strategy: Strategy = "independent",
-        operation_spec: Node | None = None) -> tuple[str, str]:
+        operation_spec: Node | None = None, backend: Backend = "upat") -> tuple[str, str]:
     name, env = identifier(n[0]), parameters(n[1])
     lhs, rhs = (expr(t, env) for t in n.children[-2:])
     check(lhs.name == "RESHAPE" and lhs.args != () and rhs.kind == "Tensor", n, "expected a tensor equality")
@@ -422,7 +481,7 @@ def law(n: Node, *, eliminate_dead: bool = True, strategy: Strategy = "independe
         children = ", ".join(pattern(arg) for arg in e.args)
         return f'UPat(Ops.{e.name}, src=({children}), name="{captures[e]}")'
 
-    match = pattern(lhs)
+    match = lower_law(name, lhs, captures, retained) if backend == "uop" else f"pattern_{name} = {pattern(lhs)}"
     args = ", ".join(f"{v}: UOp" for v in (*captures.values(), *retained.values()))
     guard = emit_guards(guards, captures, tests, strategy)
     action = f"    return {output}"
@@ -436,15 +495,17 @@ def rewrite_{name}({args}) -> UOp | None:
 {guard}
 {action}
 
-pattern_{name} = {match}
+{match}
 '''
     return name, code
 
-def generate(text: str, *, eliminate_dead: bool = True, strategy: Strategy = "independent") -> str:
+def generate(text: str, *, eliminate_dead: bool = True, strategy: Strategy = "independent", backend: Backend = "upat") -> str:
+    if backend not in ("upat", "uop"):
+        raise ValueError(f"unknown backend {backend}")
     if strategy not in STRATEGIES:
         raise ValueError(f"unknown validation strategy {strategy}")
     tree = parse(text)
-    output = operation(tree[0], strategy)
+    output = operation(tree[0], strategy, backend)
     laws: dict[str, str] = {}
     enabled: list[str] = []
     for n in tree.children[1:]:
@@ -452,21 +513,22 @@ def generate(text: str, *, eliminate_dead: bool = True, strategy: Strategy = "in
         if n.tag == "law":
             check(name not in laws, n, f"duplicate law {name}")
             try:
-                laws[name] = law(n, eliminate_dead=eliminate_dead, strategy=strategy, operation_spec=tree[0])[1]
+                laws[name] = law(n, eliminate_dead=eliminate_dead, strategy=strategy, operation_spec=tree[0], backend=backend)[1]
             except ValueError as error:
                 raise ValueError(f"{error} [law {name}]") from error
         else:
             check(name in laws and name not in enabled, n, f"unknown or duplicate orientation {name}")
             enabled.append(name)
     output += "".join(laws[name] for name in enabled)
-    output += "\nMOVEMENT_RULES = [\n"
+    annotation = ": list[tuple[_Predicate, Callable]]" if backend == "uop" else ""
+    output += f"\nMOVEMENT_RULES{annotation} = [\n"
     output += "".join(f"    (pattern_{name}, rewrite_{name}),\n" for name in enabled)
     return output + "]\n"
 
 def build(spec: Path = SPEC, dest: Path = OUTPUT, verify: bool = False, *,
-          eliminate_dead: bool = True, strategy: Strategy = "independent") -> None:
+          eliminate_dead: bool = True, strategy: Strategy = "independent", backend: Backend = "upat") -> None:
     try:
-        code = generate(spec.read_text(), eliminate_dead=eliminate_dead, strategy=strategy)
+        code = generate(spec.read_text(), eliminate_dead=eliminate_dead, strategy=strategy, backend=backend)
     except ValueError as exc:
         raise ValueError(f"{spec.name}:{exc}") from exc
     compile(code, str(dest), "exec")
@@ -485,10 +547,13 @@ if __name__ == "__main__":
     parser.add_argument("--spec", type=Path, default=SPEC)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--strategy", choices=STRATEGIES, default="independent")
+    parser.add_argument("--backend", choices=("upat", "uop"), default="upat")
     parser.add_argument("--keep-dead-bindings", action="store_true", help="reproduce the original matcher for comparison")
     args = parser.parse_args()
     try:
-        dest = args.out or (OUTPUT if args.strategy == "independent" else HERE / f"reshape_{args.strategy}.py")
-        build(args.spec, dest, args.check, eliminate_dead=not args.keep_dead_bindings, strategy=args.strategy)
+        default = OUTPUT if args.strategy == "independent" else HERE / f"reshape_{args.strategy}.py"
+        if args.backend == "uop":
+            default = HERE / f"reshape_{args.strategy}_uop.py"
+        build(args.spec, args.out or default, args.check, eliminate_dead=not args.keep_dead_bindings, strategy=args.strategy, backend=args.backend)
     except ValueError as e:
         parser.error(str(e))

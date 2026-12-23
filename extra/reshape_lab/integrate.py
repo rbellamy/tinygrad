@@ -11,7 +11,7 @@ from generate import OUTPUT
 
 REV = "7fddbdc19be8cb303b821841280d72b9785f3961"
 
-def change(name: str, src: str, *, node_inference: bool = False) -> str:
+def change(name: str, src: str, *, node_inference: bool = False, direct: bool = False) -> str:
     def swap(old: str, new: str) -> None:
         nonlocal src
         if src.count(old) != 1:
@@ -19,6 +19,14 @@ def change(name: str, src: str, *, node_inference: bool = False) -> str:
         src = src.replace(old, new)
 
     if name == "ops.py":
+        if direct:
+            # Allow the builder as a dispatch entry without importing the generated module during startup.
+            swap("if TYPE_CHECKING:\n  from tinygrad.device import Buffer, BufferSpec, MultiBuffer",
+                 "if TYPE_CHECKING:\n  from tinygrad.uop.reshape_generated import _Predicate\n"
+                 "  from tinygrad.device import Buffer, BufferSpec, MultiBuffer")
+            for signature in ("upat_interpret(p:UPat", "upat_deferred_compile(p:UPat",
+                              "patterns:Sequence[tuple[UPat", "patterns:list[tuple[UPat"):
+                swap(signature, signature + "|_Predicate")
         start = src.index("        case Ops.RESHAPE:\n")
         end = src.index("        case Ops.EXPAND:\n", start)
         if "bad reshape" not in src[start:end] or end-start > 600:
@@ -30,6 +38,15 @@ def change(name: str, src: str, *, node_inference: bool = False) -> str:
           from tinygrad.uop.reshape_generated import infer_shape
           return infer_shape(ps, self.marg)
 """)
+    elif name == "upat.py":
+        swap("from typing import Any, Callable", "from typing import Any, Callable, TYPE_CHECKING")
+        swap("class UPatCompileError(Exception): pass",
+             "if TYPE_CHECKING: from tinygrad.uop.reshape_generated import _Predicate\n\nclass UPatCompileError(Exception): pass")
+        for fn in ("upat_compile", "_get_code"):
+            swap(f"def {fn}(self:UPat", f'def {fn}(self:"UPat|_Predicate"')
+        swap('  ret = _get_clause(self, UOp.native("uop", fmt=True).call(inline=True))',
+             '  base = UOp.native("uop", fmt=True).call(inline=True)\n'
+             '  ret = self.lower_predicate(base) if hasattr(self, "lower_predicate") else _get_clause(self, base)')
     elif name == "spec.py":
         swap("from tinygrad.uop.uir import render_uir",
              "from tinygrad.uop.uir import render_uir\nfrom tinygrad.uop.reshape_generated import TENSOR_RULE")
@@ -47,12 +64,13 @@ def install(repo: Path, dest: Path, generated: Path = OUTPUT) -> str:
     if not (package / "uop/ops.py").is_file() or dest.exists() or package in dest.resolve().parents:
         raise ValueError("need a tinygrad checkout and a new destination outside its package")
     edits: dict[str, str] = {}
-    node_inference = any(isinstance(f, ast.FunctionDef) and f.name == "infer_node"
-                         for f in ast.parse(generated.read_text()).body)
+    body = ast.parse(generated.read_text()).body
+    node_inference = any(isinstance(f, ast.FunctionDef) and f.name == "infer_node" for f in body)
+    direct = any(isinstance(f, ast.ClassDef) and f.name == "_Predicate" for f in body)
     patch = ""
-    for name in ("ops.py", "spec.py", "movement.py"):
+    for name in ["ops.py", "spec.py", "movement.py"] + (["upat.py"] if direct else []):
         old = (package / "uop" / name).read_text()
-        new = edits[name] = change(name, old, node_inference=node_inference)
+        new = edits[name] = change(name, old, node_inference=node_inference, direct=direct)
         path = f"tinygrad/uop/{name}"
         patch += "".join(difflib.unified_diff(old.splitlines(True), new.splitlines(True), "a/"+path, "b/"+path))
     shutil.copytree(package, dest / "tinygrad", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))

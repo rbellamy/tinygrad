@@ -1,4 +1,4 @@
-"""Benchmark the four guarded RESHAPE strategies and handwritten tinygrad in isolated processes."""
+"""Benchmark verification strategies or matcher backends in isolated interpreters."""
 from __future__ import annotations
 
 import argparse
@@ -24,25 +24,63 @@ from integrate import install
 from run import run, source_digest
 
 KEYS = ("handwritten", *STRATEGIES)
+BACKENDS = ("handwritten", "upat", "uop")
 WARM = {"local": 5800, "shared": 510}
+EXTRA = {"miss": 5800, "unknown": 3000, "structure": 12000}
 FRESH = {"infer": 300, "infer_local": 300, "fresh_shared": 190, "fresh_targets": 160, "infer_result": 230}
 REPEATS = 9
 DRAWS = 10000
 
-def prepare(repo: Path, base: Path) -> dict[str, Path]:
-    trees = {k: base / k for k in KEYS}
+def prepare(repo: Path, base: Path, backends: bool = False) -> dict[str, Path]:
+    trees = {k: base / k for k in (BACKENDS if backends else KEYS)}
     shutil.copytree(repo / "tinygrad", trees["handwritten"] / "tinygrad",
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    for k in STRATEGIES:
-        output = OUTPUT if k == "independent" else HERE / f"reshape_{k}.py"
-        build(SPEC, output, verify=True, strategy=k)
+    for k in trees:
+        if k == "handwritten":
+            continue
+        mode = "transitive" if backends else k
+        suffix = "_uop" if k == "uop" else ""
+        output = OUTPUT if mode == "independent" else HERE / f"reshape_{mode}{suffix}.py"
+        build(SPEC, output, verify=True, strategy=mode, backend="uop" if k == "uop" else "upat")
         patch = install(repo, trees[k], output)
-        assert patch == (HERE / ("integration-facts.diff" if k in ("facts", "transitive") else "integration.diff")).read_text()
+        diff = "integration-facts.diff" if mode in ("facts", "transitive") else "integration.diff"
+        assert patch == (HERE / ("integration-uop.diff" if k == "uop" else diff)).read_text()
     for tree in trees.values():
         assert not any(tree.rglob("*.pyc"))
     return trees
 
-def worker(key: str, seed: int) -> dict[str, Any]:
+def many_chains() -> int:
+    from tinygrad import Tensor
+    inputs = [Tensor([i+j for j in range(6)]).realize() for i in range(16)]
+    out = sum(x.reshape(2, 3).reshape(3, 2) for x in inputs).contiguous()
+    fn, bindings = out.export()
+    start = perf_counter_ns()
+    linear = Tensor.compile(fn)
+    elapsed = perf_counter_ns() - start
+    Tensor.run(linear, bindings)
+    assert out.tolist() == [[120, 136], [152, 168], [184, 200]]
+    return elapsed
+
+def first_use() -> dict[str, Any]:
+    """One isolated call. Do not import tinygrad, construct matchers or run graph tests beforehand."""
+    assert "tinygrad" not in sys.modules
+    start = perf_counter_ns()
+    import tinygrad
+    from tinygrad import Tensor
+    imported = perf_counter_ns()
+    a = Tensor([1, 2, 3, 4, 5, 6]).realize()
+    out = (a.reshape(2, 3).reshape(3, 2) + 10).contiguous()
+    fn, ext = out.export()
+    exported = perf_counter_ns()
+    linear = Tensor.compile(fn)
+    finished = perf_counter_ns()
+    assert Path(tinygrad.__file__).resolve().parent == Path.cwd() / "tinygrad"
+    Tensor.run(linear, ext)
+    assert out.tolist() == [[11, 12], [13, 14], [15, 16]]
+    return {"ns": {"import": [imported-start], "setup_export": [exported-imported],
+                   "first_compile": [finished-exported], "import_through_compile": [finished-start]}}
+
+def worker(key: str, seed: int, backends: bool = False) -> dict[str, Any]:
     import tinygrad
     from tinygrad import Tensor
     from tinygrad.uop.uir import parse_uir
@@ -50,12 +88,23 @@ def worker(key: str, seed: int) -> dict[str, Any]:
     from tinygrad.uop.ops import Ops, UOp, graph_rewrite, shape_to_shape_arg
     from tinygrad.uop.spec import spec_tensor
     assert Path(tinygrad.__file__).resolve().parent == Path.cwd() / "tinygrad"
+    warm = WARM | EXTRA if backends else WARM
+    once = {}
+    if backends:
+        from tinygrad.uop.upat import upat_compile
+        rules = [(p, f) for group in (pm, spec_tensor) for p, f in group.patterns if Ops.RESHAPE in p.op]
+        assert len(rules) == 3 and all(hasattr(p, "lower_predicate") == (key == "uop") for p, _ in rules)
+        before = upat_compile.cache_info().misses
+        start = perf_counter_ns()
+        matchers = [upat_compile(p, f) for p, f in rules]
+        once["build_rules"] = [perf_counter_ns() - start]
+        assert upat_compile.cache_info().misses == before + 3
     root = parse_uir(CHAIN)
     inner = root.src[0]
     x = inner.src[0]
     assert root.shape == (3, 2) and inner.shape == (2, 3) and x.shape == (6,)
     assert spec_tensor.rewrite(root) is True
-    if key in ("facts", "transitive"):
+    if key in ("facts", "transitive", "upat", "uop"):
         from tinygrad.uop.reshape_generated import _PROVED
         assert all(n.__dict__["_reshape_valid"] is _PROVED for n in (inner, root))
     else:
@@ -68,6 +117,16 @@ def worker(key: str, seed: int) -> dict[str, Any]:
     assert kept.src == (reduced, inner)
     timers = {"local": timeit.Timer(lambda: pm.rewrite(root)),
               "shared": timeit.Timer(lambda: graph_rewrite(shared, pm))}
+    if backends:
+        assert pm.pdict[Ops.RESHAPE][0][1] is matchers[0]
+        assert pm.rewrite(inner) is None  # a single nonidentity reshape
+        n = UOp.variable("n_bench", 1, 8)
+        symbolic = inner.replace(src=(x, shape_to_shape_arg((n,))))
+        unresolved = root.replace(src=(symbolic, root.src[1]))
+        assert (pm.rewrite(unresolved) is None) == (key != "handwritten")
+        timers.update(miss=timeit.Timer(lambda: pm.rewrite(inner)),
+                      unknown=timeit.Timer(lambda: pm.rewrite(unresolved)),
+                      structure=timeit.Timer(lambda: spec_tensor.rewrite(root)))
     ids = itertools.count(1000)
     def fixture() -> UOp:
         # Distinct inputs defeat UOp interning even if earlier results are retained.
@@ -119,7 +178,7 @@ def worker(key: str, seed: int) -> dict[str, Any]:
         return elapsed / n
 
     rng = random.Random(seed)
-    samples: dict[str, list[float]] = {k: [] for k in (*WARM, *FRESH)}
+    samples: dict[str, list[float]] = {k: [] for k in (*warm, *FRESH)}
     gc.collect()
     gc.disable()
     try:
@@ -131,7 +190,7 @@ def worker(key: str, seed: int) -> dict[str, Any]:
             order = list(samples)
             rng.shuffle(order)
             for k in order:
-                samples[k].append(timers[k].timeit(WARM[k]) * 1e9 / WARM[k] if k in WARM else fresh(k, FRESH[k]))
+                samples[k].append(timers[k].timeit(warm[k]) * 1e9 / warm[k] if k in warm else fresh(k, FRESH[k]))
     finally:
         gc.enable()
 
@@ -144,6 +203,9 @@ def worker(key: str, seed: int) -> dict[str, Any]:
     samples["tensor_compile"] = [perf_counter_ns() - start]
     Tensor.run(linear, ext)
     assert out.tolist() == [[11, 12], [13, 14], [15, 16]]
+    if backends:
+        samples.update(once)
+        samples["tensor_16"] = [many_chains()]
     counts: Counter[str] = Counter()
     def observe(frame: FrameType, event: str, result: Any) -> None:
         if event == "call" and (name := frame.f_code.co_name) in (
@@ -154,30 +216,35 @@ def worker(key: str, seed: int) -> dict[str, Any]:
         assert pm.rewrite(root) is reduced
     finally:
         sys.setprofile(None)
-    expected = {"handwritten": (0, 0), "independent": (4, 4), "cse": (3, 3), "facts": (0, 0), "transitive": (0, 0)}
+    expected = dict.fromkeys((*KEYS, *BACKENDS), (0, 0)) | {"independent": (4, 4), "cse": (3, 3)}
     assert (counts["shape"], counts["all_int"]) == expected[key] and counts["rewrite_compose"] == int(key != "handwritten")
     assert not counts["proven"] and not counts["_certify"]
     return {"ns": samples, "warm_profile": dict(counts)}
 
-def orders(cycles: int) -> list[list[str]]:
+def orders(cycles: int, backends: bool = False) -> list[list[str]]:
     # A balanced Latin square, with randomized labels and row order per cycle.
     rng = random.Random(SEED)
     out = []
     for _ in range(cycles):
-        labels = list(KEYS)
+        labels = list(BACKENDS if backends else KEYS)
         rng.shuffle(labels)
-        # The odd-size Williams design pairs each sequence with its reverse.
-        assert len(labels) == 5
-        rows = [[labels[(i+j) % 5] for j in (0, 1, 4, 2, 3)] for i in range(5)]
-        rows.extend([r[::-1] for r in rows])
+        if backends:
+            rows = [list(p) for p in itertools.permutations(labels)]
+        else:
+            # The odd-size Williams design pairs each sequence with its reverse.
+            assert len(labels) == 5
+            rows = [[labels[(i+j) % 5] for j in (0, 1, 4, 2, 3)] for i in range(5)]
+            rows.extend([r[::-1] for r in rows])
         rng.shuffle(rows)
         out.extend(rows)
     return out
 
-def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
+def summarize(rows: list[dict[str, Any]], backends: bool = False) -> dict[str, Any]:
     summary = {}
+    keys = BACKENDS if backends else KEYS
+    refs = ("handwritten", "upat") if backends else ("handwritten", "independent", "facts")
     for metric in rows[0]["handwritten"]["ns"]:
-        values = {k: [median(r[k]["ns"][metric]) for r in rows] for k in KEYS}
+        values = {k: [median(r[k]["ns"][metric]) for r in rows] for k in keys}
         rng = random.Random(SEED)
         def relative(xs: list[float], ys: list[float]) -> list[float]:
             paired = [100 * (x / y - 1) for x, y in zip(xs, ys)]
@@ -185,10 +252,8 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
             q = quantiles(sims, n=40, method="inclusive")
             return [median(paired), q[0], q[-1]]
         summary[metric] = {k: {"median_ns": median(values[k]),
-                               "vs_hand_pct": relative(values[k], values["handwritten"]),
-                               "vs_independent_pct": relative(values[k], values["independent"]),
-                               "vs_facts_pct": relative(values[k], values["facts"])}
-                           for k in KEYS}
+                               **{f"vs_{'hand' if ref == 'handwritten' else ref}_pct": relative(values[k], values[ref])
+                                  for ref in refs}} for k in keys}
     return summary
 
 def main() -> None:
@@ -197,32 +262,45 @@ def main() -> None:
     cli.add_argument("--cpu", type=int)
     cli.add_argument("--cycles", type=int, default=2)
     cli.add_argument("--save", type=Path)
+    cli.add_argument("--backends", action="store_true", help="compare handwritten, generated UPat and direct UOp with transitive proofs")
+    cli.add_argument("--first-use", action="store_true", help="run the backend comparison with a fresh, unprimed Tensor.compile per worker")
     args = cli.parse_args()
+    if args.first_use:
+        args.backends = True
     if sys.version_info[:2] != (3, 11):
         cli.error("Use Python 3.11 to reproduce the comparison")
     if not __debug__ or args.cycles < 1:
         cli.error("enable assertions and provide a positive cycle count")
     repo = args.repo.resolve()
     data = machine(args.cpu)
-    data.update(chain=CHAIN, source_sha256=source_digest(repo), repeats=REPEATS, fresh=FRESH, warm=WARM,
+    data.update(chain=CHAIN, source_sha256=source_digest(repo), repeats=REPEATS, fresh=FRESH, warm=WARM | EXTRA if args.backends else WARM,
                 draws=DRAWS, units="ns per operation", comparison="paired median percent change, 95% percentile interval")
+    if args.first_use:
+        data.update(first_use=True, repeats=1, fresh={}, warm={})
     rows = []
     with TemporaryDirectory() as tmp:
-        trees = prepare(repo, Path(tmp))
+        trees = prepare(repo, Path(tmp), args.backends)
         data["modules"] = {k: hashlib.sha256((trees[k] / "tinygrad/uop/reshape_generated.py").read_bytes()).hexdigest()
-                           for k in STRATEGIES}
-        for i, order in enumerate(orders(args.cycles)):
-            row = {k: run(trees[k], "strategy_bench.py", "--worker", k, str(SEED + i)) for k in order}
+                           for k in trees if k != "handwritten"}
+        if args.backends:
+            data.update(strategy="transitive", staged_sources={k: source_digest(v) for k,v in trees.items()})
+        rounds = orders(args.cycles, args.backends)
+        for i, order in enumerate(rounds):
+            worker_args = (str(SEED+i), str(int(args.backends)))
+            row = {k: run(trees[k], "strategy_bench.py", "--first-worker") if args.first_use else
+                   run(trees[k], "strategy_bench.py", "--worker", k, *worker_args) for k in order}
             rows.append(row)
-            print(f"Round {i+1}/{10*args.cycles} complete", file=sys.stderr, flush=True)
+            print(f"Round {i+1}/{len(rounds)} complete", file=sys.stderr, flush=True)
     assert data["source_sha256"] == source_digest(repo)
-    data.update(raw=rows, summary=summarize(rows))
+    data.update(raw=rows, summary=summarize(rows, args.backends))
     if args.save:
         args.save.write_text(json.dumps(data, indent=2) + "\n")
     print(json.dumps(data["summary"], indent=2))
 
 if __name__ == "__main__":
-    if len(sys.argv) == 4 and sys.argv[1] == "--worker":
-        print(json.dumps(worker(sys.argv[2], int(sys.argv[3]))))
+    if sys.argv[1:] == ["--first-worker"]:
+        print(json.dumps(first_use()))
+    elif len(sys.argv) in (4, 5) and sys.argv[1] == "--worker":
+        print(json.dumps(worker(sys.argv[2], int(sys.argv[3]), sys.argv[4:] == ["1"])))
     else:
         main()
