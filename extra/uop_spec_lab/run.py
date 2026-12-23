@@ -57,7 +57,7 @@ def experiment(repo: Path, scratch: Path, dev: str) -> dict[str, Any]:
         assert dest.read_bytes() == code
 
     variants = {"restricted": original.replace("  requires", "  requires rank(s) <= 1\n  requires", 1),
-                "disabled":original.replace("orient compose left_to_right in movement_cleanup\n", "")}
+                "disabled":original.replace("orient compose in movement_cleanup\n", "")}
     reports = {}
     for name, source in variants.items():
         scratch_spec.write_text(source)

@@ -1,29 +1,16 @@
 """Lower the two verified variadic laws to the existing host-side UOp backend."""
 from __future__ import annotations
 
-from generate import SIG, UOP_HELPERS, Expr, check, expr, identifier, parameters, predicate, predicate_args
+from generate import Expr, check, expr, parameters, validity
 from grammar import Node
 from tinygrad.uop import Ops
 from tinygrad.uop.ops import UOp
+from typed import apply, conjunction, contract, module, returning, rewrite
 from verification import atom, call, render
 
 
-def apply(name: str, *args: Expr) -> Expr:
-    return Expr(name, SIG[name][1], args)
-
-
-def conjunction(tests: list[UOp]) -> UOp:
-    return tests[0] if len(tests) == 1 else UOp(Ops.AND, tuple(tests))
-
-
-def returning(value: UOp) -> str:
-    return render(call("return {0}", value))
-
-
 def emit_operation(n: Node) -> str:
-    op, env, out = n[0].text, parameters(n[1]), identifier(n[2][0])
-    check(tuple(env.values()) == SIG[op][0], n, f"bad variadic signature for {op}")
-    check(out not in env and n[2][1].text == "Tensor", n, "expected fresh Tensor result")
+    op, env = n[0].text, parameters(n[1])
     args = tuple(Expr(k, v) for k, v in env.items())
     x, seq = args[0], args[-1]
     stack = op == "STACK"
@@ -40,7 +27,7 @@ def emit_operation(n: Node) -> str:
         "stack_shape": "(len(src),) + src[0].shape if src else ()",
         "promote": "promo_dtype(src) if src else dtypes.void",
         "index_shape": "tuple(d for i in src[1:] for d in i.shape) + src[0].shape[len(src)-1:]",
-        "access_dtype": "dtypes.float if src[0].op is Ops.PARAM and is_image_shape(src[0].shape) else src[0].dtype",
+        "access_dtype": "types.access_dtype(src[0])",
     }
     xs, ii = atom("root.src"), atom("root.src[1:]")
     checks = {
@@ -53,28 +40,11 @@ def emit_operation(n: Node) -> str:
     # spec_shared accepts dynamic and masked indices. Rewrite evidence is deliberately stricter.
     tests = [] if stack else [atom("bool(root.src)")]
     proof = [atom(f"root.op is Ops.{op}"), atom("structure(root) is True")]
-    derived: dict[str, str] = {}
-    preserved = False
-    for clause in n.children[3:]:
-        c = clause[0]
-        if c.tag == "require":
-            req, _, rhs = predicate_args(c[0], env)
-            check(req in required and rhs is None, c, f"unsupported or duplicate {op} premise")
-            required.remove(req)
-            (proof if req.name == "in_bounds" else tests).append(checks[req.name])
-        elif c.tag == "derive":
-            key, value = c[0][1].text, expr(c[1], env)
-            check(c[0][0].text == out and attrs.get(key) == value and key not in derived, c, f"bad {op} attribute {key}")
-            derived[key] = returning(atom(equations[value.name]))
-        else:
-            lhs, rhs = (expr(t, {**env, out: "Tensor"}) for t in c.children)
-            check(not preserved and lhs == apply("row_major_sequence", Expr(out, "Tensor")) and rhs == values, c,
-                  f"bad {op} value equation")
-            preserved = True
-    check(not required and derived.keys() == attrs.keys() and preserved, n, f"incomplete {op} contract")
-    pattern = predicate("structure_pattern", op, ['_bind("root", uop)'], [])
-    imports = ("from tinygrad.dtype import weak_dtype\nfrom tinygrad.helpers import all_same\nfrom tinygrad.uop.ops import ParamArg, promo_dtype"
-               if stack else "from tinygrad.helpers import is_image_shape")
+    for req in contract(n, required, attrs["shape"], attrs["dtype"], values):
+        (proof if req.name == "in_bounds" else tests).append(checks[req.name])
+    derived = {k: returning(atom(equations[v.name])) for k, v in attrs.items()}
+    imports = ("from tinygrad.dtype import weak_dtype\nfrom tinygrad.helpers import all_same\nfrom tinygrad.uop.ops import promo_dtype"
+               if stack else "")
     structure = conjunction(tests)
     if stack:
         # Verified by spec_shared or on demand. Only a successful scan can publish this local fact.
@@ -90,33 +60,8 @@ def emit_operation(n: Node) -> str:
     else:
         structure_code = returning(call("{0} or None", structure))
     shape = "" if stack else "    if not root.src:\n        return False\n    shape = root.src[0].shape\n"
-    lane = """_PROVED = object()
-
-_DECLARED = {Ops.PARAM, Ops.REFPARAM, Ops.ALLOC, Ops.BUFFER, Ops.EXTERN}
-
-def same_declaration(xs: tuple[UOp, ...]) -> bool:
-    # These five ops derive shape only from src[0] and image, and dtype from ParamArg.
-    # Validate one representative. Otherwise use the full per-lane checks.
-    first = xs[0]
-    if first.op not in _DECLARED or not first.src or not isinstance(first.arg, ParamArg):
-        return False
-    _ = first.shape
-    return all(x.op in _DECLARED and x.src and x.src[0] is first.src[0] and isinstance(x.arg, ParamArg)
-               and x.arg.image == first.arg.image and x.arg.dtype == first.arg.dtype for x in xs)
-
-def promoted_at(stack: UOp, i: int) -> UOp:
-    x = stack.src[i]
-    dtype = x.arg.dtype if x.op in _DECLARED else x.dtype
-    return x.ccast(stack.dtype) if dtype in dtypes.weaks and dtype != stack.dtype else x
-
-""" if stack else ""
-    return f'''"""Generated from {op.lower()}.tspec. Use generate.py --strategy transitive --backend verified."""
-from typing import Callable
-from tinygrad.dtype import DType, dtypes
-from tinygrad.uop.ops import Ops, UOp, sint
-{imports}
-
-def infer_shape(src: tuple[UOp, ...]) -> tuple[sint, ...]:
+    lane = "_PROVED = object()\nsame_declaration = types.same_declaration\npromoted_at = types.promoted_at\n\n" if stack else ""
+    return module(op, imports, f'''def infer_shape(src: tuple[UOp, ...]) -> tuple[sint, ...]:
 {derived["shape"]}
 
 def infer_dtype(src: tuple[UOp, ...]) -> DType:
@@ -126,19 +71,14 @@ def infer_dtype(src: tuple[UOp, ...]) -> DType:
 {structure_code}
 
 def defined(root: UOp) -> bool:
-{shape}{returning(conjunction(proof))}
-
-{UOP_HELPERS}{pattern}
-
-TENSOR_RULE = (structure_pattern, structure)
-'''
+{shape}{returning(conjunction(proof))}''')
 
 
 def emit_law(n: Node, op: str) -> str:
-    name, env = identifier(n[0]), parameters(n[1])
+    env = parameters(n[1])
     lhs, rhs = (expr(t, env) for t in n.children[-2:])
     check(n[2].tag == "guard", n, "missing validity premises")
-    guards = [expr(t[0] if t.tag == "validity" else t[0][0], env) for t in n[2].children]
+    guards = validity(n, env)
     variables = tuple(Expr(k, v) for k, v in env.items())
     terms, imports = ['_bind("root", uop)'], ""
     if op == "STACK":
@@ -175,14 +115,4 @@ def emit_law(n: Node, op: str) -> str:
         answer = "promoted_at(root.src[0], root.src[1].arg)"
     check(lhs == expected and rhs == replacement, n, f"unsupported {op} law or incorrect replacement")
     check(len(guards) == 2 and set(guards) == {inner, lhs}, n, "both matched operations must be valid")
-    guard = UOp(Ops.IF, (call("not {0}", conjunction(tests)),))
-    action = render(UOp(Ops.LINEAR, (guard, atom("return None"), UOp(Ops.ENDIF, (guard,)), atom(f"return {answer}"))))
-    pattern = predicate("pattern_" + name, op, terms, early)
-    return f"""
-{imports}
-# {name} (line {n.line})
-def rewrite_{name}({args}) -> UOp | None:
-{action}
-
-{pattern}
-"""
+    return rewrite(n, op, terms, early, args, tests, answer, imports)

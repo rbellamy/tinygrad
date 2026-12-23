@@ -31,7 +31,7 @@ def triple(repeated: bool) -> str:
     return head + f"""law chain({decl})
   when valid({first}) and valid({second}) and valid({third})
   {third} == RESHAPE(t, z)
-orient chain left_to_right in movement_cleanup
+orient chain in movement_cleanup
 """
 
 class TestBindings(unittest.TestCase):

@@ -50,6 +50,7 @@ def graph_tests() -> None:
     from tinygrad import dtypes
     from tinygrad.uop import expand_generated, reshape_generated
     from tinygrad.uop.consumer import Consumers, active, single_consumer
+    from tinygrad.uop.spec import spec_tensor, type_verify
     from tinygrad.uop.movement import mop_cleanup as pm
     from tinygrad.uop.ops import Ops, PatternMatcher, UOp, graph_rewrite, shape_to_shape_arg
     assert Path(tinygrad.__file__).resolve().parent == Path.cwd() / "tinygrad"
@@ -67,6 +68,14 @@ def graph_tests() -> None:
         b = view(kind, a, *((3, 2) if reshape else (4,)))
         c = view(kind, x, *((3, 2) if reshape else (4, 2)))
         cases.append((a, b, c))
+        # Same cardinality, different effects. A single parent does not imply exclusive storage.
+        for op in (Ops.ADD, Ops.STORE):
+            repeated = UOp(op, (a, a))
+            if reshape:
+                type_verify(repeated, spec_tensor)
+                assert repeated.src[0].storage_base is repeated.src[1].storage_base is x
+            assert Consumers(repeated, False).discover()[a] is repeated
+            assert Consumers(UOp.sink(repeated, b), False).discover()[a] is None
         assert pm.rewrite(b) is None and not single_consumer(a, b)
         shapes = [(1, 6), (6, 1), (2, 3), (3, 2), (1, 2, 3), (3, 1, 2)]
         prefixes = [(i,) for i in range(4)] + list(product(range(4), repeat=2))

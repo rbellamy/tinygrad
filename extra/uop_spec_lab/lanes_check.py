@@ -17,8 +17,8 @@ from lanes_lab import prepare, stage
 from run import run
 
 
-def reuse() -> dict[str, Any]:
-    files = ("generate.py", "grammar.py", "variadic.py", "verification.py")
+def generation_lines() -> dict[str, set[tuple[str, int]]]:
+    files = ("generate.py", "grammar.py", "variadic.py", "verification.py", "typed.py", "conversions.py")
     paths = {str(HERE / f): f for f in files}
     sources = {p.stem: p.read_text() for p in HERE.glob("*.tspec")}
     def build(op: str) -> str:
@@ -41,8 +41,13 @@ def reuse() -> dict[str, Any]:
             sys.settrace(old)
         return seen
 
-    a, b = (visited(op.lower()) for op in VARIADIC)
-    prior = set().union(*(visited(k) for k in sources if k.upper() not in VARIADIC))
+    return {k: visited(k) for k in sources}
+
+
+def reuse() -> dict[str, Any]:
+    trace = generation_lines()
+    a, b = (trace[op.lower()] for op in VARIADIC)
+    prior = set().union(*(trace[k] for k in ("reshape", "expand", "permute", "pad", "shrink")))
     return {k: dict(Counter(f for f, _ in v)) for k, v in
             (("shared", a & b), ("stack_only", a-b), ("index_only", b-a), ("pair", a | b),
              ("also_used_by_prior_five", (a | b) & prior))}

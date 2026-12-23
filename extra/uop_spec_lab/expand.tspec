@@ -14,5 +14,5 @@ law compose(x: Tensor, a: Shape, b: Shape)
   when valid(EXPAND(x, a)) and valid(EXPAND(EXPAND(x, a), b))
   EXPAND(EXPAND(x, a), b) == EXPAND(x, concat(b, a))
 
-orient compose left_to_right in movement_cleanup
-orient identity left_to_right in movement_cleanup
+orient compose in movement_cleanup
+orient identity in movement_cleanup

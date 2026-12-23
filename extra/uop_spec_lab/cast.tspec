@@ -1,0 +1,24 @@
+operation CAST(x: Tensor, t: DType) -> y: Tensor {
+  requires numeric(x.dtype)
+  requires numeric(t)
+  derives y.shape = x.shape
+  derives y.dtype = t
+  preserves row_major_sequence(y) == convert(x, t)
+}
+
+# The intermediate conversion can round or wrap even if the final type is wider.
+law constant(x: Tensor, via: DType, t: DType)
+  when valid(CAST(x, via)) and valid(CAST(CAST(x, via), t)) and literal(x) and concrete(via) and concrete(t)
+  CAST(CAST(x, via), t) == committed(x, via, t)
+
+law identity(x: Tensor, t: DType)
+  when valid(CAST(x, t)) and x.dtype == t
+  CAST(x, t) == x
+
+law roundtrip(x: Tensor, via: DType, t: DType)
+  when valid(CAST(x, via)) and valid(CAST(CAST(x, via), t)) and x.dtype == t and lossless(x.dtype, via)
+  CAST(CAST(x, via), t) == x
+
+orient constant in symbolic
+orient identity in symbolic
+orient roundtrip in symbolic

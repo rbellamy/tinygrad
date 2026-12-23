@@ -20,7 +20,7 @@ def stage(tree: Path, merge_pad: bool) -> None:
         if code != (HERE / f"{stem}_verified.py").read_text():
             raise ValueError(f"regenerate {stem}_verified.py")
         if op == "PAD" and not merge_pad:
-            spec = swap(spec, "orient compose left_to_right in movement_cleanup\n", "")
+            spec = swap(spec, "orient compose in movement_cleanup\n", "")
             code = generate(spec, strategy="transitive", backend="verified")
         (out / f"{stem}_generated.py").write_text(code)
     for name in ("ops.py", "upat.py"):

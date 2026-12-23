@@ -18,7 +18,7 @@ def spec(op: str, policy: str) -> str:
     if policy not in POLICIES[1:] or op not in OPS:
         raise ValueError((op, policy))
     src = (HERE / f"{op}.tspec").read_text()
-    orient = "orient compose left_to_right in movement_cleanup"
+    orient = "orient compose in movement_cleanup"
     if src.count(orient + "\n") != 1:
         raise ValueError("expected one unconditional composition")
     if policy == "never" or (policy == "mixed" and op == "expand"):

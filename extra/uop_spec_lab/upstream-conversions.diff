@@ -1,0 +1,57 @@
+diff --git a/test/null/test_uop_symbolic.py b/test/null/test_uop_symbolic.py
+index a537353..705e0a6 100644
+--- a/test/null/test_uop_symbolic.py
++++ b/test/null/test_uop_symbolic.py
+@@ -1045,2 +1045,19 @@ class TestSymbolic(unittest.TestCase):
+
++  def test_committed_cast(self):
++    from tinygrad.uop.symbolic import sym_simple
++    for val, via, target, expected in ((257, dtypes.uint8, dtypes.int, 1), (2049., dtypes.half, dtypes.float, 2048.),
++                                       (1.5, dtypes.int, dtypes.float, 1.)):
++      root = UOp.const(val).cast(via).cast(target)
++      for bottom_up in (True, False):
++        self.assertIs(graph_rewrite(root, sym_simple, bottom_up=bottom_up), UOp.const(expected, target))
++
++  def test_bitcast_layout(self):
++    from tinygrad.uop.symbolic import sym_simple
++    for shape in ((), (3,), (UOp.variable("n", 1, 8),)):
++      x = UOp.param(0, dtypes.uint8, shape)
++      root = x.bitcast(dtypes.uint32).bitcast(x.dtype)
++      self.assertIs(graph_rewrite(root, sym_simple, bottom_up=True), root)
++    x = UOp.param(0, dtypes.uint8, (4,))
++    self.assertIs(graph_rewrite(x.bitcast(dtypes.uint32).bitcast(x.dtype), sym_simple, bottom_up=True), x)
++
+   def test_bitcast_chain(self):
+diff --git a/tinygrad/uop/symbolic.py b/tinygrad/uop/symbolic.py
+index b65b44b..a8eb176 100644
+--- a/tinygrad/uop/symbolic.py
++++ b/tinygrad/uop/symbolic.py
+@@ -3,3 +3,3 @@ import math
+ from collections import defaultdict
+-from tinygrad.uop.ops import Ops, PatternMatcher, UPat, UOp, GroupOp, BottomUpGate, exec_alu, promo_dtype, identity_element
++from tinygrad.uop.ops import Ops, PatternMatcher, UPat, UOp, GroupOp, BottomUpGate, exec_alu, promo_dtype, identity_element, resolve
+ from tinygrad.dtype import PyConst, ConstFloat, dtypes, can_lossless_cast, Invalid, bitcast, truncate
+@@ -25,2 +25,11 @@ def simplify_pow(x:UOp, c:UOp) -> UOp|None:
+
++def fold_bitcast_chain(x:UOp, b:UOp) -> UOp|None:
++  # Preserve intermediate layout checks. A symbolic last axis must be provably divisible.
++  if b.src[0].dtype is dtypes.bool: return None
++  for node in (b.src[0], b):
++    src = node.src[0]
++    a, t = src.dtype.itemsize, node.dtype.itemsize
++    if a != t and (not src._shape or (a % t and resolve((src.shape[-1]*a) % t != 0))): return None
++  return x.bitcast(b.dtype)
++
+ def fold_bitcast(root:UOp, c:UOp) -> UOp|None:
+@@ -158,4 +167,4 @@ sym_simple = pm_data_invalid + PatternMatcher([
+   # collapse committed const conversions
+-  (UPat(Ops.CAST, dtypes.all, name="root", src=(UPat(Ops.CAST, dtypes.all, src=(UPat(Ops.CONST, name="c"),)),)),
+-   lambda root,c: root.const_like(c.val)),
++  (UPat(Ops.CAST, dtypes.all, name="root", src=(UPat(Ops.CAST, dtypes.all, name="inner", src=(UPat(Ops.CONST, name="c"),)),)),
++   lambda root,inner,c: root.const_like(inner.dtype.const(c.val))),
+   # one rule per spelling: bare has no width, a pair evaluates at its stated width, mixed commits to the promotion
+@@ -187,3 +196,3 @@ sym_simple = pm_data_invalid + PatternMatcher([
+   # bitcast twice
+-  (UPat(Ops.BITCAST, name="b", src=(UPat.var('x').bitcast(),)), lambda x,b: x.bitcast(b.dtype)),
++  (UPat(Ops.BITCAST, name="b", src=(UPat.var('x').bitcast(),)), fold_bitcast_chain),
+   (UPat.var("x").cast(dtypes.bool), lambda x: x != 0),

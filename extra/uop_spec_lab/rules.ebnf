@@ -1,28 +1,43 @@
 # Executable EBNF subset. Juxtaposition sequences tokens, | selects in order.
 # ? * + are postfix. Quoted terminals also define literal tokens.
-file       = operation law* orientation* ;
-operation  = "operation" NAME "(" parameters ")" "->" binding "{" clause+ "}" ;
-parameters = binding more_param* ;
-more_param = "," binding ;
-binding    = NAME ":" NAME variadic? ;
-variadic   = "*" ;
-clause     = require | derive | preserve ;
-require    = "requires" predicate ;
-derive     = "derives" attribute "=" expr ;
-preserve   = "preserves" expr "==" expr ;
-predicate  = expr comparison? ;
-comparison = operator expr ;
-operator   = "==" | "<=" ;
-attribute  = NAME "." NAME ;
-expr       = empty_shape | call | attribute | NAME | NAT ;
-empty_shape = "empty" "(" ")" ;
-call       = NAME "(" expr more_arg* ")" ;
-more_arg   = "," expr ;
-law        = "law" NAME "(" parameters ")" guard? expr "==" expr ;
-guard      = "when" validity more_guard* ;
-more_guard = "and" validity ;
-validity   = "valid" "(" expr ")" ;
-orientation = "orient" NAME "left_to_right" "in" "movement_cleanup" use_guard? ;
+file        = operation law* orientation* | vocabulary ;
+
+# Parse types.tdecl with the same parser as the operation files.
+vocabulary  = type_decl+ signature+ ;
+type_decl   = "type" type_ref capability? fields? ";" ;
+capability  = "ordered" | "equatable" ;
+fields      = "{" parameters "}" ;
+signature   = "fn" NAME "(" type_list? ")" "->" type_ref ";" ;
+type_list   = type_ref more_type* ;
+more_type   = "," type_ref ;
+type_ref    = NAME variadic? ;
+variadic    = "*" ;
+
+operation   = "operation" NAME "(" parameters ")" "->" binding "{" clause+ "}" ;
+parameters  = binding more_param* ;
+more_param  = "," binding ;
+binding     = NAME ":" type_ref ;
+clause      = require | derive | preserve ;
+require     = "requires" predicate ;
+derive      = "derives" attribute "=" expr ;
+preserve    = "preserves" expr "==" expr ;
+predicate   = comparison | call ;
+comparison  = expr operator expr ;
+operator    = "==" | "!=" | "<" | "<=" | ">" | ">=" ;
+attribute   = NAME "." NAME ;
+expr        = call | attribute | NAME | NAT ;
+call        = NAME "(" arguments? ")" ;
+arguments   = expr more_arg* ;
+more_arg    = "," expr ;
+
+law         = "law" NAME "(" parameters ")" guard? expr "==" expr ;
+guard       = "when" guard_term more_guard* ;
+guard_term  = validity | predicate ;
+more_guard  = "and" guard_term ;
+validity    = "valid" "(" expr ")" ;
+orientation = "orient" NAME "in" pass_name use_guard? ;
+pass_name   = "movement_cleanup" | "symbolic" ;
+# One distinct direct parent in this pass. Repeated operands still count as one parent.
 use_guard   = "if" "single_consumer" ;
 
 # Lexical rules. Longest match wins, then declaration order, then literals.

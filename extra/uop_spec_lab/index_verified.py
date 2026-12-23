@@ -1,14 +1,18 @@
 """Generated from index.tspec. Use generate.py --strategy transitive --backend verified."""
-from typing import Callable
+from typing import Callable, TYPE_CHECKING
 from tinygrad.dtype import DType, dtypes
 from tinygrad.uop.ops import Ops, UOp, sint
-from tinygrad.helpers import is_image_shape
+
+if TYPE_CHECKING or __package__ == "tinygrad.uop":
+    from tinygrad.uop import type_ops as types
+else:
+    import type_ops as types
 
 def infer_shape(src: tuple[UOp, ...]) -> tuple[sint, ...]:
     return tuple(d for i in src[1:] for d in i.shape) + src[0].shape[len(src)-1:]
 
 def infer_dtype(src: tuple[UOp, ...]) -> DType:
-    return dtypes.float if src[0].op is Ops.PARAM and is_image_shape(src[0].shape) else src[0].dtype
+    return types.access_dtype(src[0])
 
 def structure(root: UOp) -> bool | None:
     return (bool(root.src) and all(dtypes.is_int(i.dtype) or i.base.is_invalid for i in root.src[1:])) or None

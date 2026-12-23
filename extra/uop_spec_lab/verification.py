@@ -57,13 +57,11 @@ def requirement(left: Expr, relation: str, right: Expr | None, names: dict[str, 
         message = "shape can't contain negative numbers"
     else:
         x, y = scalar(left, names), scalar(right, names)
-        # 'a <= b' fails when b < a. Symbolic UOp.__eq__ is identity, so use != for equality.
-        if relation == "==":
-            violation = UOp(Ops.CMPNE, (x, y))
-        elif relation == "<=":
-            violation = UOp(Ops.CMPLT, (y, x))
-        else:
-            raise ValueError(f"unsupported verifier relation {relation}")
+        from generate import violation as mismatch
+        relation_op, swap, invert = mismatch(relation)
+        violation = UOp(Ops.CMPNE if relation_op == "!=" else Ops.CMPLT, (y, x) if swap else (x, y))
+        if invert:
+            violation = UOp(Ops.CMPNE, (call("({0})", violation), atom("True")))
         message = f"bad {op.lower()}"
     bad = atom("bad")
     may_fail = UOp(Ops.IF, (call("resolve({0}, True)", bad),))

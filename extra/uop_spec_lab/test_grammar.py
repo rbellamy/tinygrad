@@ -30,6 +30,21 @@ class TestGrammar(unittest.TestCase):
         for path in RULES.parent.glob("*.tspec"):
             self.assertEqual(parse(path.read_text()), spec_parser(path.read_text()))
 
+    def test_clean_bootstrap(self) -> None:
+        for src in (RULES.with_name("grammar.py"), META, RULES, SEED):
+            shutil.copyfile(src, self.path.with_name(src.name))
+        def clean(*args: str) -> None:
+            subprocess.run([sys.executable, "-B", "-S", *args], cwd=self.path.parent, env={}, check=True)
+        self.assertFalse(self.dest.exists())
+        clean("grammar.py")
+        clean("grammar.py", "--check")
+        self.assertEqual(self.path.with_name(SEED.name).read_bytes(), SEED.read_bytes())
+        self.assertEqual(self.dest.read_bytes(), GENERATED.read_bytes())
+        sources = [RULES.with_name("types.tdecl"), *sorted(RULES.parent.glob("*.tspec"))]
+        clean("-c", "from pathlib import Path; import sys; from parser_generated import parse; "
+              "assert [parse(Path(p).read_text())[0].tag for p in sys.argv[1:]] == ['vocabulary'] + ['operation']*(len(sys.argv)-2)",
+              *map(str, sources))
+
     def test_metagrammar_edit_in_clean_interpreters(self) -> None:
         for name in ("grammar.py", "metagrammar.ebnf", "metaparser_generated.py", "rules.ebnf"):
             shutil.copyfile(RULES.with_name(name), self.path.with_name(name))
@@ -69,7 +84,7 @@ class TestGrammar(unittest.TestCase):
         self.assertNotEqual(self.dest.read_bytes(), GENERATED.read_bytes())
 
     def test_generator_bootstraps_and_checks_the_parser(self) -> None:
-        for name in ("grammar.py", "generate.py", "reshape.tspec", "rules.ebnf", "metagrammar.ebnf", "metaparser_generated.py"):
+        for name in ("grammar.py", "generate.py", "types.tdecl", "reshape.tspec", "rules.ebnf", "metagrammar.ebnf", "metaparser_generated.py"):
             shutil.copyfile(RULES.with_name(name), self.path.with_name(name))
         def build(*args: str) -> subprocess.CompletedProcess[str]:
             return subprocess.run([sys.executable, "-B", "-S", "generate.py", *args],
@@ -81,7 +96,7 @@ class TestGrammar(unittest.TestCase):
         # Change only the productions. An unchanged token table must not hide a stale parser.
         self.path.write_text(TEXT.replace("law*", "law+"))
         self.assertIn("stale parser_generated.py", build("--check").stderr)
-        self.path.write_text(TEXT.replace('"==" | "<="', '"==" | "<=" | ">="'))
+        self.path.write_text(TEXT.replace('"==" | "!="', '"==" | "!=" | "@="'))
         stale = build("--check")
         self.assertNotEqual(stale.returncode, 0)
         self.assertIn("stale parser_generated.py", stale.stderr)
@@ -90,10 +105,10 @@ class TestGrammar(unittest.TestCase):
         build("--check").check_returncode()
         self.assertNotEqual(self.dest.read_bytes(), original)
         spec = self.path.with_name("reshape.tspec")
-        spec.write_text(spec.read_text().replace("  requires", "  requires rank(s) >= 1\n  requires", 1))
+        spec.write_text(spec.read_text().replace("  requires", "  requires rank(s) @= 1\n  requires", 1))
         unsupported = build()
         self.assertNotEqual(unsupported.returncode, 0)
-        self.assertIn("unsupported verifier relation >=", unsupported.stderr)
+        self.assertIn("unsupported verifier relation @=", unsupported.stderr)
 
     def test_tokens(self) -> None:
         tokens = lex("operation operation2 _var9(0,023)==x=y<=z->r")
@@ -115,9 +130,9 @@ class TestGrammar(unittest.TestCase):
     def test_grammar_drives_every_rule(self) -> None:
         edited = (TEXT.replace("NAME", "IDENT").replace("[A-Za-z_]", "[A-Za-z_$]")
                   .replace("[0-9]+", "[0-7]+").replace(r"[\s]+", r"[\s~]+")
-                  .replace('"#"', '"//"').replace('"==" | "<="', '"==" | "<=" | ">="'))
+                  .replace('"#"', '"//"').replace('"==" | "!="', '"==" | "!=" | "@="'))
         self.path.write_text(edited)
-        spec = "operation~$X(s: Shape)->y: Tensor { // #\n requires rank(s)>=7 }"
+        spec = "operation~$X(s: Shape)->y: Tensor { // #\n requires rank(s)@=7 }"
         with self.assertRaises(ValueError):
             parse(spec)
         self.assertEqual(parse(spec, self.path)[0][0], Node("IDENT", "$X", 1, 11))

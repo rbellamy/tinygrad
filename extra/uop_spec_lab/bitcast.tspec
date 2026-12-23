@@ -1,0 +1,21 @@
+operation BITCAST(x: Tensor, t: DType) -> y: Tensor {
+  requires concrete(x.dtype)
+  requires concrete(t)
+  requires itemsize(t) > 0
+  requires fits_bytes(x, t)
+  derives y.shape = rescale(x, t)
+  derives y.dtype = t
+  preserves storage_bytes(y) == storage_bytes(x)
+}
+
+law identity(x: Tensor, t: DType)
+  when valid(BITCAST(x, t)) and x.dtype == t
+  BITCAST(x, t) == x
+
+# Both intermediate layouts must be known to be legal.
+law compose(x: Tensor, via: DType, t: DType)
+  when valid(BITCAST(x, via)) and valid(BITCAST(BITCAST(x, via), t)) and raw_storage(via)
+  BITCAST(BITCAST(x, via), t) == BITCAST(x, t)
+
+orient identity in symbolic
+orient compose in symbolic

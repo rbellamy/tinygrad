@@ -35,7 +35,7 @@ class TestExpand(unittest.TestCase):
             self.assertNotIn("v_a:", source)
             self.assertNotIn("v_b:", source)
             self.assertNotIn("runtime validation", source)
-            self.assertEqual(len(module(TEXT.replace("orient compose left_to_right in movement_cleanup", ""), key).MOVEMENT_RULES), 1)
+            self.assertEqual(len(module(TEXT.replace("orient compose in movement_cleanup", ""), key).MOVEMENT_RULES), 1)
         upat = module(TEXT, "upat")
         self.assertNotIn("v_b=", _get_code(upat.pattern_compose, False)[0])
 

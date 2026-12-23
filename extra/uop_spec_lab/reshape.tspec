@@ -14,5 +14,5 @@ law compose(x: Tensor, a: Shape, b: Shape)
   RESHAPE(RESHAPE(x, a), b) == RESHAPE(x, b)
 
 # This order also sets matcher priority.
-orient compose left_to_right in movement_cleanup
-orient identity left_to_right in movement_cleanup
+orient compose in movement_cleanup
+orient identity in movement_cleanup

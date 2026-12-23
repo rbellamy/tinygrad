@@ -40,7 +40,7 @@ class TestDirect(unittest.TestCase):
             self.assertTrue(all(u.op in (Ops.STORE, Ops.CALL) for u in graph.src))
 
     def test_spec_changes(self):
-        module = direct(TEXT.replace("orient compose left_to_right in movement_cleanup", ""))
+        module = direct(TEXT.replace("orient compose in movement_cleanup", ""))
         self.assertEqual([p for p, _ in module.MOVEMENT_RULES], [module.pattern_identity])
         self.assertFalse(hasattr(module, "pattern_compose"))
         for change in (TEXT.replace("valid(RESHAPE(x, a)) and ", ""),

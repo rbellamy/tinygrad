@@ -10,4 +10,4 @@ law compose(x: Tensor, a: Axes, b: Axes)
   when valid(PERMUTE(x, a)) and valid(PERMUTE(PERMUTE(x, a), b))
   PERMUTE(PERMUTE(x, a), b) == PERMUTE(x, compose_axes(a, b))
 
-orient compose left_to_right in movement_cleanup
+orient compose in movement_cleanup

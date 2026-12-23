@@ -13,4 +13,4 @@ law compose(x: Tensor, a: Shape, m: Shape, b: Shape, s: Shape)
   when valid(SHRINK(x, a, m)) and valid(SHRINK(SHRINK(x, a, m), b, s))
   SHRINK(SHRINK(x, a, m), b, s) == SHRINK(x, add_offsets(a, b), s)
 
-orient compose left_to_right in movement_cleanup
+orient compose in movement_cleanup

@@ -11,4 +11,4 @@ law rebuild(x: Tensor)
   when valid(each_index(x, leading(x))) and valid(STACK(each_index(x, leading(x))))
   STACK(each_index(x, leading(x))) == x
 
-orient rebuild left_to_right in movement_cleanup
+orient rebuild in movement_cleanup

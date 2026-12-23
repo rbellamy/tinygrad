@@ -11,4 +11,4 @@ law select(xs: Tensor*, i: Tensor)
   when valid(STACK(xs)) and valid(INDEX(STACK(xs), one(i)))
   INDEX(STACK(xs), one(i)) == promoted_at(xs, i)
 
-orient select left_to_right in movement_cleanup
+orient select in movement_cleanup

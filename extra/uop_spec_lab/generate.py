@@ -21,25 +21,8 @@ HERE = Path(__file__).resolve().parent
 SPEC, OUTPUT = HERE / "reshape.tspec", HERE / "reshape_generated.py"
 WINDOWS = ("PAD", "SHRINK")
 VARIADIC = ("STACK", "INDEX")
-WINDOW_ARGS = ("Tensor", "Shape", "Shape")
-SIG = {"all_nonnegative": (("Shape",), "Bool"), "rank": (("Shape",), "Int"),
-       **{op: (WINDOW_ARGS, "Tensor") for op in WINDOWS},
-       "fits": (("Shape", "Shape", "Shape"), "Bool"), "add_offsets": (("Shape", "Shape"), "Shape"),
-       "place_invalid": (WINDOW_ARGS, "Sequence"), "slice_at": (WINDOW_ARGS, "Sequence"),
-       "product": (("Shape",), "Int"), "row_major_sequence": (("Tensor",), "Sequence"),
-       "concat": (("Shape", "Shape"), "Shape"), "repeat": (("Sequence", "Int"), "Sequence"),
-       "RESHAPE": (("Tensor", "Shape"), "Tensor"), "EXPAND": (("Tensor", "Shape"), "Tensor"),
-       "PERMUTE": (("Tensor", "Axes"), "Tensor"), "permutation": (("Axes", "Int"), "Bool"),
-       "compose_axes": (("Axes", "Axes"), "Axes"), "reorder": (("Shape", "Axes"), "Shape"),
-       "reindex": (("Tensor", "Axes"), "Sequence"),
-       "STACK": (("Tensor*",), "Tensor"), "INDEX": (("Tensor", "Tensor*"), "Tensor"),
-       "same_shape": (("Tensor*",), "Bool"), "compatible": (("Tensor*",), "Bool"),
-       "stack_shape": (("Tensor*",), "Shape"), "promote": (("Tensor*",), "Dtype"),
-       "promoted_concat": (("Tensor*",), "Sequence"), "index_types": (("Tensor*",), "Bool"),
-       "in_bounds": (("Tensor", "Tensor*"), "Bool"), "index_shape": (("Shape", "Tensor*"), "Shape"),
-       "access_dtype": (("Tensor",), "Dtype"), "gather": (("Tensor", "Tensor*"), "Sequence"),
-       "one": (("Tensor",), "Tensor*"), "leading": (("Tensor",), "Tensor*"),
-       "each_index": (("Tensor", "Tensor*"), "Tensor*"), "promoted_at": (("Tensor*", "Tensor"), "Tensor")}
+CONVERSIONS = ("CAST", "BITCAST")
+TYPES = HERE / "types.tdecl"
 
 def check(ok: bool, at: Node, message: str) -> None:
     if not ok:
@@ -50,14 +33,47 @@ def identifier(n: Node) -> str:
     check(not keyword.iskeyword(n.text) and not n.text.startswith("_"), n, f"reserved identifier {n.text}")
     return n.text
 
+def items(n: Node) -> tuple[Node, ...]:
+    return (n[0], *(tail[0] for tail in n.children[1:]))
+
+def type_name(n: Node) -> str:
+    return n[0].text + ("*" if len(n.children) > 1 else "")
+
+def vocabulary(text: str) -> tuple[dict[str, str], dict[str, dict[str, str]], dict[str, tuple[tuple[str, ...], str]]]:
+    tree = parse(text)[0]
+    check(tree.tag == "vocabulary", tree, "expected type declarations")
+    kinds: dict[str, str] = {}
+    fields: dict[str, dict[str, str]] = {}
+    signatures: dict[str, tuple[tuple[str, ...], str]] = {}
+    for n in tree.children:
+        if n.tag == "type_decl":
+            t = type_name(n[0])
+            check(t not in kinds and (not t.endswith("*") or t[:-1] in kinds), n, f"duplicate type or missing element type {t}")
+            kinds[t] = next((c.text for c in n.children if c.tag == "capability"), "")
+            fields[t] = {}
+            if n.children[-1].tag == "fields":
+                for b in items(n.children[-1][0]):
+                    name = identifier(b[0])
+                    check(name not in fields[t], b, f"duplicate field {name}")
+                    fields[t][name] = type_name(b[1])
+        else:
+            name = identifier(n[0])
+            params = tuple(type_name(x) for x in items(n[1])) if len(n.children) == 3 else ()
+            out = type_name(n.children[-1])
+            check(name not in signatures and all(t in kinds for t in (*params, out)), n, f"invalid signature {name}")
+            signatures[name] = params, out
+    for t, attrs in fields.items():
+        check(all(k in kinds for k in attrs.values()), tree, f"unknown field type on {t}")
+    return kinds, fields, signatures
+
+KINDS, FIELDS, SIG = vocabulary(TYPES.read_text())
+
 def parameters(n: Node) -> dict[str, str]:
     env: dict[str, str] = {}
-    for binding in (n[0], *(tail[0] for tail in n.children[1:])):
-        name, kind = identifier(binding[0]), binding[1].text
-        if len(binding.children) == 3:
-            kind += "*"
-        check(name not in env and kind in ("Tensor", "Shape", "Axes", "Tensor*"), binding, f"duplicate or invalid binding {name}: {kind}")
-        env[name] = kind
+    for binding in items(n):
+        name, t = identifier(binding[0]), type_name(binding[1])
+        check(name not in env and t in KINDS, binding, f"duplicate or invalid binding {name}: {t}")
+        env[name] = t
     return env
 
 @dataclass(frozen=True)
@@ -83,24 +99,22 @@ def result_shape(op: Expr) -> Expr:
 
 def expr(node: Node, env: dict[str, str]) -> Expr:
     n = node[0]
-    if n.tag == "empty_shape":
-        return EMPTY
     if n.tag == "NAT":
         return Expr(str(int(n.text)), "Int")
     if n.tag == "call":
         key = n[0].text
         check(key in SIG, n, f"unknown function {key}")
-        args = tuple(expr(t, env) for t in (n[1], *(child[0] for child in n.children[2:])))
+        args = tuple(expr(t, env) for t in items(n[1])) if len(n.children) > 1 else ()
         expected, result = SIG[key]
         check(tuple(a.kind for a in args) == expected, n, f"{key} expects {expected}")
-        return Expr(key, result, args)
+        return EMPTY if key == "empty" else Expr(key, result, args)
     key = n.text
     check(key in env, n, f"unbound operand {key}")
     value = Expr(key, env[key])
     if n.tag == "attribute":
         field = n[1].text
-        check(value.kind == "Tensor" and field in ("shape", "dtype"), n, f"unsupported attribute {key}.{field}")
-        return Expr(field, field.capitalize(), (value,))
+        check(field in FIELDS[value.kind], n, f"unsupported attribute {key}.{field}")
+        return Expr(field, FIELDS[value.kind][field], (value,))
     return value
 
 def scalar(e: Expr, names: dict[str, str]) -> str:
@@ -144,23 +158,48 @@ class Requirement:
                 "        if resolve(mismatch, False):", f"            {error}", "        complete = False"]
 
 def predicate_args(node: Node, env: dict[str, str]) -> tuple[Expr, str, Expr | None]:
-    a = expr(node[0], env)
-    if len(node.children) == 1:
-        check(a.kind == "Bool", node, "expected a Boolean predicate")
-        return a, "", None
-    cmp = node[1]
-    b = expr(cmp[1], env)
-    check(a.kind == b.kind == "Int", node, "comparisons require integers")
-    return a, cmp[0].text, b
+    cmp = node[0]
+    if cmp.tag == "call":
+        value = expr(node, env)
+        check(value.kind == "Bool", node, "expected a Boolean predicate")
+        return value, "", None
+    a, relation, b = expr(cmp[0], env), cmp[1].text, expr(cmp[2], env)
+    capability = KINDS[a.kind]
+    check(a.kind == b.kind and (capability == "ordered" or (capability == "equatable" and relation in ("==", "!="))),
+          cmp, f"invalid comparison {a.kind} {relation} {b.kind}")
+    return a, relation, b
+
+def guard_terms(n: Node, env: dict[str, str]) -> list[Expr]:
+    guards = []
+    for t in items(n[2]) if n[2].tag == "guard" else ():
+        if t[0].tag == "validity":
+            guards.append(Expr("valid", "Bool", (expr(t[0][0], env),)))
+        else:
+            a, relation, b = predicate_args(t[0], env)
+            guards.append(Expr(relation, "Bool", (a, b)) if b is not None else a)
+    return guards
+
+def validity(n: Node, env: dict[str, str]) -> list[Expr]:
+    guards = guard_terms(n, env)
+    check(all(g.name == "valid" for g in guards), n, "expected validity guards")
+    return [g.args[0] for g in guards]
+
+def violation(relation: str) -> tuple[str, bool, bool]:
+    # Mismatch primitive, swap operands, complement result. UOp == is object identity.
+    if relation not in ("==", "!=", "<", ">", "<=", ">="):
+        raise ValueError(f"unsupported verifier relation {relation}")
+    return ("!=" if relation in ("==", "!=") else "<", relation in (">", "<="), relation in ("!=", "<", ">"))
 
 def condition(a: Expr, relation: str, b: Expr | None, names: dict[str, str]) -> Requirement:
     if b is None:
+        if a.name != "all_nonnegative":
+            raise ValueError("expected a dimension predicate")
         return Requirement("d >= 0", "shape can't contain negative numbers", scalar(a.args[0], names))
-    # UOp.__eq__ is object identity. Use tinygrad's symbolic != with the appropriate default.
-    opposite = {"==": "!=", "<=": ">"}.get(relation)
-    if opposite is None:
-        raise ValueError(f"unsupported verifier relation {relation}")
-    code = f"{scalar(a, names)} {opposite} {scalar(b, names)}"
+    op, swap, invert = violation(relation)
+    left, right = (b, a) if swap else (a, b)
+    code = f"{scalar(left, names)} {op} {scalar(right, names)}"
+    if invert:
+        code = f"({code}) != True"
     return Requirement(code, "bad reshape")
 
 # The direct backend emits lazy builders for tinygrad's existing predicate IR.
@@ -230,9 +269,12 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
     key = n[0].text
     env = parameters(n[1])
     out = identifier(n[2][0])
-    check(len(n[2].children) == 2, n[2], "expected a single result")
-    if key in VARIADIC:
-        from variadic import emit_operation
+    check(type_name(n[2][1]) == "Tensor", n[2], "expected a single result")
+    if key in VARIADIC + CONVERSIONS:
+        if key in VARIADIC:
+            from variadic import emit_operation
+        else:
+            from conversions import emit_operation
         check(backend == "verified", n, f"{key} requires the verified backend")
         return emit_operation(n)
     window = key in WINDOWS
@@ -288,7 +330,7 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
             name = c[0][1].text
             check(c[0][0].text == out and name not in attrs, c, f"wrong result or duplicate attribute {name}")
             value = expr(c[1], env)
-            check((name, value.kind) in (("shape", "Shape"), ("dtype", "Dtype")), c, f"wrong type for {name}")
+            check(FIELDS["Tensor"].get(name) == value.kind, c, f"wrong type for {name}")
             attrs[name] = value
         else:
             left, right = (expr(t, {**env, out: "Tensor"}) for t in c.children)
@@ -304,7 +346,7 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
             observations.append("    return y == x * prod(s)" if expand else
                                 f"    return {names.get(left.args[0].name, 'y')} == {names.get(right.args[0].name, 'y')}")
     check(set(attrs) == {"shape", "dtype"}, n, "missing shape or dtype equation")
-    check(attrs["dtype"] == Expr("dtype", "Dtype", (Expr(src, "Tensor"),)), n, "only input dtype passthrough supported")
+    check(attrs["dtype"] == Expr("dtype", "DType", (Expr(src, "Tensor"),)), n, "only input dtype passthrough supported")
     check(attrs["shape"] == result_shape(Expr(key, "Tensor", operands)), n, f"incorrect {key} shape equation")
     check(not window or not needed, n, f"incomplete {key} obligations")
     check(not expand or nonnegative, n, "EXPAND requires nonnegative prefixes")
@@ -669,9 +711,12 @@ def law(n: Node, *, eliminate_dead: bool = True, strategy: Strategy = "independe
     lhs, rhs = (expr(t, env) for t in n.children[-2:])
     op = operation_spec[0].text if operation_spec else "RESHAPE"
     check(lhs.name == op and lhs.args != () and rhs.kind == "Tensor", n, "expected a tensor equality")
-    if op in VARIADIC:
-        from variadic import emit_law
-        check(not single, n, "variadic laws do not require single_consumer")
+    if op in VARIADIC + CONVERSIONS:
+        if op in VARIADIC:
+            from variadic import emit_law
+        else:
+            from conversions import emit_law
+        check(not single, n, "these laws do not support single_consumer")
         return name, emit_law(n, op)
     captures: dict[Expr, str] = {}
     attributes: list[tuple[str, Expr]] = []
@@ -709,13 +754,10 @@ def law(n: Node, *, eliminate_dead: bool = True, strategy: Strategy = "independe
         live.add(operand.name)
         return bindings[operand.name]
 
-    guards: list[Expr] = []
+    guards = validity(n, env)
     tests: list[str] = []
-    if n[2].tag == "guard":
-        for term in n[2].children:
-            value = expr(term[0] if term.tag == "validity" else term[0][0], env)
-            check(value in captures, term, "valid() must refer to a matched operation")
-            guards.append(value)
+    for value in guards:
+        check(value in captures, n, "valid() must refer to a matched operation")
     subject = "nested reshape" if op == "RESHAPE" else op.lower()
     check((len(captures) == 1 and op == "RESHAPE") or set(guards) == set(captures), n,
           f"{subject} requires validity guards for each matched operation")
@@ -784,8 +826,9 @@ def generate(text: str, *, eliminate_dead: bool = True, strategy: Strategy = "in
     if strategy not in STRATEGIES:
         raise ValueError(f"unknown validation strategy {strategy}")
     tree = parse(text)
+    check(tree[0].tag == "operation", tree, "expected operation")
     output = operation(tree[0], strategy, backend)
-    restricted = {n[0].text for n in tree.children if n.tag == "orientation" and len(n.children) == 2}
+    restricted = {n[0].text for n in tree.children if n.tag == "orientation" and len(n.children) == 3}
     if restricted:
         output += "\nfrom tinygrad.uop.consumer import single_consumer\n"
     laws: dict[str, str] = {}
@@ -800,11 +843,14 @@ def generate(text: str, *, eliminate_dead: bool = True, strategy: Strategy = "in
             except ValueError as error:
                 raise ValueError(f"{error} [law {name}]") from error
         else:
+            target = "symbolic" if tree[0][0].text in CONVERSIONS else "movement_cleanup"
+            check(n[1].text == target, n, f"expected {target} pass")
             check(name in laws and name not in enabled, n, f"unknown or duplicate orientation {name}")
             enabled.append(name)
     output += "".join(laws[name] for name in enabled)
     annotation = ": list[tuple[_Predicate, Callable]]" if backend != "upat" else ""
-    output += f"\nMOVEMENT_RULES{annotation} = [\n"
+    table = "SYMBOLIC_RULES" if tree[0][0].text in CONVERSIONS else "MOVEMENT_RULES"
+    output += f"\n{table}{annotation} = [\n"
     output += "".join(f"    (pattern_{name}, rewrite_{name}),\n" for name in enabled)
     return output + "]\n"
 
@@ -830,7 +876,7 @@ if __name__ == "__main__":
         default = OUTPUT if args.strategy == "independent" else HERE / f"reshape_{args.strategy}.py"
         if args.backend != "upat":
             default = HERE / f"reshape_{args.strategy}_{args.backend}.py"
-        if args.spec.stem in ("expand", "permute", "pad", "shrink", "stack", "index"):
+        if args.spec.stem in ("expand", "permute", "pad", "shrink", "stack", "index", "cast", "bitcast"):
             default = HERE / f"{args.spec.stem}_{args.backend}.py"
         build(args.spec, args.out or default, args.check, eliminate_dead=not args.keep_dead_bindings, strategy=args.strategy, backend=args.backend)
     except ValueError as e:
