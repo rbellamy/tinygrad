@@ -80,6 +80,7 @@ def main() -> None:
     mode_group = parser.add_mutually_exclusive_group()
     mode_group.add_argument("--expand", action="store_true", help="benchmark EXPAND with an independent handwritten cleanup control")
     mode_group.add_argument("--composition", action="store_true", help="compare composition policies on both verified operations")
+    mode_group.add_argument("--reuse", action="store_true", help="compare consumer discovery and traversal reuse across graph sizes")
     parser.add_argument("--save", type=Path, required=True)
     args = parser.parse_args()
     if not __debug__ or sys.version_info[:2] != (3, 11) or args.blocks < 2:
@@ -88,6 +89,11 @@ def main() -> None:
     data = machine(args.cpu)
     keys, metrics, module, mode = VERIFICATION, METRICS, "reshape_generated.py", "--worker"
     dev = "PYTHON"
+    if args.reuse:
+        from reuse import KEYS, prepare as prepare_reuse
+        from reuse_bench import CASES, METRICS as reuse_metrics
+        keys, metrics, mode, dev = KEYS, reuse_metrics, "--reuse-worker", "CPU:LLVM"
+        data["env"].update(DEV=dev, SCACHE=0, CACHELEVEL=0, CCACHE=0, PARALLEL=0)
     if args.composition:
         from composition import POLICIES
         from composition_bench import METRICS as policy_metrics
@@ -99,7 +105,9 @@ def main() -> None:
     sequences = orders(args.blocks, configurations=keys)
     rows = []
     with TemporaryDirectory() as tmp:
-        if args.composition:
+        if args.reuse:
+            trees = prepare_reuse(repo, Path(tmp))
+        elif args.composition:
             from composition import prepare as prepare_policies
             trees = prepare_policies(repo, Path(tmp))
         elif args.expand:
@@ -109,7 +117,15 @@ def main() -> None:
             trees = prepare(repo, Path(tmp), True, True)
         data.update(batch=BATCH, units="ns per graph", source_sha256=source_digest(repo),
                     staged_sources={k: source_digest(v) for k,v in trees.items()})
-        if args.composition:
+        if args.reuse:
+            data.update(batch={**{w.key: w.batch for w in CASES}, "compile_both_16_half": 1},
+                        compile_n="11 warmup, then 12..21",
+                        modules={k: {name: hashlib.sha256(p.read_bytes()).hexdigest()
+                                     for name in ("codegen/prepare.py", "uop/consumer.py", "uop/consumer_reuse.py",
+                                                  "uop/reshape_generated.py", "uop/expand_generated.py")
+                                     if (p := v / "tinygrad" / name).is_file()}
+                                 for k, v in trees.items()})
+        elif args.composition:
             data.update(batch={"cleanup": BATCH, "compile": 1}, compile_n="11 warmup, then 12..21 + 16 * case index",
                         modules={k: {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                                      for p in sorted((v / "tinygrad/uop").glob("*.py"))
@@ -153,5 +169,8 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["--composition-worker"]:
         from composition_bench import worker as composition_worker
         composition_worker(BATCH)
+    elif sys.argv[1:] == ["--reuse-worker"]:
+        from reuse_bench import worker as reuse_worker
+        reuse_worker()
     else:
         main()

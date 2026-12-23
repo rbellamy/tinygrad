@@ -65,8 +65,8 @@ def staged(name: str, src: str, guarded: bool) -> str:
 """ + line)
     return src
 
-def prepare(repo: Path, base: Path) -> dict[str, Path]:
-    trees = {policy: base / policy for policy in POLICIES}
+def prepare(repo: Path, base: Path, *, policies: tuple[str, ...] = POLICIES) -> dict[str, Path]:
+    trees = {policy: base / policy for policy in policies}
     for policy, tree in trees.items():
         shutil.copytree(repo / "tinygrad", tree / "tinygrad", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         if policy == "handwritten":
