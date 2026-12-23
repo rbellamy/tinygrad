@@ -4,6 +4,24 @@ Generate tinygrad shape inference, a structural verifier and two movement rewrit
 
 This directory is an opt-in lab. The installer stages copies of the tinygrad package in temporary directories. The default compiler in the checkout stays unchanged.
 
+## UOp verification
+
+[Read the four-way comparison](reshape-verification-uops.md) and inspect the [lowering](verification.py), [generated module](reshape_transitive_verified.py) or [verification graphs](verification-trace.json). This backend uses tinygrad at generation time. It compiles the ordered shape checks and rewrite guards ahead of time and still builds the structural matcher on first use.
+
+```bash
+# From the root of the fork. Adjust CPU affinity to suit the host.
+export PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 UPAT_COMPILE=1 PYTHONDONTWRITEBYTECODE=1
+LAB=extra/reshape_lab
+python3.11 "$LAB/generate.py" --backend verified --strategy transitive --check
+python3.11 -m pytest -x -q -n12 "$LAB"/test_*.py
+python3.11 "$LAB/strategy_check.py" . --verification --cpu --save /tmp/verification-trace.json
+python3.11 "$LAB/strategy_bench.py" . --verification --cycles 3 --cpu 3 --save /tmp/verification-timing.json
+python3.11 "$LAB/strategy_bench.py" . --verification --first-use --cycles 2 --cpu 3 --save /tmp/verification-first-use.json
+python3.11 "$LAB/fresh_probe.py" . --blocks 10 --cpu 3 --save /tmp/verification-fresh.json
+```
+
+The four implementations are `handwritten`, `upat`, `uop` and `verified`. The control named `original_hook` runs the exact same generated verifier with the previous shape-inference hook. Each verification cycle runs ten balanced rounds across those five configurations. The focused probe alternates workers after each pair of fresh graph batches and reports both process CPU time and wall time. Omit `--check` to regenerate the checked-in module. The original three-way comparison below remains available.
+
 ## Direct predicate UOps
 
 [Compare the three paths](reshape-direct-uops.md) on CPython 3.11. The generator can now lower the same typed laws either to UPat or directly to the UOp predicates consumed by tinygrad's pattern compiler. Both generated variants in this comparison use the transitive verification strategy.
@@ -22,7 +40,7 @@ To try [the generated builders](reshape_transitive_uop.py) in the demo below, su
 
 ## Run with Python 3.11
 
-Use the repository root as the working directory. The tested base is [rbellamy/tinygrad at 7fddbdc19be8](https://github.com/rbellamy/tinygrad/commit/7fddbdc19be8cb303b821841280d72b9785f3961). The generator uses only the Python standard library. If using the standalone archive, set LAB to the extracted reshape_lab directory instead.
+Use the repository root as the working directory. The tested base is [rbellamy/tinygrad at 7fddbdc19be8](https://github.com/rbellamy/tinygrad/commit/7fddbdc19be8cb303b821841280d72b9785f3961). The earlier backends use only the Python standard library during generation. If using the standalone archive, set LAB to the extracted reshape_lab directory instead.
 
 ```bash
 TG="$PWD"

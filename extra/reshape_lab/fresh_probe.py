@@ -1,0 +1,124 @@
+"""Interleave short batches on fresh shared graphs. Keep one interpreter per backend per block."""
+from __future__ import annotations
+
+import argparse
+from contextlib import ExitStack
+import gc
+import hashlib
+import itertools
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from time import perf_counter_ns, process_time_ns
+
+from bench import CHAIN, machine
+from run import env, source_digest
+from strategy_bench import VERIFICATION, orders, prepare, summarize
+
+BATCH = 160
+METRICS = ("shared_wall", "shared_cpu", "targets_wall", "targets_cpu")
+
+def worker() -> None:
+    import tinygrad
+    from tinygrad.uop.movement import mop_cleanup
+    from tinygrad.uop.ops import Ops, UOp, graph_rewrite, shape_to_shape_arg
+    from tinygrad.uop.uir import parse_uir
+
+    assert Path(tinygrad.__file__).resolve().parent == Path.cwd() / "tinygrad"
+    root = parse_uir(CHAIN)
+    inner, x = root.src[0], root.src[0].src[0]
+    ids = itertools.count(1000)
+
+    def fixture(vary: bool) -> UOp:
+        i = next(ids)
+        if vary:
+            n = 100000 + i
+            src = UOp(Ops.EXPAND, (UOp.const(1), shape_to_shape_arg((2*n,))))
+            a = UOp(Ops.RESHAPE, (src, shape_to_shape_arg((n, 2))))
+            b = UOp(Ops.RESHAPE, (a, shape_to_shape_arg((2, n))))
+            assert all("_shape" not in u.__dict__ for u in (src, a.src[1], b.src[1]))
+        else:
+            src = x.replace(src=x.src[:-1] + (x.src[-1].replace(arg=i),))
+            assert src.shape == (6,)
+            a = inner.replace(src=(src, inner.src[1]))
+            b = root.replace(src=(a, root.src[1]))
+        assert all("_shape" not in u.__dict__ and "_reshape_valid" not in u.__dict__ for u in (a, b))
+        return UOp.sink(b, a)
+
+    def batch(vary: bool) -> tuple[float, float]:
+        graphs = [fixture(vary) for _ in range(BATCH)]
+        wall = perf_counter_ns()
+        cpu = process_time_ns()
+        results = [graph_rewrite(g, mop_cleanup) for g in graphs]
+        elapsed = process_time_ns() - cpu
+        duration = perf_counter_ns() - wall
+        for before, after in zip(graphs, results, strict=True):
+            b, a = before.src
+            y, kept = after.src
+            assert kept is a and y.src == (a.src[0], b.src[1]) and y.shape == b.marg
+        return duration / BATCH, elapsed / BATCH
+
+    gc.disable()
+    for line in sys.stdin:
+        if line.strip() == "stop":
+            return
+        print(json.dumps((*batch(False), *batch(True))), flush=True)
+
+def request(proc: subprocess.Popen[str]) -> list[float]:
+    assert proc.stdin and proc.stdout
+    proc.stdin.write("run\n")
+    proc.stdin.flush()
+    return json.loads(proc.stdout.readline())
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("repo", type=Path)
+    parser.add_argument("--cpu", type=int)
+    parser.add_argument("--blocks", type=int, default=10)
+    parser.add_argument("--save", type=Path, required=True)
+    args = parser.parse_args()
+    if not __debug__ or sys.version_info[:2] != (3, 11) or args.blocks < 2:
+        parser.error("use Python 3.11, assertions and at least two blocks")
+    repo = args.repo.resolve()
+    data = machine(args.cpu)
+    sequences = orders(args.blocks, True, True)
+    rows = []
+    with TemporaryDirectory() as tmp:
+        trees = prepare(repo, Path(tmp), True, True)
+        data.update(batch=BATCH, units="ns per graph", source_sha256=source_digest(repo),
+                    staged_sources={k: source_digest(v) for k,v in trees.items()},
+                    modules={k: hashlib.sha256((v / "tinygrad/uop/reshape_generated.py").read_bytes()).hexdigest()
+                             for k,v in trees.items() if k != "handwritten"})
+        for block in range(args.blocks):
+            samples = {k: {"ns": {m: [] for m in METRICS}} for k in VERIFICATION}
+            with ExitStack() as stack:
+                workers: dict[str, subprocess.Popen[str]] = {}
+                for k in sequences[10*block]:
+                    tree = trees[k]
+                    p = workers[k] = stack.enter_context(subprocess.Popen(
+                        [sys.executable, str(Path(__file__).resolve()), "--worker"], cwd=tree, env=env(tree),
+                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True))
+                    request(p)  # prime the matcher and both fixture types before switching workers
+                for order in sequences[10*block:10*(block+1)]:
+                    for k in order:
+                        for metric, value in zip(METRICS, request(workers[k]), strict=True):
+                            samples[k]["ns"][metric].append(value)
+                for p in workers.values():
+                    assert p.stdin
+                    p.stdin.write("stop\n")
+                    p.stdin.flush()
+                    if p.wait() != 0:
+                        raise RuntimeError("worker failed")
+            rows.append(samples)
+            print(f"Block {block+1}/{args.blocks} complete", file=sys.stderr, flush=True)
+    # Resample independent interpreter blocks. Treating each batch as independent would understate uncertainty.
+    data.update(orders=sequences, raw=rows, summary=summarize(rows, True, True))
+    args.save.write_text(json.dumps(data, indent=2) + "\n")
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--worker"]:
+        worker()
+    else:
+        main()

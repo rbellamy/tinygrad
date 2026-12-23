@@ -1,0 +1,2180 @@
+{
+  "target": "7fddbdc19be8cb303b821841280d72b9785f3961",
+  "platform": "x86_64",
+  "python": "3.11.18",
+  "model": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "affinity": 3,
+  "clock": "wall, perf_counter",
+  "seed": 542019,
+  "env": {
+    "DEV": "PYTHON",
+    "SPEC": 1,
+    "UPAT_COMPILE": 1,
+    "PYTHONHASHSEED": 0
+  },
+  "chain": "%x = [1 2 3 4 5 6]\n%a = reshape %x [2 3]\n%b = reshape %a [3 2]",
+  "source_sha256": {
+    "ops.py": "f0a415ab4bf9e49045c75277c33083e8e4ceaeede4e7678dbe1ec618c3e9b1af",
+    "spec.py": "1b91108b03d47ba57a0016684e52ba960902ab0a0a9303ea529d993302e9e740",
+    "movement.py": "dc2bd9ac8cb0fc5cc7a2fb501d5500e69d74b8845692c972ff1067d18f121ca1",
+    "upat.py": "3bc5d4b7a53d15899deb8f9d593dd1bf197b112878e933450e247ad9e8b65651"
+  },
+  "repeats": 1,
+  "fresh": {},
+  "warm": {},
+  "draws": 10000,
+  "units": "ns per operation",
+  "comparison": "paired median percent change, 95% percentile interval",
+  "first_use": true,
+  "modules": {
+    "upat": "5f52ce3e424f61f8feb5700b743e84aedd98beab9f1103b213036ac847547c3a",
+    "uop": "dfc0ff92c7ea6d22be422c2837e8fed1d239bf51483bc96f1852e91da493988f",
+    "original_hook": "e3044ac65061ecb1bf11080017159b87eef748bf607761c80483c776f760ba83",
+    "verified": "e3044ac65061ecb1bf11080017159b87eef748bf607761c80483c776f760ba83"
+  },
+  "strategy": "transitive",
+  "staged_sources": {
+    "handwritten": {
+      "ops.py": "f0a415ab4bf9e49045c75277c33083e8e4ceaeede4e7678dbe1ec618c3e9b1af",
+      "spec.py": "1b91108b03d47ba57a0016684e52ba960902ab0a0a9303ea529d993302e9e740",
+      "movement.py": "dc2bd9ac8cb0fc5cc7a2fb501d5500e69d74b8845692c972ff1067d18f121ca1",
+      "upat.py": "3bc5d4b7a53d15899deb8f9d593dd1bf197b112878e933450e247ad9e8b65651"
+    },
+    "upat": {
+      "ops.py": "deb9f88847f1a29b58b6773db627f320858b9ba196f8a8192f5aa166a4840f33",
+      "spec.py": "dcfb6d12a33dc98d034a52adf6de4e8d705e7bf0969059b77dcbae08a398e5b3",
+      "movement.py": "d102b8398a7ab2a8fc0cbe65f9b370a1786588928e9a5a0b009f7d04114c63cf",
+      "upat.py": "3bc5d4b7a53d15899deb8f9d593dd1bf197b112878e933450e247ad9e8b65651"
+    },
+    "uop": {
+      "ops.py": "8a2f27ab594d9b5af858dcf3c3115fbf79077d58b0a7f241bf7323cd17ad39ff",
+      "spec.py": "dcfb6d12a33dc98d034a52adf6de4e8d705e7bf0969059b77dcbae08a398e5b3",
+      "movement.py": "d102b8398a7ab2a8fc0cbe65f9b370a1786588928e9a5a0b009f7d04114c63cf",
+      "upat.py": "90dc7eff8db118a3064a49ef1756b817e8490aac1b0b8c98311941a31f2804a8"
+    },
+    "original_hook": {
+      "ops.py": "8a2f27ab594d9b5af858dcf3c3115fbf79077d58b0a7f241bf7323cd17ad39ff",
+      "spec.py": "dcfb6d12a33dc98d034a52adf6de4e8d705e7bf0969059b77dcbae08a398e5b3",
+      "movement.py": "d102b8398a7ab2a8fc0cbe65f9b370a1786588928e9a5a0b009f7d04114c63cf",
+      "upat.py": "90dc7eff8db118a3064a49ef1756b817e8490aac1b0b8c98311941a31f2804a8"
+    },
+    "verified": {
+      "ops.py": "c2bb7e333230f2c485e6eb9baa18612c4c518bb9f8c5dd44d6fa9cc2d8ae0064",
+      "spec.py": "dcfb6d12a33dc98d034a52adf6de4e8d705e7bf0969059b77dcbae08a398e5b3",
+      "movement.py": "d102b8398a7ab2a8fc0cbe65f9b370a1786588928e9a5a0b009f7d04114c63cf",
+      "upat.py": "90dc7eff8db118a3064a49ef1756b817e8490aac1b0b8c98311941a31f2804a8"
+    }
+  },
+  "raw": [
+    {
+      "upat": {
+        "ns": {
+          "import": [
+            541760949
+          ],
+          "setup_export": [
+            181870215
+          ],
+          "first_compile": [
+            149593184
+          ],
+          "import_through_compile": [
+            873224348
+          ]
+        }
+      },
+      "original_hook": {
+        "ns": {
+          "import": [
+            482046186
+          ],
+          "setup_export": [
+            91811714
+          ],
+          "first_compile": [
+            163814076
+          ],
+          "import_through_compile": [
+            737671976
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            406757619
+          ],
+          "setup_export": [
+            78485195
+          ],
+          "first_compile": [
+            232422277
+          ],
+          "import_through_compile": [
+            717665091
+          ]
+        }
+      },
+      "verified": {
+        "ns": {
+          "import": [
+            410539331
+          ],
+          "setup_export": [
+            101923716
+          ],
+          "first_compile": [
+            210587971
+          ],
+          "import_through_compile": [
+            723051018
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            565896894
+          ],
+          "setup_export": [
+            94103457
+          ],
+          "first_compile": [
+            272949806
+          ],
+          "import_through_compile": [
+            932950157
+          ]
+        }
+      }
+    },
+    {
+      "original_hook": {
+        "ns": {
+          "import": [
+            464616434
+          ],
+          "setup_export": [
+            102000211
+          ],
+          "first_compile": [
+            193332555
+          ],
+          "import_through_compile": [
+            759949200
+          ]
+        }
+      },
+      "verified": {
+        "ns": {
+          "import": [
+            445790507
+          ],
+          "setup_export": [
+            87451975
+          ],
+          "first_compile": [
+            270209834
+          ],
+          "import_through_compile": [
+            803452316
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            444271812
+          ],
+          "setup_export": [
+            131318719
+          ],
+          "first_compile": [
+            243275937
+          ],
+          "import_through_compile": [
+            818866468
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            495423779
+          ],
+          "setup_export": [
+            101754025
+          ],
+          "first_compile": [
+            324256719
+          ],
+          "import_through_compile": [
+            921434523
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            462431849
+          ],
+          "setup_export": [
+            99803966
+          ],
+          "first_compile": [
+            244960405
+          ],
+          "import_through_compile": [
+            807196220
+          ]
+        }
+      }
+    },
+    {
+      "uop": {
+        "ns": {
+          "import": [
+            523972545
+          ],
+          "setup_export": [
+            111547317
+          ],
+          "first_compile": [
+            176270900
+          ],
+          "import_through_compile": [
+            811790762
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            495603312
+          ],
+          "setup_export": [
+            143082454
+          ],
+          "first_compile": [
+            210094541
+          ],
+          "import_through_compile": [
+            848780307
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            582348664
+          ],
+          "setup_export": [
+            126236114
+          ],
+          "first_compile": [
+            191728455
+          ],
+          "import_through_compile": [
+            900313233
+          ]
+        }
+      },
+      "verified": {
+        "ns": {
+          "import": [
+            476236527
+          ],
+          "setup_export": [
+            108514612
+          ],
+          "first_compile": [
+            189623329
+          ],
+          "import_through_compile": [
+            774374468
+          ]
+        }
+      },
+      "original_hook": {
+        "ns": {
+          "import": [
+            558229454
+          ],
+          "setup_export": [
+            97630733
+          ],
+          "first_compile": [
+            194564658
+          ],
+          "import_through_compile": [
+            850424845
+          ]
+        }
+      }
+    },
+    {
+      "verified": {
+        "ns": {
+          "import": [
+            526760412
+          ],
+          "setup_export": [
+            119673705
+          ],
+          "first_compile": [
+            204042323
+          ],
+          "import_through_compile": [
+            850476440
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            459545679
+          ],
+          "setup_export": [
+            107073534
+          ],
+          "first_compile": [
+            187001893
+          ],
+          "import_through_compile": [
+            753621106
+          ]
+        }
+      },
+      "original_hook": {
+        "ns": {
+          "import": [
+            593075904
+          ],
+          "setup_export": [
+            129170085
+          ],
+          "first_compile": [
+            211300008
+          ],
+          "import_through_compile": [
+            933545997
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            565209636
+          ],
+          "setup_export": [
+            103335760
+          ],
+          "first_compile": [
+            208837303
+          ],
+          "import_through_compile": [
+            877382699
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            520574213
+          ],
+          "setup_export": [
+            107025328
+          ],
+          "first_compile": [
+            207305467
+          ],
+          "import_through_compile": [
+            834905008
+          ]
+        }
+      }
+    },
+    {
+      "upat": {
+        "ns": {
+          "import": [
+            513085855
+          ],
+          "setup_export": [
+            116808879
+          ],
+          "first_compile": [
+            206914753
+          ],
+          "import_through_compile": [
+            836809487
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            627497814
+          ],
+          "setup_export": [
+            109862415
+          ],
+          "first_compile": [
+            221600554
+          ],
+          "import_through_compile": [
+            958960783
+          ]
+        }
+      },
+      "original_hook": {
+        "ns": {
+          "import": [
+            534952675
+          ],
+          "setup_export": [
+            112004322
+          ],
+          "first_compile": [
+            202356878
+          ],
+          "import_through_compile": [
+            849313875
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            515900032
+          ],
+          "setup_export": [
+            111871752
+          ],
+          "first_compile": [
+            194392160
+          ],
+          "import_through_compile": [
+            822163944
+          ]
+        }
+      },
+      "verified": {
+        "ns": {
+          "import": [
+            500860060
+          ],
+          "setup_export": [
+            99207550
+          ],
+          "first_compile": [
+            225444092
+          ],
+          "import_through_compile": [
+            825511702
+          ]
+        }
+      }
+    },
+    {
+      "verified": {
+        "ns": {
+          "import": [
+            485684933
+          ],
+          "setup_export": [
+            131308707
+          ],
+          "first_compile": [
+            217332002
+          ],
+          "import_through_compile": [
+            834325642
+          ]
+        }
+      },
+      "original_hook": {
+        "ns": {
+          "import": [
+            560620912
+          ],
+          "setup_export": [
+            116462450
+          ],
+          "first_compile": [
+            348792898
+          ],
+          "import_through_compile": [
+            1025876260
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            644619849
+          ],
+          "setup_export": [
+            112508206
+          ],
+          "first_compile": [
+            264752679
+          ],
+          "import_through_compile": [
+            1021880734
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            702957865
+          ],
+          "setup_export": [
+            124684548
+          ],
+          "first_compile": [
+            233752580
+          ],
+          "import_through_compile": [
+            1061394993
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            790600003
+          ],
+          "setup_export": [
+            177079475
+          ],
+          "first_compile": [
+            327126797
+          ],
+          "import_through_compile": [
+            1294806275
+          ]
+        }
+      }
+    },
+    {
+      "uop": {
+        "ns": {
+          "import": [
+            682836412
+          ],
+          "setup_export": [
+            190332467
+          ],
+          "first_compile": [
+            255983004
+          ],
+          "import_through_compile": [
+            1129151883
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            537696008
+          ],
+          "setup_export": [
+            133598356
+          ],
+          "first_compile": [
+            224799188
+          ],
+          "import_through_compile": [
+            896093552
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            695669894
+          ],
+          "setup_export": [
+            183614755
+          ],
+          "first_compile": [
+            220281643
+          ],
+          "import_through_compile": [
+            1099566292
+          ]
+        }
+      },
+      "original_hook": {
+        "ns": {
+          "import": [
+            628127572
+          ],
+          "setup_export": [
+            145092941
+          ],
+          "first_compile": [
+            285461948
+          ],
+          "import_through_compile": [
+            1058682461
+          ]
+        }
+      },
+      "verified": {
+        "ns": {
+          "import": [
+            452599059
+          ],
+          "setup_export": [
+            87889278
+          ],
+          "first_compile": [
+            248517341
+          ],
+          "import_through_compile": [
+            789005678
+          ]
+        }
+      }
+    },
+    {
+      "handwritten": {
+        "ns": {
+          "import": [
+            508635715
+          ],
+          "setup_export": [
+            186350796
+          ],
+          "first_compile": [
+            217323320
+          ],
+          "import_through_compile": [
+            912309831
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            605829328
+          ],
+          "setup_export": [
+            112645473
+          ],
+          "first_compile": [
+            223810855
+          ],
+          "import_through_compile": [
+            942285656
+          ]
+        }
+      },
+      "verified": {
+        "ns": {
+          "import": [
+            802101159
+          ],
+          "setup_export": [
+            108716115
+          ],
+          "first_compile": [
+            272195895
+          ],
+          "import_through_compile": [
+            1183013169
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            496497009
+          ],
+          "setup_export": [
+            229397777
+          ],
+          "first_compile": [
+            254884181
+          ],
+          "import_through_compile": [
+            980778967
+          ]
+        }
+      },
+      "original_hook": {
+        "ns": {
+          "import": [
+            634226184
+          ],
+          "setup_export": [
+            324578378
+          ],
+          "first_compile": [
+            384703683
+          ],
+          "import_through_compile": [
+            1343508245
+          ]
+        }
+      }
+    },
+    {
+      "handwritten": {
+        "ns": {
+          "import": [
+            914541111
+          ],
+          "setup_export": [
+            230930074
+          ],
+          "first_compile": [
+            408232729
+          ],
+          "import_through_compile": [
+            1553703914
+          ]
+        }
+      },
+      "verified": {
+        "ns": {
+          "import": [
+            662860380
+          ],
+          "setup_export": [
+            112068765
+          ],
+          "first_compile": [
+            219376208
+          ],
+          "import_through_compile": [
+            994305353
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            716725132
+          ],
+          "setup_export": [
+            147275145
+          ],
+          "first_compile": [
+            322393391
+          ],
+          "import_through_compile": [
+            1186393668
+          ]
+        }
+      },
+      "original_hook": {
+        "ns": {
+          "import": [
+            541198691
+          ],
+          "setup_export": [
+            110333515
+          ],
+          "first_compile": [
+            186450318
+          ],
+          "import_through_compile": [
+            837982524
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            423955239
+          ],
+          "setup_export": [
+            103327545
+          ],
+          "first_compile": [
+            181998218
+          ],
+          "import_through_compile": [
+            709281002
+          ]
+        }
+      }
+    },
+    {
+      "original_hook": {
+        "ns": {
+          "import": [
+            411079423
+          ],
+          "setup_export": [
+            89356008
+          ],
+          "first_compile": [
+            186317349
+          ],
+          "import_through_compile": [
+            686752780
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            422574222
+          ],
+          "setup_export": [
+            106249830
+          ],
+          "first_compile": [
+            177360706
+          ],
+          "import_through_compile": [
+            706184758
+          ]
+        }
+      },
+      "verified": {
+        "ns": {
+          "import": [
+            422503951
+          ],
+          "setup_export": [
+            113947665
+          ],
+          "first_compile": [
+            230164134
+          ],
+          "import_through_compile": [
+            766615750
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            731050036
+          ],
+          "setup_export": [
+            137850935
+          ],
+          "first_compile": [
+            219205688
+          ],
+          "import_through_compile": [
+            1088106659
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            607235560
+          ],
+          "setup_export": [
+            201483391
+          ],
+          "first_compile": [
+            244150332
+          ],
+          "import_through_compile": [
+            1052869283
+          ]
+        }
+      }
+    },
+    {
+      "original_hook": {
+        "ns": {
+          "import": [
+            585973285
+          ],
+          "setup_export": [
+            142608565
+          ],
+          "first_compile": [
+            269685783
+          ],
+          "import_through_compile": [
+            998267633
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            546593350
+          ],
+          "setup_export": [
+            174772945
+          ],
+          "first_compile": [
+            212800724
+          ],
+          "import_through_compile": [
+            934167019
+          ]
+        }
+      },
+      "verified": {
+        "ns": {
+          "import": [
+            686815163
+          ],
+          "setup_export": [
+            179693274
+          ],
+          "first_compile": [
+            322630857
+          ],
+          "import_through_compile": [
+            1189139294
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            536066572
+          ],
+          "setup_export": [
+            129170129
+          ],
+          "first_compile": [
+            216938953
+          ],
+          "import_through_compile": [
+            882175654
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            610610377
+          ],
+          "setup_export": [
+            247202898
+          ],
+          "first_compile": [
+            262032907
+          ],
+          "import_through_compile": [
+            1119846182
+          ]
+        }
+      }
+    },
+    {
+      "uop": {
+        "ns": {
+          "import": [
+            800020892
+          ],
+          "setup_export": [
+            126805431
+          ],
+          "first_compile": [
+            355587293
+          ],
+          "import_through_compile": [
+            1282413616
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            565756687
+          ],
+          "setup_export": [
+            164594185
+          ],
+          "first_compile": [
+            214200540
+          ],
+          "import_through_compile": [
+            944551412
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            547946270
+          ],
+          "setup_export": [
+            196987773
+          ],
+          "first_compile": [
+            367117102
+          ],
+          "import_through_compile": [
+            1112051145
+          ]
+        }
+      },
+      "verified": {
+        "ns": {
+          "import": [
+            460086460
+          ],
+          "setup_export": [
+            142647854
+          ],
+          "first_compile": [
+            286184982
+          ],
+          "import_through_compile": [
+            888919296
+          ]
+        }
+      },
+      "original_hook": {
+        "ns": {
+          "import": [
+            563581143
+          ],
+          "setup_export": [
+            108070462
+          ],
+          "first_compile": [
+            225902043
+          ],
+          "import_through_compile": [
+            897553648
+          ]
+        }
+      }
+    },
+    {
+      "verified": {
+        "ns": {
+          "import": [
+            560543289
+          ],
+          "setup_export": [
+            107490565
+          ],
+          "first_compile": [
+            244093293
+          ],
+          "import_through_compile": [
+            912127147
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            555325434
+          ],
+          "setup_export": [
+            114859666
+          ],
+          "first_compile": [
+            196190017
+          ],
+          "import_through_compile": [
+            866375117
+          ]
+        }
+      },
+      "original_hook": {
+        "ns": {
+          "import": [
+            500539657
+          ],
+          "setup_export": [
+            161878437
+          ],
+          "first_compile": [
+            211838566
+          ],
+          "import_through_compile": [
+            874256660
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            571401045
+          ],
+          "setup_export": [
+            106439836
+          ],
+          "first_compile": [
+            197090112
+          ],
+          "import_through_compile": [
+            874930993
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            607530819
+          ],
+          "setup_export": [
+            180124457
+          ],
+          "first_compile": [
+            245760139
+          ],
+          "import_through_compile": [
+            1033415415
+          ]
+        }
+      }
+    },
+    {
+      "uop": {
+        "ns": {
+          "import": [
+            525273467
+          ],
+          "setup_export": [
+            104217684
+          ],
+          "first_compile": [
+            211204653
+          ],
+          "import_through_compile": [
+            840695804
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            418015907
+          ],
+          "setup_export": [
+            126761979
+          ],
+          "first_compile": [
+            177025621
+          ],
+          "import_through_compile": [
+            721803507
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            451193309
+          ],
+          "setup_export": [
+            120237083
+          ],
+          "first_compile": [
+            173010045
+          ],
+          "import_through_compile": [
+            744440437
+          ]
+        }
+      },
+      "original_hook": {
+        "ns": {
+          "import": [
+            504504228
+          ],
+          "setup_export": [
+            101172830
+          ],
+          "first_compile": [
+            181170477
+          ],
+          "import_through_compile": [
+            786847535
+          ]
+        }
+      },
+      "verified": {
+        "ns": {
+          "import": [
+            452677923
+          ],
+          "setup_export": [
+            86338599
+          ],
+          "first_compile": [
+            172878435
+          ],
+          "import_through_compile": [
+            711894957
+          ]
+        }
+      }
+    },
+    {
+      "handwritten": {
+        "ns": {
+          "import": [
+            448707921
+          ],
+          "setup_export": [
+            93804555
+          ],
+          "first_compile": [
+            179082628
+          ],
+          "import_through_compile": [
+            721595104
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            415507913
+          ],
+          "setup_export": [
+            88588716
+          ],
+          "first_compile": [
+            165072044
+          ],
+          "import_through_compile": [
+            669168673
+          ]
+        }
+      },
+      "original_hook": {
+        "ns": {
+          "import": [
+            487272635
+          ],
+          "setup_export": [
+            107455605
+          ],
+          "first_compile": [
+            164552952
+          ],
+          "import_through_compile": [
+            759281192
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            473993706
+          ],
+          "setup_export": [
+            87889121
+          ],
+          "first_compile": [
+            226251681
+          ],
+          "import_through_compile": [
+            788134508
+          ]
+        }
+      },
+      "verified": {
+        "ns": {
+          "import": [
+            452869047
+          ],
+          "setup_export": [
+            91237602
+          ],
+          "first_compile": [
+            209471302
+          ],
+          "import_through_compile": [
+            753577951
+          ]
+        }
+      }
+    },
+    {
+      "verified": {
+        "ns": {
+          "import": [
+            503604871
+          ],
+          "setup_export": [
+            102527168
+          ],
+          "first_compile": [
+            157433310
+          ],
+          "import_through_compile": [
+            763565349
+          ]
+        }
+      },
+      "original_hook": {
+        "ns": {
+          "import": [
+            511195923
+          ],
+          "setup_export": [
+            109578811
+          ],
+          "first_compile": [
+            207499981
+          ],
+          "import_through_compile": [
+            828274715
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            699166819
+          ],
+          "setup_export": [
+            122329815
+          ],
+          "first_compile": [
+            305946862
+          ],
+          "import_through_compile": [
+            1127443496
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            603854028
+          ],
+          "setup_export": [
+            114150101
+          ],
+          "first_compile": [
+            199872763
+          ],
+          "import_through_compile": [
+            917876892
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            546088404
+          ],
+          "setup_export": [
+            100022808
+          ],
+          "first_compile": [
+            243989424
+          ],
+          "import_through_compile": [
+            890100636
+          ]
+        }
+      }
+    },
+    {
+      "handwritten": {
+        "ns": {
+          "import": [
+            516778866
+          ],
+          "setup_export": [
+            115056413
+          ],
+          "first_compile": [
+            206902475
+          ],
+          "import_through_compile": [
+            838737754
+          ]
+        }
+      },
+      "original_hook": {
+        "ns": {
+          "import": [
+            519317474
+          ],
+          "setup_export": [
+            95859259
+          ],
+          "first_compile": [
+            199219465
+          ],
+          "import_through_compile": [
+            814396198
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            431676162
+          ],
+          "setup_export": [
+            100758585
+          ],
+          "first_compile": [
+            165764842
+          ],
+          "import_through_compile": [
+            698199589
+          ]
+        }
+      },
+      "verified": {
+        "ns": {
+          "import": [
+            445942443
+          ],
+          "setup_export": [
+            104859859
+          ],
+          "first_compile": [
+            173606399
+          ],
+          "import_through_compile": [
+            724408701
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            403112595
+          ],
+          "setup_export": [
+            101314314
+          ],
+          "first_compile": [
+            212726639
+          ],
+          "import_through_compile": [
+            717153548
+          ]
+        }
+      }
+    },
+    {
+      "original_hook": {
+        "ns": {
+          "import": [
+            478051234
+          ],
+          "setup_export": [
+            83555008
+          ],
+          "first_compile": [
+            175540777
+          ],
+          "import_through_compile": [
+            737147019
+          ]
+        }
+      },
+      "verified": {
+        "ns": {
+          "import": [
+            420102557
+          ],
+          "setup_export": [
+            97845806
+          ],
+          "first_compile": [
+            198342863
+          ],
+          "import_through_compile": [
+            716291226
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            448079312
+          ],
+          "setup_export": [
+            85074394
+          ],
+          "first_compile": [
+            167553160
+          ],
+          "import_through_compile": [
+            700706866
+          ]
+        }
+      },
+      "upat": {
+        "ns": {
+          "import": [
+            438211603
+          ],
+          "setup_export": [
+            86350219
+          ],
+          "first_compile": [
+            167463640
+          ],
+          "import_through_compile": [
+            692025462
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            436347468
+          ],
+          "setup_export": [
+            95009991
+          ],
+          "first_compile": [
+            168338627
+          ],
+          "import_through_compile": [
+            699696086
+          ]
+        }
+      }
+    },
+    {
+      "upat": {
+        "ns": {
+          "import": [
+            404988563
+          ],
+          "setup_export": [
+            105058760
+          ],
+          "first_compile": [
+            200290089
+          ],
+          "import_through_compile": [
+            710337412
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            606634585
+          ],
+          "setup_export": [
+            115915366
+          ],
+          "first_compile": [
+            208365344
+          ],
+          "import_through_compile": [
+            930915295
+          ]
+        }
+      },
+      "verified": {
+        "ns": {
+          "import": [
+            505844756
+          ],
+          "setup_export": [
+            107532678
+          ],
+          "first_compile": [
+            224799904
+          ],
+          "import_through_compile": [
+            838177338
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            536295676
+          ],
+          "setup_export": [
+            134618176
+          ],
+          "first_compile": [
+            209326946
+          ],
+          "import_through_compile": [
+            880240798
+          ]
+        }
+      },
+      "original_hook": {
+        "ns": {
+          "import": [
+            529744739
+          ],
+          "setup_export": [
+            98332112
+          ],
+          "first_compile": [
+            214924095
+          ],
+          "import_through_compile": [
+            843000946
+          ]
+        }
+      }
+    },
+    {
+      "upat": {
+        "ns": {
+          "import": [
+            626162576
+          ],
+          "setup_export": [
+            204573873
+          ],
+          "first_compile": [
+            297362993
+          ],
+          "import_through_compile": [
+            1128099442
+          ]
+        }
+      },
+      "verified": {
+        "ns": {
+          "import": [
+            389678297
+          ],
+          "setup_export": [
+            91660306
+          ],
+          "first_compile": [
+            221808765
+          ],
+          "import_through_compile": [
+            703147368
+          ]
+        }
+      },
+      "uop": {
+        "ns": {
+          "import": [
+            469344604
+          ],
+          "setup_export": [
+            93977160
+          ],
+          "first_compile": [
+            234714743
+          ],
+          "import_through_compile": [
+            798036507
+          ]
+        }
+      },
+      "original_hook": {
+        "ns": {
+          "import": [
+            607577433
+          ],
+          "setup_export": [
+            103861940
+          ],
+          "first_compile": [
+            216183863
+          ],
+          "import_through_compile": [
+            927623236
+          ]
+        }
+      },
+      "handwritten": {
+        "ns": {
+          "import": [
+            419196014
+          ],
+          "setup_export": [
+            95403400
+          ],
+          "first_compile": [
+            170760879
+          ],
+          "import_through_compile": [
+            685360293
+          ]
+        }
+      }
+    }
+  ],
+  "summary": {
+    "import": {
+      "handwritten": {
+        "median_ns": 526537271.0,
+        "vs_hand_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vs_upat_pct": [
+          1.4001472209223875,
+          -7.826095804284594,
+          10.45726403076156
+        ],
+        "vs_uop_pct": [
+          -1.7674110883279193,
+          -16.48979692660482,
+          6.7287282964192725
+        ],
+        "vs_original_hook_pct": [
+          -1.631518171034002,
+          -7.317416781265261,
+          12.868079847344514
+        ]
+      },
+      "upat": {
+        "median_ns": 516830034.0,
+        "vs_hand_pct": [
+          -1.3738562822058764,
+          -9.458967224629511,
+          8.493431505834693
+        ],
+        "vs_upat_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vs_uop_pct": [
+          -7.257020865002694,
+          -18.139882226856884,
+          5.784138947590478
+        ],
+        "vs_original_hook_pct": [
+          -3.4063857563113364,
+          -11.395840783784122,
+          3.6316832472406686
+        ]
+      },
+      "uop": {
+        "median_ns": 555649020.0,
+        "vs_hand_pct": [
+          1.9397077167899957,
+          -6.303160692234606,
+          19.749273739435857
+        ],
+        "vs_upat_pct": [
+          7.830010525989605,
+          -5.224825879696948,
+          22.159767468638293
+        ],
+        "vs_uop_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vs_original_hook_pct": [
+          1.8232855278551618,
+          -7.32679987016423,
+          14.335753205359405
+        ]
+      },
+      "original_hook": {
+        "median_ns": 532348707.0,
+        "vs_hand_pct": [
+          1.6722977930116123,
+          -11.369866288285802,
+          7.899613472154078
+        ],
+        "vs_upat_pct": [
+          3.531661886175508,
+          -3.501466033373807,
+          12.871396052335148
+        ],
+        "vs_uop_pct": [
+          -1.7407868098210932,
+          -12.538080497910531,
+          7.923859117592426
+        ],
+        "vs_original_hook_pct": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "verified": {
+        "median_ns": 468161493.5,
+        "vs_hand_pct": [
+          -7.387843778340342,
+          -16.317969456428145,
+          -3.4115035480859532
+        ],
+        "vs_upat_pct": [
+          -1.1997131963469798,
+          -17.023814553574965,
+          1.0639722611226587
+        ],
+        "vs_uop_pct": [
+          -7.647503020801872,
+          -16.79426712805779,
+          -2.7494285549469364
+        ],
+        "vs_original_hook_pct": [
+          -8.666579414897779,
+          -13.74786619206787,
+          -2.7684440980743963
+        ]
+      }
+    },
+    "setup_export": {
+      "handwritten": {
+        "median_ns": 120909196.0,
+        "vs_hand_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vs_upat_pct": [
+          2.735866769031159,
+          -8.226162772844715,
+          16.62235506063552
+        ],
+        "vs_uop_pct": [
+          15.162533766672247,
+          2.785502494304204,
+          31.78754826446316
+        ],
+        "vs_original_hook_pct": [
+          7.7215624088846075,
+          -0.1798599140958146,
+          25.921130731589347
+        ]
+      },
+      "upat": {
+        "median_ns": 121283449.0,
+        "vs_hand_pct": [
+          -2.596190933889986,
+          -14.194129315178833,
+          8.994189216699212
+        ],
+        "vs_upat_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vs_uop_pct": [
+          7.116644083457735,
+          -4.952151046395925,
+          26.051250224684765
+        ],
+        "vs_original_hook_pct": [
+          6.950307158822389,
+          -1.5022285302809024,
+          23.824885911445158
+        ]
+      },
+      "uop": {
+        "median_ns": 108151125.5,
+        "vs_hand_pct": [
+          -13.160012942169008,
+          -24.06622059747341,
+          -2.7036458962532093
+        ],
+        "vs_upat_pct": [
+          -6.638699860667957,
+          -20.596938451173486,
+          5.412329864593824
+        ],
+        "vs_uop_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vs_original_hook_pct": [
+          0.5486069220808021,
+          -9.470266223431505,
+          15.795094860417123
+        ]
+      },
+      "original_hook": {
+        "median_ns": 107763033.5,
+        "vs_hand_pct": [
+          -7.067152274890315,
+          -20.583232012938502,
+          0.18022201823785222
+        ],
+        "vs_upat_pct": [
+          -6.498534129968664,
+          -19.11315732390812,
+          1.7716438823903335
+        ],
+        "vs_uop_pct": [
+          -0.4860011012847387,
+          -13.625263099133377,
+          10.460975350903535
+        ],
+        "vs_original_hook_pct": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "verified": {
+        "median_ns": 106175212.0,
+        "vs_hand_pct": [
+          -12.687899270907904,
+          -29.73731327533315,
+          -3.3299647842907176
+        ],
+        "vs_upat_pct": [
+          -13.685988888500471,
+          -27.751217105423432,
+          3.654721196030941
+        ],
+        "vs_uop_pct": [
+          -2.592049183093803,
+          -11.037312015321005,
+          2.987424326283028
+        ],
+        "vs_original_hook_pct": [
+          -2.4312467069535995,
+          -13.005441367606903,
+          11.080926160856274
+        ]
+      }
+    },
+    "first_compile": {
+      "handwritten": {
+        "median_ns": 211447632.5,
+        "vs_hand_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vs_upat_pct": [
+          1.1872319053327418,
+          -7.923045566147131,
+          19.26415575903779
+        ],
+        "vs_uop_pct": [
+          -0.002550667869710699,
+          -11.366914662693,
+          14.408292443542502
+        ],
+        "vs_original_hook_pct": [
+          -2.4460327075322974,
+          -8.024817783604128,
+          12.42136151878206
+        ]
+      },
+      "upat": {
+        "median_ns": 210016053.0,
+        "vs_hand_pct": [
+          -1.1608932385474946,
+          -15.939600681811445,
+          8.64966957859864
+        ],
+        "vs_upat_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vs_uop_pct": [
+          -0.7105779893174013,
+          -15.133078329838364,
+          11.326474018813848
+        ],
+        "vs_original_hook_pct": [
+          -3.670992247082233,
+          -5.994409822252006,
+          0.3973384705421579
+        ]
+      },
+      "uop": {
+        "median_ns": 220403121.0,
+        "vs_hand_pct": [
+          0.0047043562248494375,
+          -12.532449319122147,
+          12.836611780143892
+        ],
+        "vs_upat_pct": [
+          0.7156687064848954,
+          -10.126683711854955,
+          17.974190313618077
+        ],
+        "vs_uop_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vs_original_hook_pct": [
+          -0.425022854838808,
+          -6.5869287255175495,
+          17.08156435018541
+        ]
+      },
+      "original_hook": {
+        "median_ns": 204928429.5,
+        "vs_hand_pct": [
+          2.507633257433406,
+          -10.958053898879509,
+          8.880363216706687
+        ],
+        "vs_upat_pct": [
+          3.8186585308875864,
+          -0.36174896332966666,
+          6.384639121702584
+        ],
+        "vs_uop_pct": [
+          0.4323909163765405,
+          -14.587875980711184,
+          7.053126360280447
+        ],
+        "vs_original_hook_pct": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "verified": {
+        "median_ns": 220592486.5,
+        "vs_hand_pct": [
+          -1.5104724091275057,
+          -16.380286657678823,
+          14.395929450451206
+        ],
+        "vs_upat_pct": [
+          9.752938648131483,
+          -1.3360239389142825,
+          19.48845898121835
+        ],
+        "vs_uop_pct": [
+          3.232487538161455,
+          -7.446409907212408,
+          9.097466054984004
+        ],
+        "vs_original_hook_pct": [
+          8.002089417561153,
+          -4.005852638788044,
+          18.645735446667288
+        ]
+      }
+    },
+    "import_through_compile": {
+      "handwritten": {
+        "median_ns": 915093361.5,
+        "vs_hand_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vs_upat_pct": [
+          -0.24783627969248156,
+          -6.352493024553802,
+          17.343488795970675
+        ],
+        "vs_uop_pct": [
+          -1.2378502914146605,
+          -9.364015732462097,
+          6.86405016421724
+        ],
+        "vs_original_hook_pct": [
+          1.397764974761706,
+          -4.9533969311527155,
+          14.511483762592636
+        ]
+      },
+      "upat": {
+        "median_ns": 851592302.0,
+        "vs_hand_pct": [
+          0.2711957395376441,
+          -14.77916299959725,
+          6.788220140931189
+        ],
+        "vs_upat_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vs_uop_pct": [
+          -1.037085456959591,
+          -15.382308119268885,
+          7.494846013741517
+        ],
+        "vs_original_hook_pct": [
+          0.9640156131199173,
+          -8.343688360456337,
+          5.551248357105054
+        ]
+      },
+      "uop": {
+        "median_ns": 879779176.5,
+        "vs_hand_pct": [
+          1.27320428939251,
+          -6.415442496242652,
+          10.53827588793612
+        ],
+        "vs_upat_pct": [
+          1.0479897840708907,
+          -6.878588645624828,
+          18.294128076235783
+        ],
+        "vs_uop_pct": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "vs_original_hook_pct": [
+          3.147130439314194,
+          -5.548324829272982,
+          8.962004745633113
+        ]
+      },
+      "original_hook": {
+        "median_ns": 846157410.5,
+        "vs_hand_pct": [
+          -1.3542061059945487,
+          -12.58156581302175,
+          5.211546627304452
+        ],
+        "vs_upat_pct": [
+          -0.9209849348186583,
+          -5.258447982278753,
+          9.167426233304777
+        ],
+        "vs_uop_pct": [
+          -2.9651494141611394,
+          -8.194904279692079,
+          5.876844328767817
+        ],
+        "vs_original_hook_pct": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "verified": {
+        "median_ns": 796228997.0,
+        "vs_hand_pct": [
+          -10.251424536282528,
+          -17.582851471690454,
+          1.315639927154355
+        ],
+        "vs_upat_pct": [
+          -1.616239576508699,
+          -8.920158076870388,
+          4.3936705787844925
+        ],
+        "vs_uop_pct": [
+          -7.285562248658301,
+          -14.768291972295591,
+          1.5611215925021793
+        ],
+        "vs_original_hook_pct": [
+          -2.8158880631743988,
+          -9.234156727937043,
+          -0.6616658614024218
+        ]
+      }
+    }
+  }
+}
