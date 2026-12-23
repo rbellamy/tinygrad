@@ -1,0 +1,23 @@
+# The grammar of this file and rules.ebnf. The start rule is always file.
+file        = declaration+ ;
+declaration = lexical | production ;
+production  = IDENT "=" sequence alternative* ";" ;
+alternative = "|" sequence ;
+sequence    = item+ ;
+item        = symbol suffix? ;
+symbol      = IDENT | STRING ;
+suffix      = "?" | "*" | "+" ;
+
+lexical     = mode IDENT "=" pattern+ ";" ;
+mode        = "token" | "skip" ;
+pattern     = atom suffix? ;
+atom        = STRING | CLASS | group ;
+group       = "(" branch more_branch* ")" ;
+more_branch = "|" branch ;
+branch      = pattern+ ;
+
+token IDENT = [A-Za-z_] [A-Za-z0-9_]* ;
+token STRING = ["] [^"\r\n]+ ["] ;
+token CLASS = "[" ([^\x5d\\\r\n] | [\\] [^\r\n])+ "]" ;
+skip WHITESPACE = [\s]+ ;
+skip COMMENT = "#" [^\r\n]* ;

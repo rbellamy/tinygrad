@@ -1,4 +1,4 @@
-"""Exercise the generated specification lexer and changes to the grammar alone."""
+"""Exercise the self-hosting metagrammar and generated specification parser."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,8 +8,9 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from grammar import GENERATED, RULES, Node, build_lexer, grammar, lexer, parse
-from lexer_generated import lex
+from grammar import GENERATED, META, RULES, SEED, Node, build_parsers, compile_grammar, grammar, parse, render
+from metaparser_generated import parse as seed
+from parser_generated import lex, parse as spec_parser
 
 TEXT = RULES.read_text()
 
@@ -18,33 +19,72 @@ class TestGrammar(unittest.TestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.path = Path(tmp.name) / "rules.ebnf"
-        self.dest = self.path.with_name("lexer_generated.py")
+        self.dest = self.path.with_name("parser_generated.py")
 
-    def test_regeneration(self) -> None:
-        self.assertIs(lexer(grammar(RULES)[1]), lex)
-        self.path.write_text(TEXT)
-        build_lexer(self.path, self.dest)
-        self.assertEqual(self.dest.read_bytes(), GENERATED.read_bytes())
-        self.path.write_text(TEXT.replace("[0-9]+", "[0-7]+"))
-        with self.assertRaisesRegex(ValueError, "stale lexer_generated.py"):
-            build_lexer(self.path, self.dest, verify=True)
-        self.assertEqual(self.dest.read_bytes(), GENERATED.read_bytes())
-        build_lexer(self.path, self.dest)
-        build_lexer(self.path, self.dest, verify=True)
-        self.assertNotEqual(self.dest.read_bytes(), GENERATED.read_bytes())
+    def test_self_hosting(self) -> None:
+        first = compile_grammar(seed(META.read_text()))
+        second = compile_grammar(first(META.read_text()))
+        for stage in (first, second):
+            self.assertEqual(render(stage).encode(), SEED.read_bytes())
+            self.assertEqual(render(compile_grammar(stage(TEXT))).encode(), GENERATED.read_bytes())
+        for path in RULES.parent.glob("*.tspec"):
+            self.assertEqual(parse(path.read_text()), spec_parser(path.read_text()))
 
-    def test_generator_bootstraps_and_checks_the_lexer(self) -> None:
-        for name in ("grammar.py", "generate.py", "reshape.tspec", "rules.ebnf"):
+    def test_metagrammar_edit_in_clean_interpreters(self) -> None:
+        for name in ("grammar.py", "metagrammar.ebnf", "metaparser_generated.py", "rules.ebnf"):
             shutil.copyfile(RULES.with_name(name), self.path.with_name(name))
         def build(*args: str) -> subprocess.CompletedProcess[str]:
-            return subprocess.run([sys.executable, "-B", "generate.py", *args],
+            return subprocess.run([sys.executable, "-B", "-S", "grammar.py", *args],
+                                  cwd=self.path.parent, capture_output=True, text=True)
+        meta, saved = self.path.with_name(META.name), self.path.with_name(SEED.name)
+        # Only the newly generated reader can skip this comment in rules.ebnf.
+        self.path.write_text("// new comment\n" + TEXT)
+        self.assertNotEqual(build().returncode, 0)
+        meta.write_text(META.read_text() + 'skip LINE = "//" [^\\r\\n]* ;\n')
+        self.assertIn("stale metaparser_generated.py", build("--check").stderr)
+        self.assertEqual(saved.read_bytes(), SEED.read_bytes())
+        self.assertFalse(self.dest.exists())
+        build().check_returncode()
+        self.assertNotEqual(saved.read_bytes(), SEED.read_bytes())
+        self.assertEqual(self.dest.read_bytes(), GENERATED.read_bytes())
+        build("--check").check_returncode()
+        # A grammar that cannot read itself must not poison the next build.
+        old = saved.read_bytes()
+        meta.write_text(META.read_text().replace("[A-Za-z_]", "[A-Z]"))
+        self.assertNotEqual(build().returncode, 0)
+        self.assertEqual(saved.read_bytes(), old)
+        self.assertEqual(self.dest.read_bytes(), GENERATED.read_bytes())
+
+    def test_regeneration(self) -> None:
+        self.assertIs(grammar(RULES), spec_parser)
+        self.path.write_text(TEXT)
+        build_parsers(self.path, self.dest)
+        self.assertEqual(self.dest.read_bytes(), GENERATED.read_bytes())
+        self.path.write_text(TEXT.replace("[0-9]+", "[0-7]+"))
+        with self.assertRaisesRegex(ValueError, "stale parser_generated.py"):
+            build_parsers(self.path, self.dest, verify=True)
+        self.assertEqual(self.dest.read_bytes(), GENERATED.read_bytes())
+        build_parsers(self.path, self.dest)
+        build_parsers(self.path, self.dest, verify=True)
+        self.assertNotEqual(self.dest.read_bytes(), GENERATED.read_bytes())
+
+    def test_generator_bootstraps_and_checks_the_parser(self) -> None:
+        for name in ("grammar.py", "generate.py", "reshape.tspec", "rules.ebnf", "metagrammar.ebnf", "metaparser_generated.py"):
+            shutil.copyfile(RULES.with_name(name), self.path.with_name(name))
+        def build(*args: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run([sys.executable, "-B", "-S", "generate.py", *args],
                                   cwd=self.path.parent, capture_output=True, text=True)
         build().check_returncode()
         original = self.dest.read_bytes()
+        self.assertEqual(original, GENERATED.read_bytes())
+        self.assertEqual(self.path.with_name("reshape_generated.py").read_bytes(), RULES.with_name("reshape_generated.py").read_bytes())
+        # Change only the productions. An unchanged token table must not hide a stale parser.
+        self.path.write_text(TEXT.replace("law*", "law+"))
+        self.assertIn("stale parser_generated.py", build("--check").stderr)
         self.path.write_text(TEXT.replace('"==" | "<="', '"==" | "<=" | ">="'))
         stale = build("--check")
         self.assertNotEqual(stale.returncode, 0)
-        self.assertIn("stale lexer_generated.py", stale.stderr)
+        self.assertIn("stale parser_generated.py", stale.stderr)
         self.assertEqual(self.dest.read_bytes(), original)
         build().check_returncode()
         build("--check").check_returncode()
@@ -96,12 +136,23 @@ class TestGrammar(unittest.TestCase):
     def test_bad_grammar(self) -> None:
         for rule, reason in [
             ("token NAME = [a]+ ;", "duplicate"), ("skip ZERO = [a]* ;", "empty input"),
-            ("token BAD = [z-a] ;", "bad character range"), ("token BAD = NAME ;", "character class"),
+            ("token BAD = [z-a] ;", "bad character range"), ("token BAD = NAME ;", "CLASS"),
             ("other = UNBOUND ;", "unknown"), ("other = WHITESPACE ;", "skipped"),
-            ("other = NAME** ;", "unknown"), ('other = "" ;', "unknown")]:
+            ("other = other NAME ;", "left recursion"),
+            ("other = NAME? next ;\nnext = other ;", "left recursion"),
+            ("other = NAME** ;", "expected"), ('other = "" ;', "unexpected character")]:
             with self.subTest(rule=rule), self.assertRaisesRegex(ValueError, reason):
                 self.path.write_text(TEXT + rule + "\n")
                 grammar(self.path)
+
+    def test_grouped_lexical_pattern_and_escaped_bracket(self) -> None:
+        self.path.write_text(r"""file = ID+ ;
+token ID = ([A-Z] | [\]]) [0-9]* ;
+skip WS = [ ]+ ;""")
+        self.assertEqual([n.text for n in parse("A12 ]7 Z", self.path).children], ["A12", "]7", "Z"])
+        self.path.write_text(self.path.read_text().replace("ID+", "ID"))
+        with self.assertRaisesRegex(ValueError, "1:3: expected end of input"):
+            parse("A B", self.path)
 
 if __name__ == "__main__":
     unittest.main()

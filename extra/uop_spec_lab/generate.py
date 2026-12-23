@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from grammar import Node, build_lexer, parse, write_generated
+from grammar import Node, build_parsers, parse, write_generated
 
 Strategy = Literal["independent", "cse", "facts", "transitive"]
 STRATEGIES: tuple[Strategy, ...] = ("independent", "cse", "facts", "transitive")
@@ -722,7 +722,7 @@ if __name__ == "__main__":
     parser.add_argument("--keep-dead-bindings", action="store_true", help="reproduce the original matcher for comparison")
     args = parser.parse_args()
     try:
-        build_lexer(verify=args.check)
+        build_parsers(verify=args.check)
         default = OUTPUT if args.strategy == "independent" else HERE / f"reshape_{args.strategy}.py"
         if args.backend != "upat":
             default = HERE / f"reshape_{args.strategy}_{args.backend}.py"
