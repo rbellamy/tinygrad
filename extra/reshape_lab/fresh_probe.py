@@ -81,6 +81,7 @@ def main() -> None:
     mode_group.add_argument("--expand", action="store_true", help="benchmark EXPAND with an independent handwritten cleanup control")
     mode_group.add_argument("--composition", action="store_true", help="compare composition policies on both verified operations")
     mode_group.add_argument("--reuse", action="store_true", help="compare consumer discovery and traversal reuse across graph sizes")
+    mode_group.add_argument("--mutation", action="store_true", help="track live consumers as inlining changes the graph")
     parser.add_argument("--save", type=Path, required=True)
     args = parser.parse_args()
     if not __debug__ or sys.version_info[:2] != (3, 11) or args.blocks < 2:
@@ -89,6 +90,11 @@ def main() -> None:
     data = machine(args.cpu)
     keys, metrics, module, mode = VERIFICATION, METRICS, "reshape_generated.py", "--worker"
     dev = "PYTHON"
+    if args.mutation:
+        from incremental import KEYS, prepare as prepare_reuse
+        from mutation_bench import METRICS as mutation_metrics, WIDTH, GROUP
+        keys, metrics, mode, dev = KEYS, mutation_metrics, "--mutation-worker", "CPU:LLVM"
+        data["env"].update(DEV=dev, SCACHE=0, CACHELEVEL=0, CCACHE=0, PARALLEL=0)
     if args.reuse:
         from reuse import KEYS, prepare as prepare_reuse
         from reuse_bench import CASES, METRICS as reuse_metrics
@@ -105,7 +111,7 @@ def main() -> None:
     sequences = orders(args.blocks, configurations=keys)
     rows = []
     with TemporaryDirectory() as tmp:
-        if args.reuse:
+        if args.reuse or args.mutation:
             trees = prepare_reuse(repo, Path(tmp))
         elif args.composition:
             from composition import prepare as prepare_policies
@@ -117,7 +123,15 @@ def main() -> None:
             trees = prepare(repo, Path(tmp), True, True)
         data.update(batch=BATCH, units="ns per graph", source_sha256=source_digest(repo),
                     staged_sources={k: source_digest(v) for k,v in trees.items()})
-        if args.reuse:
+        if args.mutation:
+            data.update(batch=1, chains=WIDTH, group_size=GROUP, compile_n="11 warmup, then 12..21",
+                        modules={k: {name: hashlib.sha256(p.read_bytes()).hexdigest()
+                                     for name in ("codegen/prepare.py", "uop/consumer.py", "uop/consumer_reuse.py",
+                                                  "uop/consumer_delta.py", "uop/reshape_generated.py",
+                                                  "uop/expand_generated.py", "uop/permute_generated.py")
+                                     if (p := v / "tinygrad" / name).is_file()}
+                                 for k, v in trees.items()})
+        elif args.reuse:
             data.update(batch={**{w.key: w.batch for w in CASES}, "compile_both_16_half": 1},
                         compile_n="11 warmup, then 12..21",
                         modules={k: {name: hashlib.sha256(p.read_bytes()).hexdigest()
@@ -172,5 +186,8 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["--reuse-worker"]:
         from reuse_bench import worker as reuse_worker
         reuse_worker()
+    elif sys.argv[1:] == ["--mutation-worker"]:
+        from mutation_bench import worker as mutation_worker
+        mutation_worker()
     else:
         main()

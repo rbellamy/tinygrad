@@ -23,13 +23,27 @@ def observe(fn: Callable[[], T], policy: str) -> tuple[T, dict[str, Any]]:
     from tinygrad.uop.ops import Ops
     if policy != "handwritten":
         from tinygrad.uop import expand_generated, reshape_generated
-    if policy in REUSE:
+    tracks = policy in (*REUSE, "incremental")
+    if tracks:
         from tinygrad.uop.consumer import Consumers
         from tinygrad.uop.consumer_reuse import FromOrder
 
     counts: Counter[str] = Counter()
     passes: list[dict[str, Any]] = []
     def profile(frame: FrameType, event: str, result: Any) -> None:
+        if frame.f_code.co_name == "finish" and frame.f_code.co_filename.endswith("/uop/consumer_delta.py"):
+            index = frame.f_locals["self"]
+            if event == "call":
+                counts["union_nodes"] += len(index.owners)
+            elif event == "return":
+                counts["retired"] = counts["union_nodes"] - len(index.owners)
+                # Check every vertex, including non-movement nodes and newly exposed inputs.
+                reference = {result.sink: None}
+                for parent in result.sink.toposort(enter_calls=result.enter_calls):
+                    for child in parent.src if result.enter_calls else parent.src_without_body:
+                        if reference.setdefault(child, parent) is not parent:
+                            reference[child] = None
+                assert index.owners == reference
         if event != "return":
             return
         code = frame.f_code
@@ -61,6 +75,9 @@ def observe(fn: Callable[[], T], policy: str) -> tuple[T, dict[str, Any]]:
         elif code.co_name == "rewrite_compose":
             node = frame.f_locals["root"]
             mod = reshape_generated if node.op is Ops.RESHAPE else expand_generated
+            if node.op is Ops.PERMUTE:
+                from tinygrad.uop import permute_generated
+                mod = permute_generated
             key = f"_{node.op.name.lower()}_valid"
             assert node.__dict__.get(key) is mod._PROVED
             assert frame.f_locals["inner1"].__dict__.get(key) is mod._PROVED
@@ -74,9 +91,11 @@ def observe(fn: Callable[[], T], policy: str) -> tuple[T, dict[str, Any]]:
     finally:
         sys.setprofile(None)
     assert passes
-    if policy in REUSE:
+    if tracks:
         assert counts["fallback"] == counts["full_scans"] == 0
         assert counts["parents"] + counts["order"] == len(passes)
+        if policy == "incremental":
+            assert counts["order_reads"] == 0 and counts["parents"] == len(passes) == 1
     return output, {"counts": dict(counts), "passes": passes}
 
 def worker(policy: str) -> dict[str, Any]:

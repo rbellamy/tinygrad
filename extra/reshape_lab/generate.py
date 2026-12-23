@@ -20,7 +20,10 @@ SPEC, OUTPUT = HERE / "reshape.tspec", HERE / "reshape_generated.py"
 SIG = {"all_nonnegative": (("Shape",), "Bool"), "rank": (("Shape",), "Int"),
        "product": (("Shape",), "Int"), "row_major_sequence": (("Tensor",), "Sequence"),
        "concat": (("Shape", "Shape"), "Shape"), "repeat": (("Sequence", "Int"), "Sequence"),
-       "RESHAPE": (("Tensor", "Shape"), "Tensor"), "EXPAND": (("Tensor", "Shape"), "Tensor")}
+       "RESHAPE": (("Tensor", "Shape"), "Tensor"), "EXPAND": (("Tensor", "Shape"), "Tensor"),
+       "PERMUTE": (("Tensor", "Axes"), "Tensor"), "permutation": (("Axes", "Int"), "Bool"),
+       "compose_axes": (("Axes", "Axes"), "Axes"), "reorder": (("Shape", "Axes"), "Shape"),
+       "reindex": (("Tensor", "Axes"), "Sequence")}
 
 def check(ok: bool, at: Node, message: str) -> None:
     if not ok:
@@ -34,7 +37,7 @@ def parameters(n: Node) -> dict[str, str]:
     env: dict[str, str] = {}
     for binding in (n[0], *(tail[0] for tail in n.children[1:])):
         name, kind = identifier(binding[0]), binding[1].text
-        check(name not in env and kind in ("Tensor", "Shape"), binding, f"duplicate or invalid binding {name}: {kind}")
+        check(name not in env and kind in ("Tensor", "Shape", "Axes"), binding, f"duplicate or invalid binding {name}: {kind}")
         env[name] = kind
     return env
 
@@ -53,6 +56,8 @@ def result_shape(op: Expr) -> Expr:
     if not op.args:
         return Expr("shape", "Shape", (op,))
     x, target = op.args
+    if op.name == "PERMUTE":
+        return Expr("reorder", "Shape", (result_shape(x), target))
     return concat(target, result_shape(x)) if op.name == "EXPAND" else target
 
 def expr(node: Node, env: dict[str, str]) -> Expr:
@@ -120,7 +125,7 @@ class Requirement:
 def predicate_args(node: Node, env: dict[str, str]) -> tuple[Expr, str, Expr | None]:
     a = expr(node[0], env)
     if len(node.children) == 1:
-        check(a.name == "all_nonnegative" and a.kind == "Bool", node, "expected a Boolean predicate")
+        check(a.name in ("all_nonnegative", "permutation") and a.kind == "Bool", node, "expected a Boolean predicate")
         return a, "", None
     cmp = node[1]
     b = expr(cmp[1], env)
@@ -202,7 +207,9 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
     key = n[0].text
     env = parameters(n[1])
     out = identifier(n[2][0])
-    check(key in ("RESHAPE", "EXPAND") and tuple(env.values()) == SIG[key][0], n, "expected a supported (Tensor, Shape) operation")
+    check(key in ("RESHAPE", "EXPAND", "PERMUTE") and tuple(env.values()) == SIG[key][0], n, "unsupported movement signature")
+    permute = key == "PERMUTE"
+    check(not permute or backend == "verified", n, "PERMUTE requires the verified backend")
     expand = key == "EXPAND"
     check(not expand or strategy == "transitive", n, "EXPAND requires the transitive strategy")
     token = f"_{key.lower()}_valid"
@@ -218,6 +225,10 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
         c = clause[0]
         if c.tag == "require":
             args = predicate_args(c[0], env)
+            if permute:
+                rank = Expr("rank", "Int", (Expr("shape", "Shape", (x,)),))
+                check(not clauses and args == (Expr("permutation", "Bool", (s, rank)), "", None), c,
+                      "PERMUTE requires exactly a bijection over the input rank")
             nonnegative |= args[0] == Expr("all_nonnegative", "Bool", (s,))
             if backend == "verified":
                 from verification import requirement
@@ -242,6 +253,8 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
             sequence = Expr("row_major_sequence", "Sequence", (x,))
             if expand:
                 sequence = Expr("repeat", "Sequence", (sequence, Expr("product", "Int", (s,))))
+            if permute:
+                sequence = Expr("reindex", "Sequence", (x, s))
             check({left, right} == {Expr("row_major_sequence", "Sequence", (y,)), sequence}, c,
                   "expected input/output sequence equation for " + key)
             observations.append("    return y == x * prod(s)" if expand else
@@ -259,6 +272,8 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
             if kind == "Shape":
                 terms.append('UOp.native("{0}.dtype in {1}", fmt=True).call('
                              f'uop.index({i}), UOp(Ops.PYLITERAL, arg=frozenset({shape_types})))')
+            if kind == "Axes":
+                terms.append(f'_bind("axes", uop.index({i}))')
         tensor_rule = UOP_HELPERS + predicate("structure_pattern", key, terms, []) + "\nTENSOR_RULE = (structure_pattern, structure)"
     else:
         patterns = {"Tensor": "UPat()", "Shape": f"UPat(dtype={shape_types})"}
@@ -275,6 +290,11 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
         shape_check = ('    if ps is not None and ps is not node.src[0]._shape:\n'
                        '        raise ValueError("foreign input shape")\n') if bound else ""
         shape_value = "node.src[0].shape if ps is None else ps" if bound else "node.src[0].shape"
+        if permute:
+            shape_check = ('    if node.op is not Ops.PERMUTE or len(node.src) != 2 or not _constant_axes(node.src[1]):\n'
+                           '        raise ValueError("invalid PERMUTE operands")\n' + shape_check +
+                           '    if ps is None:\n        ps = node.src[0].shape\n')
+            shape_value = "ps"
         if expand:
             shape_check = ('    if node.op is not OPERATION or len(node.src) != 2 or node.src[1].dtype not in _AXIS_DTYPES:\n'
                            '        raise ValueError("invalid EXPAND operands")\n' + shape_check +
@@ -288,14 +308,14 @@ def _certify(x_shape: Shape, s: Shape) -> bool:
 
 def infer_shape(x_shape: Shape, s: Shape) -> Shape:
     _certify(x_shape, s)
-    return {"s + x_shape" if expand else "s"}
+    return {"tuple(x_shape[int(i)] for i in s)" if permute else "s + x_shape" if expand else "s"}
 
 def infer_node(node: UOp{shape_arg}) -> Shape:
     # Only publish after every requirement runs. Exceptions leave no new evidence.
 {shape_check}    s = node.marg
     complete = _certify({shape_value}, s)
     node.__dict__["{token}"] = _PROVED if complete else _UNKNOWN
-    return {"s + ps" if expand else "s"}
+    return {"tuple(ps[int(i)] for i in s)" if permute else "s + ps" if expand else "s"}
 
 '''
         helper = f'''def defined(node: UOp) -> bool:
@@ -333,26 +353,42 @@ def infer_node(node: UOp{shape_arg}) -> Shape:
         flag = f" --spec expand.tspec --strategy transitive --backend {backend}"
         tensor_rule = f"OPERATION = Ops.EXPAND\n_AXIS_DTYPES = frozenset({shape_types})\n\n" + tensor_rule
         helper += PREFIX_HELPER
+    structure = "def structure() -> bool:\n    return True"
+    observable = f'''def preserves(x: bytes, y: bytes{", s: tuple[int, ...]" if expand else ""}) -> bool:
+    """Test only. Supply logical row-major bytes with matching element types."""
+{observations[0]}'''
+    if permute:
+        flag = " --spec permute.tspec --strategy transitive --backend verified"
+        structure = '''def _constant_axes(axes: UOp) -> bool:
+    return (axes.op is Ops.STACK and len(axes.src) >= 2 and
+            all(v.op is Ops.CONST and v.dtype == dtypes.weakint and type(v.arg) is int for v in axes.src))
+
+def structure(axes: UOp) -> bool:
+    return _constant_axes(axes) and sorted(v.arg for v in axes.src) == list(range(len(axes.src)))'''
+        observable = '''def preserves(x: bytes, y: bytes, shape: tuple[int, ...], order: tuple[int, ...]) -> bool:
+    """Test the reindex equation on row-major, one-byte elements."""
+    from itertools import product
+    if len(x) != prod(shape) or not proven(shape, order):
+        return False
+    strides = tuple(prod(shape[i+1:]) for i in order)
+    return y == bytes(x[sum(i*s for i,s in zip(idx, strides))] for idx in product(*(range(shape[j]) for j in order)))'''
     return f'''"""Generated from {key.lower()}.tspec. Regenerate with python3 generate.py{flag}."""
 {"from typing import Callable" + chr(10) if backend != "upat" else ""}from tinygrad.dtype import dtypes
 from {"math" if backend == "verified" else "tinygrad.helpers"} import {imports}
-from tinygrad.uop.ops import GroupOp, Ops, UOp, {"UPat, " if backend == "upat" else ""}resolve, sint
+from tinygrad.uop.ops import GroupOp, Ops, UOp, {"UPat, " if backend == "upat" else ""}{"resolve, " if not permute else ""}sint
 
 Shape = tuple[sint, ...]
 # The existing dtype dispatcher already implements y.dtype = x.dtype.
 assert Ops.{key} in GroupOp.PassthroughDType
 
-def structure() -> bool:
-    return True
+{structure}
 
 {tensor_rule}
 
 {inference}def proven(x_shape: Shape, s: Shape) -> bool:
 {proof_body}
 
-{helper}def preserves(x: bytes, y: bytes{", s: tuple[int, ...]" if expand else ""}) -> bool:
-    """Test only. Supply logical row-major bytes with matching element types."""
-{observations[0]}
+{helper}{observable}
 '''
 
 def emit_guards(guards: list[Expr], captures: dict[Expr, str], tests: list[str], strategy: Strategy) -> str:
@@ -426,6 +462,21 @@ def derive(operation: Node, lhs: Expr, rhs: Expr, guards: list[Expr], captures: 
         chain.append(base)
         base = base.args[0]
     expand = lhs.name == "EXPAND"
+    if lhs.name == "PERMUTE":
+        check(len(chain) == 2 and set(chain) == set(guards), operation, "need two verified permutations")
+        inner = chain[1]
+        axes = Expr("compose_axes", "Axes", (inner.args[1], lhs.args[1]))
+        check(rhs.args == (base, axes), operation, "expected inner axes indexed by outer axes")
+        return f"""    # Both orders are bijections on the same rank. Composition preserves bijectivity.
+    order = tuple({captures[inner]}.marg[i] for i in root.marg)
+    if order == tuple(range(len(order))):
+        return {bindings[base.name]}
+    axes = UOp(Ops.STACK, tuple({captures[inner]}.src[1].src[i] for i in root.marg))
+    result = {output}
+    if "_shape" not in (cache := result.__dict__):
+        cache["_shape"] = root.shape
+        cache["_permute_valid"] = _PROVED
+    return result"""
     if expand:
         check(len(chain) == 2 and rhs.args == (base, concat(lhs.args[1], chain[1].args[1])), operation,
               "composition must prepend the outer prefix before the inner prefix")
@@ -559,15 +610,16 @@ def law(n: Node, *, eliminate_dead: bool = True, strategy: Strategy = "independe
             value = expr(term[0] if term.tag == "validity" else term[0][0], env)
             check(value in captures, term, "valid() must refer to a matched operation")
             guards.append(value)
-    subject = "nested reshape" if op == "RESHAPE" else "expand"
+    subject = "nested reshape" if op == "RESHAPE" else op.lower()
     check((len(captures) == 1 and op == "RESHAPE") or set(guards) == set(captures), n,
           f"{subject} requires validity guards for each matched operation")
     for parent, operand in attributes:
         check(not operand.args and operand.name in bindings, n, "attribute needs a bound tensor")
         ref = read(operand)
         tests.extend((f"{ref}._shape is not None", f"{parent}.shape == {ref}.shape"))
-    if op == "EXPAND" and rhs.args:
-        check(rhs.name == op and not rhs.args[0].args and rhs.args[0].name in bindings, n, "expected a flat EXPAND")
+    check(op != "PERMUTE" or bool(rhs.args), n, "only PERMUTE composition is supported")
+    if op in ("EXPAND", "PERMUTE") and rhs.args:
+        check(rhs.name == op and not rhs.args[0].args and rhs.args[0].name in bindings, n, f"expected a flat {op}")
         output = f"root.replace(src=({read(rhs.args[0])}, axes))"
     elif rhs.args:
         check(rhs.name == lhs.name and all(not t.args and t.name in bindings for t in rhs.args), n, "expected a flat replacement")
@@ -679,8 +731,8 @@ if __name__ == "__main__":
         default = OUTPUT if args.strategy == "independent" else HERE / f"reshape_{args.strategy}.py"
         if args.backend != "upat":
             default = HERE / f"reshape_{args.strategy}_{args.backend}.py"
-        if args.spec.stem == "expand":
-            default = HERE / f"expand_{args.backend}.py"
+        if args.spec.stem in ("expand", "permute"):
+            default = HERE / f"{args.spec.stem}_{args.backend}.py"
         build(args.spec, args.out or default, args.check, eliminate_dead=not args.keep_dead_bindings, strategy=args.strategy, backend=args.backend)
     except ValueError as e:
         parser.error(str(e))

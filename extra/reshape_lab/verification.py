@@ -36,6 +36,12 @@ def scalar(e: Expr, names: dict[str, str]) -> UOp:
 
 def requirement(left: Expr, relation: str, right: Expr | None, names: dict[str, str], line: int, op: str = "RESHAPE") -> UOp:
     """A false violation proves the clause. An unknown must still run later checks."""
+    if op == "PERMUTE" and left.name == "permutation" and right is None:
+        axes, rank = (scalar(arg, names) for arg in left.args)
+        invalid = call("any(type(i) is not int for i in {0}) or sorted({0}) != list(range({1}))", axes, rank)
+        branch = UOp(Ops.IF, (invalid,))
+        return UOp(Ops.LINEAR, (atom(f"# line {line}"), branch, atom('raise ValueError(f"invalid permutation {s} for {x_shape}")'),
+                                 UOp(Ops.ENDIF, (branch,))))
     if right is None:
         if left.name != "all_nonnegative":
             raise ValueError("expected a dimension predicate")

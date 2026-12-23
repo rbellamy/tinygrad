@@ -39,7 +39,7 @@ def verify(policy: str) -> int:
         assert out is graph_rewrite(sink, replace, ctx=substitutions, enter_calls=enter)
         info = handoff.pending
         assert info is not None and info.sink is out
-        assert isinstance(info, FromOrder) == (policy == "order" or sink is not out)
+        assert isinstance(info, FromOrder) == (policy == "order" or (policy == "fused" and sink is not out))
         expected = Consumers(out, enter).discover()
         actual = info.owners if info.owners is not None else info.discover()
         assert all(k in actual and actual[k] is v for k, v in expected.items())
