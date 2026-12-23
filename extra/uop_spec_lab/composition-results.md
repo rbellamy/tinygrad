@@ -61,7 +61,7 @@ A better next experiment would reuse consumer information from an existing trave
 The experiment stages the same two [operation specifications](README.md) together. The [grammar](rules.ebnf) accepts an optional clause on the orientation of a law.
 
 ~~~text
-orient compose left_to_right in movement_cleanup if single_consumer
+orient compose in movement_cleanup if single_consumer
 ~~~
 
 The [generator](generate.py) accepts this policy for verified, two-node composition. It emits the [extra UOp check](verification.py) after the validity and binding checks, before allocating a replacement. The same transitive proof must still succeed. The decision about using a valid equality stays separate from the justification for that equality.

@@ -133,3 +133,29 @@ python3.11 -m pytest -n12 -q test/null/{test_uop_graph,test_uop_symbolic,test_dt
 ```
 
 The GitHub search for STACK, INDEX, weak promotion and stack_lane returned no matching issues or PRs in the queries tried. Recheck before submitting. Start with the weak-lane correction because both the wrong values and the fix can be demonstrated without GPU hardware.
+
+## CAST and BITCAST
+
+I tested the two [regressions and handwritten fixes](upstream-conversions.diff) on an isolated copy of [upstream d7cce01](https://github.com/tinygrad/tinygrad/tree/d7cce01a1796b5a0bea1888c22c3986f1e64c043) with CPython 3.11.18. The touched files match the [timing base](https://github.com/rbellamy/tinygrad/tree/7fddbdc19be8cb303b821841280d72b9785f3961). Both new tests failed before applying the code changes. The seven suites below passed with the handwritten patch. The generated integration on the timing base passed the same tests. Each run had 446 passes, 9 expected failures and 50 passing subtests. No open issue or pull request surfaced in searches for “sym_simple” with “cast”, “bitcast” with “shape”, or “cast” with “rounding”. Search coverage is incomplete.
+
+### CAST can skip the intermediate conversion
+
+The committed-constant rule in [symbolic.py](../../tinygrad/uop/symbolic.py) can see both CASTs before simplifying the inner one. With `graph_rewrite(root, sym_simple, bottom_up=True)`, a raw 257 converted through uint8 to int32 produced 257. Applying the intermediate dtype first produces 1. Float16 rounding of 2049.0 and conversion of 1.5 through int32 also distinguished the two orders. The default traversal already returned the expected results. This is a reproducible order-dependent simplifier defect. I would propose the small CAST fix and its regression test first. No incorrect public Tensor result was demonstrated.
+
+### BITCAST can discard an intermediate layout
+
+For a three-byte uint8 parameter, converting through uint32 and back cannot preserve a valid intermediate shape. The structural verifier accepts the graph. Asking for its shape raises an unsupported-size error. The unguarded simplifier returns the original input, eliminating the evidence of the error. Scalars have the same issue. A symbolic length in 1 through 8 gives no proof of divisibility, so the proposed rule keeps the chain. Four bytes fold correctly. The patch also conservatively retains a boolean intermediate.
+
+This is a contract question for upstream. If the pass assumes every layout was validated first, the fix may belong at an earlier validation boundary. The current test demonstrates that structural verification alone supplies no such guarantee. The [lab measurements](casts-results.md) quantify the cost of adding checks in the fold. Keep this discussion separate from the CAST correction.
+
+### Run the regressions
+
+Run from a disposable checkout at either revision with tinygrad test dependencies including Z3 and CPU LLVM. Set `PATCH` to the absolute path of [upstream-conversions.diff](upstream-conversions.diff).
+
+```bash
+export PYTHONPATH="$PWD" DEV=CPU:LLVM PARALLEL=0 SPEC=1 UPAT_COMPILE=1
+git apply --include='test/*' "$PATCH"
+python3.11 -m pytest -q -n12 test/null/test_uop_symbolic.py -k 'committed_cast or bitcast_layout'
+git apply --include='tinygrad/*' "$PATCH"
+python3.11 -m pytest -q -n12 test/null/{test_uop_graph,test_uop_symbolic,test_dtype_weak,test_uop_vmin_vmax,test_indexing}.py test/runtime/{test_range_movement,test_export}.py
+```

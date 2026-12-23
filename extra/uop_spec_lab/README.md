@@ -1,10 +1,33 @@
 # UOp specification lab
 
-Generate tinygrad shape inference, structural checks and movement rewrites for all five members of [GroupOp.Movement](../../tinygrad/uop/__init__.py), plus [STACK](stack.tspec) and [INDEX](index.tspec). The [RESHAPE](reshape.tspec), [EXPAND](expand.tspec), [PERMUTE](permute.tspec), [PAD](pad.tspec) and [SHRINK](shrink.tspec) specifications share a parser and generator. [Read the original RESHAPE measurements and proof limits](reshape-transitivity.md).
+Generate shape and dtype inference, structural checks and rewrites for all five members of [GroupOp.Movement](../../tinygrad/uop/__init__.py), plus [STACK](stack.tspec), [INDEX](index.tspec), [CAST](cast.tspec) and [BITCAST](bitcast.tspec). The [RESHAPE](reshape.tspec), [EXPAND](expand.tspec), [PERMUTE](permute.tspec), [PAD](pad.tspec) and [SHRINK](shrink.tspec) specifications share a parser and generator. [Read the original RESHAPE measurements and proof limits](reshape-transitivity.md).
 
 This directory is an opt-in lab. The installer stages copies of the tinygrad package in temporary directories. The default compiler in the checkout stays unchanged.
 
 For each UOp, [review findings against stock tinygrad](upstream.md). Record reproducible fixes, test opportunities, open questions and measurements separately from changes to the generator.
+
+## CAST and BITCAST
+
+[Results and limits](casts-results.md) · [Raw samples](casts-fresh.json) · [Backend checks and reuse](casts-trace.json) · [Upstream candidates](upstream.md#cast-and-bitcast)
+
+The [declarations](types.tdecl) describe the type of each operand, field and intrinsic. The [typed generator](typed.py) checks the four contracts and emits direct matcher predicates and rewrite guards. [Conversion lowering](conversions.py) supplies the supported CAST and BITCAST equations. The [installer](casts_lab.py) hooks those into dtype and shape inference, the shared structural verifier and the symbolic simplifier in temporary packages. The tinygrad pattern compiler still performs the final compilation.
+
+Run from the repository root on Linux with Python 3.11, Git history, NumPy, pytest, pytest-xdist and CPU LLVM. Select an available CPU for timing. Regenerating a parser requires the standard library and the checked-in seed. Verified operation generation also imports the local tinygrad checkout.
+
+```bash
+export PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 UPAT_COMPILE=1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+LAB=extra/uop_spec_lab
+python3.11 -B -S "$LAB/grammar.py" --check
+for op in stack index cast bitcast; do
+  python3.11 -B -S "$LAB/generate.py" --strategy transitive --backend verified --spec "$LAB/$op.tspec" --check
+done
+python3.11 -B -S "$LAB/compare_frontends.py"
+python3.11 -m pytest -q -n12 "$LAB"/test_*.py
+python3.11 "$LAB/casts_check.py" . --save /tmp/casts-trace.json
+python3.11 -B -S "$LAB/fresh_probe.py" . --casts --blocks 12 --cpu 3 --save /tmp/casts-fresh.json
+```
+
+Omit `--check` when regenerating. The two historical comparisons read older trees from Git. The timed worker uses only the staged package and standard library.
 
 ## STACK and INDEX
 
@@ -46,11 +69,11 @@ Drop the check flag to regenerate. The [tests](test_windows.py) mutate the speci
 
 ## Self-hosting EBNF parser
 
-[metagrammar.ebnf](metagrammar.ebnf) describes the EBNF dialect used in both grammar files. [rules.ebnf](rules.ebnf) describes the operation language used in the seven specifications. The two generated modules contain token and production tables for the same handwritten [lexer and parser engine](grammar.py). Regeneration and parsing use the Python standard library.
+[metagrammar.ebnf](metagrammar.ebnf) describes the EBNF dialect used in both grammar files. [rules.ebnf](rules.ebnf) describes the language of the type declarations and nine specifications. The two generated modules contain token and production tables for the same handwritten [lexer and parser engine](grammar.py). Regeneration and parsing use the Python standard library.
 
 1. The checked-in [metaparser](metaparser_generated.py) reads the metagrammar. This seed is required on a clean checkout. Restore it from Git if it is lost.
 2. The compiler builds a new metaparser and uses it to read the same file. It requires byte-identical Python from both generations before writing either module.
-3. The resulting metaparser reads `rules.ebnf` and builds the [operation parser](parser_generated.py). This parser reads `.tspec` files. [generate.py](generate.py) still checks types, recognizes supported laws and emits tinygrad code.
+3. The resulting metaparser reads `rules.ebnf` and builds the [operation parser](parser_generated.py). This parser reads `types.tdecl` and the `.tspec` files. [generate.py](generate.py) still checks types, recognizes supported laws and emits tinygrad code.
 
 Run from the repository root. The `-S` flag disables Python site initialization.
 
@@ -62,7 +85,7 @@ python3.11 -B -S extra/uop_spec_lab/compare_frontends.py
 
 The first command regenerates both parsers. The second checks both without writing files. The `generate.py` CLI also runs these steps in build or check mode for the selected operation. Calling `parse` directly compiles an edited grammar in memory when the saved operation parser is missing or stale.
 
-Only the [comparison](compare_frontends.py) needs Git history. It reads the previous handwritten EBNF reader at `9c240fe` and uses a simpler character class to read the new metagrammar independently. It checks the resulting seed, compares parse trees including source locations, removes each token in turn and checks all fourteen operation modules against the checked-in outputs.
+The [parser comparison](compare_frontends.py) needs Git history. It reads the previous handwritten EBNF reader at `9c240fe` and uses a simpler character class to read the new metagrammar independently. It checks the resulting seed, compares parse trees including source locations, removes each token in turn and checks all sixteen operation modules against the checked-in outputs.
 
 ### Original three-operation results on Python 3.11
 
@@ -83,7 +106,11 @@ The [five-operation experiment](window-results.md) retains the same grammar. Bot
 
 The start production is `file`. Alternatives are ordered. Postfix `?`, `*` and `+` mean optional, zero or more, and one or more. A `token` rule emits a named token. A `skip` rule consumes text while retaining line and column information. Lexical rules support quoted strings, Python regular expression character classes and parenthesized alternatives. The scanner takes the longest match across rules. Ties go to the first declared rule, with quoted terminals last. Keywords remain usable as names in identifier positions.
 
-For example, `requires rank(s) <= 2` uses a quoted operator from the syntax rules and a `NAT` from the lexical rules. The type checker requires two integers for comparisons and a Boolean result for a standalone predicate. The supported comparisons are `==` for constraints such as matching element counts and `<=` for upper bounds. Adding a quoted operator changes the lexer and parser. Its meaning still needs an implementation in the [Python checks](generate.py) and [UOp verifier](verification.py).
+[BITCAST](bitcast.tspec) uses a `NAT` in `requires itemsize(t) > 0`. A predicate must be a Boolean call or a comparison. Ordered integers support `==`, `!=`, `<`, `<=`, `>` and `>=`. Equatable dtypes support `==` and `!=`. A specific fold can require a stronger premise than the type checker does. For example, CAST identity requires equal dtypes. An edited law with unequal dtypes passes type checking and fails proof checking. The [tests](test_conversions.py) exercise all six relations in the three RESHAPE backends, including indeterminate symbolic inputs.
+
+[types.tdecl](types.tdecl) declares `Tensor` with shape and dtype fields. Runtime bindings are UOps. `Tensor*` explicitly permits a sequence of tensor operands. Python implements the primitive operations and the checker for supported equations. A signature by itself cannot introduce a new lowering. A law uses `when` with conjunctive premises. General disjunction and negation would need proof rules.
+
+An orientation such as `orient compose in movement_cleanup if single_consumer` activates the law as written. The other supported pass is `symbolic`. The generator rejects the wrong pass for an operation. The optional [consumer guard](consumer.py) requires one distinct immediate parent in the current traversal. It runs after validity checks. No reverse rewrite or alternative consumer policy is implemented. [What a consumer proves](casts-results.md#what-a-consumer-proves) describes the boundary between graph uses, buffer effects and execution order.
 
 ## Incremental consumer tracking and PERMUTE
 
