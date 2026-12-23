@@ -1,0 +1,158 @@
+{
+  "executed_lines": {
+    "generate.py": {
+      "shared": 292,
+      "pad_only": 0,
+      "shrink_only": 0
+    },
+    "verification.py": {
+      "shared": 81,
+      "pad_only": 0,
+      "shrink_only": 0
+    }
+  },
+  "PYTHON": {
+    "handwritten": {
+      "PAD": {
+        "merges": 0,
+        "elements": 44,
+        "programs": 2,
+        "binaries": [
+          "0a2bce18b714d37f9e2dd429c73b0d857a47cb547fc502eadd5b3ea38016ada3",
+          "21eabf2a1128c55cb435842e8283b6340e64d9a4ec47bb05fcaf71735c8e3889"
+        ]
+      },
+      "SHRINK": {
+        "merges": 0,
+        "elements": 27,
+        "programs": 2,
+        "binaries": [
+          "8bf3b4ec8a3d3782c6e2eefa88c9dd4b1c1bb558babb25dd07a6ecaba9abedd3",
+          "f706db423f89e7b48397932350ca81928891168adc5aa69d96bf403d505e2eda"
+        ]
+      }
+    },
+    "matched": {
+      "PAD": {
+        "merges": 0,
+        "elements": 44,
+        "programs": 2,
+        "binaries": [
+          "0a2bce18b714d37f9e2dd429c73b0d857a47cb547fc502eadd5b3ea38016ada3",
+          "21eabf2a1128c55cb435842e8283b6340e64d9a4ec47bb05fcaf71735c8e3889"
+        ]
+      },
+      "SHRINK": {
+        "merges": 1,
+        "elements": 27,
+        "programs": 2,
+        "binaries": [
+          "8bf3b4ec8a3d3782c6e2eefa88c9dd4b1c1bb558babb25dd07a6ecaba9abedd3",
+          "f706db423f89e7b48397932350ca81928891168adc5aa69d96bf403d505e2eda"
+        ]
+      }
+    },
+    "both": {
+      "PAD": {
+        "merges": 1,
+        "elements": 44,
+        "programs": 2,
+        "binaries": [
+          "0a2bce18b714d37f9e2dd429c73b0d857a47cb547fc502eadd5b3ea38016ada3",
+          "21eabf2a1128c55cb435842e8283b6340e64d9a4ec47bb05fcaf71735c8e3889"
+        ]
+      },
+      "SHRINK": {
+        "merges": 1,
+        "elements": 27,
+        "programs": 2,
+        "binaries": [
+          "8bf3b4ec8a3d3782c6e2eefa88c9dd4b1c1bb558babb25dd07a6ecaba9abedd3",
+          "f706db423f89e7b48397932350ca81928891168adc5aa69d96bf403d505e2eda"
+        ]
+      }
+    },
+    "joint": {
+      "certified": [
+        "RESHAPE",
+        "EXPAND",
+        "PERMUTE",
+        "PAD",
+        "SHRINK"
+      ],
+      "elements": 18
+    }
+  },
+  "CPU:LLVM": {
+    "handwritten": {
+      "PAD": {
+        "merges": 0,
+        "elements": 44,
+        "programs": 2,
+        "binaries": [
+          "550e8b027c1146aebdfbd0673f9ba07e3b760d7f2250cd6e25cb0a24045b66e9",
+          "258c54f0435e329a64fd8178371f426c05b6519ff3135fa9b79685e3c6d19b94"
+        ]
+      },
+      "SHRINK": {
+        "merges": 0,
+        "elements": 27,
+        "programs": 2,
+        "binaries": [
+          "83dbe9b1e37cbb29f7a9fefcff43d944bbea347b90a85a0d1108a8ecb8ee6747",
+          "a9980709063b54a8567b676c9a9b5ebef738a4fa475783e9103f9f7cbcbee109"
+        ]
+      }
+    },
+    "matched": {
+      "PAD": {
+        "merges": 0,
+        "elements": 44,
+        "programs": 2,
+        "binaries": [
+          "550e8b027c1146aebdfbd0673f9ba07e3b760d7f2250cd6e25cb0a24045b66e9",
+          "258c54f0435e329a64fd8178371f426c05b6519ff3135fa9b79685e3c6d19b94"
+        ]
+      },
+      "SHRINK": {
+        "merges": 1,
+        "elements": 27,
+        "programs": 2,
+        "binaries": [
+          "83dbe9b1e37cbb29f7a9fefcff43d944bbea347b90a85a0d1108a8ecb8ee6747",
+          "a9980709063b54a8567b676c9a9b5ebef738a4fa475783e9103f9f7cbcbee109"
+        ]
+      }
+    },
+    "both": {
+      "PAD": {
+        "merges": 1,
+        "elements": 44,
+        "programs": 2,
+        "binaries": [
+          "550e8b027c1146aebdfbd0673f9ba07e3b760d7f2250cd6e25cb0a24045b66e9",
+          "258c54f0435e329a64fd8178371f426c05b6519ff3135fa9b79685e3c6d19b94"
+        ]
+      },
+      "SHRINK": {
+        "merges": 1,
+        "elements": 27,
+        "programs": 2,
+        "binaries": [
+          "83dbe9b1e37cbb29f7a9fefcff43d944bbea347b90a85a0d1108a8ecb8ee6747",
+          "a9980709063b54a8567b676c9a9b5ebef738a4fa475783e9103f9f7cbcbee109"
+        ]
+      }
+    },
+    "joint": {
+      "certified": [
+        "RESHAPE",
+        "EXPAND",
+        "PERMUTE",
+        "PAD",
+        "SHRINK"
+      ],
+      "elements": 18
+    }
+  }
+}

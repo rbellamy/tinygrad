@@ -1,14 +1,33 @@
 # UOp specification lab
 
-Generate tinygrad shape inference, a structural verifier and movement rewrites from [RESHAPE](reshape.tspec), [EXPAND](expand.tspec) and [PERMUTE](permute.tspec). The generator can derive the validity of a replacement from a chain of verified operations. [Read the original RESHAPE measurements and proof limits](reshape-transitivity.md).
+Generate tinygrad shape inference, structural checks and movement rewrites for all five members of [GroupOp.Movement](../../tinygrad/uop/__init__.py). The [RESHAPE](reshape.tspec), [EXPAND](expand.tspec), [PERMUTE](permute.tspec), [PAD](pad.tspec) and [SHRINK](shrink.tspec) specifications share a parser and generator. [Read the original RESHAPE measurements and proof limits](reshape-transitivity.md).
 
 This directory is an opt-in lab. The installer stages copies of the tinygrad package in temporary directories. The default compiler in the checkout stays unchanged.
 
 For each UOp, [review findings against stock tinygrad](upstream.md). Record reproducible fixes, test opportunities, open questions and measurements separately from changes to the generator.
 
+## PAD and SHRINK
+
+[Fresh graph results and proof limits](window-results.md) · [Generated PAD](pad_verified.py) · [Generated SHRINK](shrink_verified.py) · [Value checks](windows_check.py) · [Candidate upstream patches](upstream.md#pad-and-shrink)
+
+The [installer](windows_lab.py) stages the two operations together and leaves all other movement rules at stock settings. The matched configuration keeps stock's choice of merges. The third configuration also merges nested PADs. Run from the repository root with CPython 3.11, NumPy, pytest, pytest-xdist and CPU LLVM. Select an available logical CPU for the timing run.
+
+```bash
+export PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 UPAT_COMPILE=1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+LAB=extra/uop_spec_lab
+for op in pad shrink; do
+  python3.11 "$LAB/generate.py" --spec "$LAB/$op.tspec" --strategy transitive --backend verified --check
+done
+python3.11 -m pytest -q -n12 "$LAB"/test_*.py
+python3.11 "$LAB/windows_check.py" . --save /tmp/window-trace.json
+python3.11 "$LAB/fresh_probe.py" . --windows --cpu 3 --blocks 12 --save /tmp/window-fresh.json
+```
+
+Drop the check flag to regenerate. The [tests](test_windows.py) mutate the specifications, compare both operations to independent integer and NumPy oracles and run the verified callbacks inside staged tinygrad.
+
 ## Self-hosting EBNF parser
 
-[metagrammar.ebnf](metagrammar.ebnf) describes the EBNF dialect used in both grammar files. [rules.ebnf](rules.ebnf) describes the operation language used in the three specifications. The two generated modules contain token and production tables for the same handwritten [lexer and parser engine](grammar.py). Regeneration and parsing use the Python standard library.
+[metagrammar.ebnf](metagrammar.ebnf) describes the EBNF dialect used in both grammar files. [rules.ebnf](rules.ebnf) describes the operation language used in the five specifications. The two generated modules contain token and production tables for the same handwritten [lexer and parser engine](grammar.py). Regeneration and parsing use the Python standard library.
 
 1. The checked-in [metaparser](metaparser_generated.py) reads the metagrammar. This seed is required on a clean checkout. Restore it from Git if it is lost.
 2. The compiler builds a new metaparser and uses it to read the same file. It requires byte-identical Python from both generations before writing either module.
@@ -24,9 +43,9 @@ python3.11 -B -S extra/uop_spec_lab/compare_frontends.py
 
 The first command regenerates both parsers. The second checks both without writing files. The `generate.py` CLI also runs these steps in build or check mode for the selected operation. Calling `parse` directly compiles an edited grammar in memory when the saved operation parser is missing or stale.
 
-Only the [comparison](compare_frontends.py) needs Git history. It reads the previous handwritten EBNF reader at `9c240fe` and uses a simpler character class to read the new metagrammar independently. It checks the resulting seed, compares parse trees including source locations, removes each token in turn and checks all ten operation modules against the checked-in outputs.
+Only the [comparison](compare_frontends.py) needs Git history. It reads the previous handwritten EBNF reader at `9c240fe` and uses a simpler character class to read the new metagrammar independently. It checks the resulting seed, compares parse trees including source locations, removes each token in turn and checks all twelve operation modules against the checked-in outputs.
 
-### Results on Python 3.11
+### Original three-operation results on Python 3.11
 
 Both readers produced identical trees for RESHAPE, EXPAND and PERMUTE. Across 436 single-token deletions, both rejected 428 and returned identical trees for eight. All six RESHAPE modules, three EXPAND modules and one PERMUTE module regenerated byte for byte. These checks cover the existing corpus and its mutations. They do not establish equivalence for every input.
 
@@ -39,7 +58,7 @@ Both readers produced identical trees for RESHAPE, EXPAND and PERMUTE. Across 43
 
 The frontend adds 37 maintained lines counting the metagrammar. This count excludes tests, the comparison script and the unchanged operation grammar. A [test](test_grammar.py) adds `//` comments to the EBNF dialect with one `skip` declaration, then rebuilds the operation parser in a fresh interpreter. This demonstrates where self-hosting helps when changing the grammar language.
 
-Adding operations tests a different cost. [GroupOp.Movement](../../tinygrad/uop/__init__.py) also includes PAD and SHRINK. The existing `parameters` production accepts a tensor, offsets and a shape. Both three-input declarations reach the generator, which currently rejects their signatures. They share a per-axis bounds check with the two shapes exchanged. PAD must fit the input inside the output, and SHRINK must fit the output inside the input. See [tinygrad's checks](../../tinygrad/uop/ops.py). Extending the generator to handle these constraints and the distinct data semantics is future work.
+The [five-operation experiment](window-results.md) retains the same grammar. Both readers agreed on 766 deletions, including 752 shared rejections. All twelve modules regenerated byte for byte.
 
 ### Grammar conventions
 
