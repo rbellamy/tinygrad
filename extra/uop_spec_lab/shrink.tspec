@@ -1,0 +1,16 @@
+# o is an offset, s is the final size. fits checks equal ranks and per-axis containment.
+operation SHRINK(x: Tensor, o: Shape, s: Shape) -> y: Tensor {
+  requires all_nonnegative(o)
+  requires all_nonnegative(s)
+  requires all_nonnegative(x.shape)
+  requires fits(o, s, x.shape)
+  derives y.shape = s
+  derives y.dtype = x.dtype
+  preserves row_major_sequence(y) == slice_at(x, o, s)
+}
+
+law compose(x: Tensor, a: Shape, m: Shape, b: Shape, s: Shape)
+  when valid(SHRINK(x, a, m)) and valid(SHRINK(SHRINK(x, a, m), b, s))
+  SHRINK(SHRINK(x, a, m), b, s) == SHRINK(x, add_offsets(a, b), s)
+
+orient compose left_to_right in movement_cleanup

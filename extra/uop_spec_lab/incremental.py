@@ -54,7 +54,8 @@ def stage_permute(tree: Path, generated: str) -> None:
             raise ValueError("unrecognized PERMUTE rule")
         path.write_text(swap(src, old, f"  {rule},\n"))
     path = out / "consumer.py"
-    path.write_text(swap(path.read_text(), "or child.op is Ops.EXPAND:", "or child.op is Ops.EXPAND or child.op is Ops.PERMUTE:"))
+    if path.exists():
+        path.write_text(swap(path.read_text(), "or child.op is Ops.EXPAND:", "or child.op is Ops.EXPAND or child.op is Ops.PERMUTE:"))
 
 def prepare(repo: Path, base: Path) -> dict[str, Path]:
     trees = prepare_reuse(repo, base)

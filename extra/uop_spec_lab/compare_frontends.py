@@ -69,12 +69,13 @@ def compare(tmp: Path) -> None:
         stem = "generated" if strategy == "independent" else strategy
         build(SPEC, HERE / f"reshape_{stem}.py", verify=True, strategy=strategy)
     targets: dict[str, tuple[Backend, ...]] = {
-        "reshape": ("uop", "verified"), "expand": ("upat", "uop", "verified"), "permute": ("verified",)}
+        "reshape": ("uop", "verified"), "expand": ("upat", "uop", "verified"), "permute": ("verified",),
+        "pad": ("verified",), "shrink": ("verified",)}
     for op, backends in targets.items():
         stem = "reshape_transitive" if op == "reshape" else op
         for backend in backends:
             build(HERE / f"{op}.tspec", HERE / f"{stem}_{backend}.py", verify=True, strategy="transitive", backend=backend)
-    print("All ten generated operation modules match")
+    print("All twelve generated operation modules match")
     print("Nonblank lines excluding full-line comments, before -> after")
     print("  Handwritten frontend Python", lines(old.read_bytes()), "->", lines((HERE / "grammar.py").read_bytes()))
     print("  Operation generator", lines(previous("generate.py")), "->", lines((HERE / "generate.py").read_bytes()))

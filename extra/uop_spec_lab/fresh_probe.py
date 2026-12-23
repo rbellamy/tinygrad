@@ -82,6 +82,7 @@ def main() -> None:
     mode_group.add_argument("--composition", action="store_true", help="compare composition policies on both verified operations")
     mode_group.add_argument("--reuse", action="store_true", help="compare consumer discovery and traversal reuse across graph sizes")
     mode_group.add_argument("--mutation", action="store_true", help="track live consumers as inlining changes the graph")
+    mode_group.add_argument("--windows", action="store_true", help="compare PAD and SHRINK on fresh views and exports")
     parser.add_argument("--save", type=Path, required=True)
     args = parser.parse_args()
     if not __debug__ or sys.version_info[:2] != (3, 11) or args.blocks < 2:
@@ -90,6 +91,11 @@ def main() -> None:
     data = machine(args.cpu)
     keys, metrics, module, mode = VERIFICATION, METRICS, "reshape_generated.py", "--worker"
     dev = "PYTHON"
+    if args.windows:
+        from windows_lab import CONFIGS as window_keys
+        from windows_bench import METRICS as window_metrics, WIDTH as window_width
+        keys, metrics, mode, dev = window_keys, window_metrics, "--windows-worker", "CPU:LLVM"
+        data["env"].update(DEV=dev, SCACHE=0, CACHELEVEL=0, CCACHE=0, PARALLEL=0)
     if args.mutation:
         from incremental import KEYS, prepare as prepare_reuse
         from mutation_bench import METRICS as mutation_metrics, WIDTH, GROUP
@@ -109,9 +115,13 @@ def main() -> None:
         from expand_lab import CONFIGS, METRICS as expand_metrics
         keys, metrics, module, mode = CONFIGS, expand_metrics, "expand_generated.py", "--expand-worker"
     sequences = orders(args.blocks, configurations=keys)
+    rounds = len(sequences) // args.blocks
     rows = []
     with TemporaryDirectory() as tmp:
-        if args.reuse or args.mutation:
+        if args.windows:
+            from windows_lab import prepare as prepare_windows
+            trees = prepare_windows(repo, Path(tmp))
+        elif args.reuse or args.mutation:
             trees = prepare_reuse(repo, Path(tmp))
         elif args.composition:
             from composition import prepare as prepare_policies
@@ -123,7 +133,13 @@ def main() -> None:
             trees = prepare(repo, Path(tmp), True, True)
         data.update(batch=BATCH, units="ns per graph", source_sha256=source_digest(repo),
                     staged_sources={k: source_digest(v) for k,v in trees.items()})
-        if args.mutation:
+        if args.windows:
+            data.update(batch={"shape": BATCH, "sole": BATCH, "shared": BATCH, "wide": BATCH // window_width, "compile": 1},
+                        chains_per_wide_graph=window_width, rounds=rounds, compile_n="11 warmup, then 12..17",
+                        modules={k: {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+                                     for p in sorted((v / "tinygrad/uop").glob("*_generated.py"))}
+                                 for k, v in trees.items()})
+        elif args.mutation:
             data.update(batch=1, chains=WIDTH, group_size=GROUP, compile_n="11 warmup, then 12..21",
                         modules={k: {name: hashlib.sha256(p.read_bytes()).hexdigest()
                                      for name in ("codegen/prepare.py", "uop/consumer.py", "uop/consumer_reuse.py",
@@ -152,13 +168,13 @@ def main() -> None:
             samples = {k: {"ns": {m: [] for m in metrics}} for k in keys}
             with ExitStack() as stack:
                 workers: dict[str, subprocess.Popen[str]] = {}
-                for k in sequences[10*block]:
+                for k in sequences[rounds*block]:
                     tree = trees[k]
                     p = workers[k] = stack.enter_context(subprocess.Popen(
                         [sys.executable, str(Path(__file__).resolve()), mode], cwd=tree, env=env(tree, dev),
                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True))
                     request(p)  # prime the matcher and all fixture types before switching workers
-                for order in sequences[10*block:10*(block+1)]:
+                for order in sequences[rounds*block:rounds*(block+1)]:
                     for k in order:
                         for metric, value in zip(metrics, request(workers[k]), strict=True):
                             samples[k]["ns"][metric].append(value)
@@ -189,5 +205,8 @@ if __name__ == "__main__":
     elif sys.argv[1:] == ["--mutation-worker"]:
         from mutation_bench import worker as mutation_worker
         mutation_worker()
+    elif sys.argv[1:] == ["--windows-worker"]:
+        from windows_bench import worker as windows_worker
+        windows_worker(BATCH)
     else:
         main()

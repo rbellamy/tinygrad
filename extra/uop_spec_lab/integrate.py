@@ -31,7 +31,8 @@ def change(name: str, src: str, *, node_inference: bool = False, direct: bool = 
                 swap(signature, signature + "|_Predicate")
         start = src.index(f"        case Ops.{op}:\n")
         end = src.index("        case Ops.", start+1)
-        expected = "bad reshape" if op == "RESHAPE" else "return tuple(self.marg) + ps"
+        expected = {"RESHAPE": "bad reshape", "EXPAND": "return tuple(self.marg) + ps",
+                    "PAD": "invalid pad", "SHRINK": "invalid shrink"}[op]
         if expected not in src[start:end] or end-start > 600:
             raise ValueError("unrecognized shape implementation")
         if reuse_shape:

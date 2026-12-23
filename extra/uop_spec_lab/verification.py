@@ -6,7 +6,8 @@ order. These programs operate on shape tuples, never on device buffers.
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
-from tinygrad.uop.ops import Ops, PatternMatcher, UOp, UPat, graph_rewrite
+from tinygrad.uop import Ops
+from tinygrad.uop.ops import PatternMatcher, UOp, UPat, graph_rewrite
 from tinygrad.uop.upat import pm_renderer
 
 if TYPE_CHECKING:
@@ -42,7 +43,13 @@ def requirement(left: Expr, relation: str, right: Expr | None, names: dict[str, 
         branch = UOp(Ops.IF, (invalid,))
         return UOp(Ops.LINEAR, (atom(f"# line {line}"), branch, atom('raise ValueError(f"invalid permutation {s} for {x_shape}")'),
                                  UOp(Ops.ENDIF, (branch,))))
-    if right is None:
+    if right is None and left.name == "fits" and op in ("PAD", "SHRINK"):
+        # A strict zip rejects unequal ranks, including a trailing axis in either operand.
+        shape = call("zip({0}, {1}, {2}, strict=True)", *(scalar(arg, names) for arg in left.args))
+        end = call("({0} + {1})", atom("offset"), atom("extent"))
+        violation = UOp(Ops.CMPLT, (atom("limit"), end))
+        message = f"invalid {op.lower()} at offset {{o}}"
+    elif right is None:
         if left.name != "all_nonnegative":
             raise ValueError("expected a dimension predicate")
         shape = scalar(left.args[0], names)
@@ -67,7 +74,8 @@ def requirement(left: Expr, relation: str, right: Expr | None, names: dict[str, 
         UOp(Ops.STORE, (atom("complete"), atom("False"))), UOp(Ops.ENDIF, (may_fail,)),
     ))
     if right is None:
-        clause = call("for d in {0}:\n{1}", shape, clause)
+        target = "offset, extent, limit" if left.name == "fits" else "d"
+        clause = call("for " + target + " in {0}:\n{1}", shape, clause)
     return UOp(Ops.LINEAR, (atom(f"# line {line}"), clause))
 
 def certification(clauses: list[UOp]) -> UOp:
@@ -140,8 +148,8 @@ def render(program: UOp, *, optimize: bool = True) -> str:
             lines.append(f"{indent}if {inline(u.src[0])}:")
         elif u.op is Ops.STORE:
             lines.append(f"{indent}{inline(u.src[0])} = {inline(u.src[1])}")
-        elif u.op is Ops.CALL and not u.arg.inline and u.body.arg.code == "for d in {0}:\n{1}":
-            lines.append(f"{indent}for d in {inline(u.src[1])}:")
+        elif u.op is Ops.CALL and not u.arg.inline and u.body.arg.code.startswith("for "):
+            lines.append(indent + u.body.arg.code.splitlines()[0].format(inline(u.src[1])))
             emit(u.src[2], depth + 1)
         else:
             lines.append(indent + inline(u))
@@ -149,7 +157,8 @@ def render(program: UOp, *, optimize: bool = True) -> str:
     def inline(u: UOp) -> str:
         if u.op is not Ops.CALL or not u.arg.inline:
             raise ValueError(f"unlowered verifier node {u.op}")
-        return u.body.arg.code
+        code: str = u.body.arg.code
+        return code
 
     emit(out, 1)
     return "\n".join(lines)
