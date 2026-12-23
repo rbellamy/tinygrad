@@ -1,4 +1,4 @@
-# Specification-driven movement operations
+# UOp specification lab
 
 Generate tinygrad shape inference, a structural verifier and movement rewrites from [RESHAPE](reshape.tspec), [EXPAND](expand.tspec) and [PERMUTE](permute.tspec). The generator can derive the validity of a replacement from a chain of verified operations. [Read the original RESHAPE measurements and proof limits](reshape-transitivity.md).
 
@@ -13,8 +13,8 @@ This directory is an opt-in lab. The installer stages copies of the tinygrad pac
 Run these commands from the repository root to regenerate just the lexer and check it.
 
 ```bash
-python3.11 extra/reshape_lab/grammar.py
-python3.11 extra/reshape_lab/grammar.py --check
+python3.11 extra/uop_spec_lab/grammar.py
+python3.11 extra/uop_spec_lab/grammar.py --check
 ```
 
 The `generate.py` CLI also regenerates the lexer before generating an operation. Its `--check` mode verifies both artifacts without writing files. Direct calls to `parse` compile an edited grammar in memory if the saved lexer is missing or out of date. The [tests](test_grammar.py) exercise both paths.
@@ -31,7 +31,7 @@ The verified backend supports PERMUTE with concrete axes, symbolic dimension siz
 # From the repository root in a CPython 3.11 environment with NumPy, pytest, pytest-xdist and CPU:LLVM.
 # Select a logical CPU in your process affinity mask.
 export PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 UPAT_COMPILE=1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
-LAB=extra/reshape_lab
+LAB=extra/uop_spec_lab
 CPU=3
 python3.11 "$LAB/generate.py" --spec "$LAB/permute.tspec" --strategy transitive --backend verified --check
 python3.11 -m pytest -q -n12 "$LAB"/test_*.py
@@ -63,7 +63,7 @@ done
 ```bash
 # From the repository root with CPython 3.11 and CPU:LLVM. Pick an available logical CPU.
 export PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 UPAT_COMPILE=1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
-LAB=extra/reshape_lab
+LAB=extra/uop_spec_lab
 python3.11 -m pytest -q -n12 "$LAB"/test_*.py
 python3.11 "$LAB/reuse_check.py" . --save /tmp/reuse-trace.json
 python3.11 "$LAB/fresh_probe.py" . --reuse --cpu 3 --blocks 10 --save /tmp/reuse-fresh.json
@@ -77,7 +77,7 @@ python3.11 "$LAB/reuse_cost.py" . --cpu 3 --save /tmp/reuse-cost.json
 ```bash
 # From the repository root. CPU:LLVM is required. Pick an available logical CPU.
 export PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 UPAT_COMPILE=1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
-LAB=extra/reshape_lab
+LAB=extra/uop_spec_lab
 python3.11 -m pytest -q -n12 "$LAB"/test_*.py
 python3.11 "$LAB/composition_check.py" . --save /tmp/composition-trace.json
 python3.11 "$LAB/fresh_probe.py" . --composition --cpu 3 --blocks 12 --save /tmp/composition-fresh.json
@@ -103,7 +103,7 @@ The fork's EXPAND UOp prepends axes. The tensor API handles alignment and single
 ```bash
 # From the repository root on CPython 3.11. Choose an available logical CPU.
 export PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 UPAT_COMPILE=1 PYTHONDONTWRITEBYTECODE=1
-LAB=extra/reshape_lab
+LAB=extra/uop_spec_lab
 for backend in upat uop verified; do
   python3.11 "$LAB/generate.py" --spec "$LAB/expand.tspec" --strategy transitive --backend "$backend" --check
 done
@@ -128,7 +128,7 @@ python3.11 "$LAB/integrate.py" . "$TMP/trial" --generated "$LAB/expand_verified.
 ```bash
 # From the root of the fork. Adjust CPU affinity to suit the host.
 export PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 UPAT_COMPILE=1 PYTHONDONTWRITEBYTECODE=1
-LAB=extra/reshape_lab
+LAB=extra/uop_spec_lab
 python3.11 "$LAB/generate.py" --backend verified --strategy transitive --check
 python3.11 -m pytest -x -q -n12 "$LAB"/test_*.py
 python3.11 "$LAB/strategy_check.py" . --verification --cpu --save /tmp/verification-trace.json
@@ -145,7 +145,7 @@ The four implementations are `handwritten`, `upat`, `uop` and `verified`. The co
 
 ```bash
 # From the repository root. Omit --cpu 3 on systems where that CPU is unavailable.
-LAB=extra/reshape_lab
+LAB=extra/uop_spec_lab
 python3.11 "$LAB/generate.py" --backend uop --strategy transitive --check
 PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 python3.11 -m pytest -x -q -n12 "$LAB"/test_*.py
 python3.11 "$LAB/strategy_check.py" . --backends --cpu --save /tmp/backend-trace.json
@@ -157,11 +157,11 @@ To try [the generated builders](reshape_transitive_uop.py) in the demo below, su
 
 ## Run with Python 3.11
 
-Use the repository root as the working directory. The tested base is [rbellamy/tinygrad at 7fddbdc19be8](https://github.com/rbellamy/tinygrad/commit/7fddbdc19be8cb303b821841280d72b9785f3961). The earlier backends use only the Python standard library during generation. If using the standalone archive, set LAB to the extracted reshape_lab directory instead.
+Use the repository root as the working directory. The tested base is [rbellamy/tinygrad at 7fddbdc19be8](https://github.com/rbellamy/tinygrad/commit/7fddbdc19be8cb303b821841280d72b9785f3961). The earlier backends use only the Python standard library during generation. If using the standalone archive, set `LAB` to the directory containing the extracted `rules.ebnf`.
 
 ```bash
 TG="$PWD"
-LAB="$TG/extra/reshape_lab"
+LAB="$TG/extra/uop_spec_lab"
 python3.11 -V
 for mode in independent cse facts transitive; do
   python3.11 "$LAB/generate.py" --strategy "$mode" --check
