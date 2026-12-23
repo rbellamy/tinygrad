@@ -1,0 +1,37 @@
+{
+  "base": "e1fa6c7f783d41565648c336f81c54161cfbbe02",
+  "files": {
+    "grammar.py": {
+      "prior": 94,
+      "current": 94,
+      "retained": 94,
+      "reshape": 60,
+      "expand": 60,
+      "both": 60
+    },
+    "generate.py": {
+      "prior": 589,
+      "current": 676,
+      "retained": 551,
+      "reshape": 379,
+      "expand": 360,
+      "both": 336
+    },
+    "verification.py": {
+      "prior": 141,
+      "current": 145,
+      "retained": 136,
+      "reshape": 83,
+      "expand": 70,
+      "both": 70
+    }
+  },
+  "total": {
+    "prior": 824,
+    "current": 915,
+    "retained": 781,
+    "reshape": 522,
+    "expand": 490,
+    "both": 466
+  }
+}

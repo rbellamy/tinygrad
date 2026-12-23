@@ -1,8 +1,35 @@
-# A specification-driven RESHAPE experiment
+# Specification-driven movement operations
 
-Generate tinygrad shape inference, a structural verifier and two movement rewrites from [one attributed specification](reshape.tspec). The fourth validation strategy derives the validity of a replacement from the matched reshape chain. [Read the measurements and proof limits](reshape-transitivity.md).
+Generate tinygrad shape inference, a structural verifier and movement rewrites from [RESHAPE](reshape.tspec) and [EXPAND](expand.tspec). The generator can derive the validity of a replacement from a chain of verified operations. [Read the original RESHAPE measurements and proof limits](reshape-transitivity.md).
 
 This directory is an opt-in lab. The installer stages copies of the tinygrad package in temporary directories. The default compiler in the checkout stays unchanged.
+
+## EXPAND
+
+[Results, reuse and verification](expand-results.md) · [Generated UPat](expand_upat.py) · [Direct predicate UOps](expand_uop.py) · [Verifier UOps](expand_verified.py)
+
+The fork's EXPAND UOp prepends axes. The tensor API handles alignment and singleton broadcasting separately. The lab checks nonnegative prefixes and adds two optional movement laws. Stock tinygrad has neither EXPAND cleanup law. The fresh-graph harness therefore compares the four backends, a [handwritten control](expand_control.py) doing the same checked merge, and workloads with the stock rules.
+
+```bash
+# From the repository root on CPython 3.11. Choose an available logical CPU.
+export PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 UPAT_COMPILE=1 PYTHONDONTWRITEBYTECODE=1
+LAB=extra/reshape_lab
+for backend in upat uop verified; do
+  python3.11 "$LAB/generate.py" --spec "$LAB/expand.tspec" --strategy transitive --backend "$backend" --check
+done
+python3.11 -m pytest -q -n12 "$LAB"/test_*.py
+python3.11 "$LAB/expand_check.py" . --save /tmp/expand-trace.json
+python3.11 "$LAB/measure_reuse.py" --save /tmp/expand-reuse.json
+python3.11 "$LAB/fresh_probe.py" . --expand --cpu 3 --blocks 16 --save /tmp/expand-fresh.json
+```
+
+Omit `--check` to regenerate the Python modules. The reuse script needs Git history through the preceding RESHAPE experiment. The CPU checks use LLVM. To inspect a single implementation in isolation, run the following from the same shell.
+
+```bash
+TMP="$(mktemp -d)"
+python3.11 "$LAB/integrate.py" . "$TMP/trial" --generated "$LAB/expand_verified.py"
+(cd "$TMP/trial" && PYTHONPATH="$PWD" python3.11 -c 'from tinygrad import Tensor; print(Tensor([1,2,3]).expand(2,3).expand(4,2,3).tolist())')
+```
 
 ## UOp verification
 

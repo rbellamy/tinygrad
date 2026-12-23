@@ -1,0 +1,776 @@
+{
+  "source_sha256": {
+    "ops.py": "f0a415ab4bf9e49045c75277c33083e8e4ceaeede4e7678dbe1ec618c3e9b1af",
+    "spec.py": "1b91108b03d47ba57a0016684e52ba960902ab0a0a9303ea529d993302e9e740",
+    "movement.py": "dc2bd9ac8cb0fc5cc7a2fb501d5500e69d74b8845692c972ff1067d18f121ca1",
+    "upat.py": "3bc5d4b7a53d15899deb8f9d593dd1bf197b112878e933450e247ad9e8b65651"
+  },
+  "PYTHON": {
+    "handwritten": {
+      "tensor": {
+        "data": [
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ]
+        ],
+        "compositions": 0,
+        "export": "%0 = extern 24 slot=0 dtype=i32 device=PYTHON\n%1 = reshape %0 [4 2 3]\n%2 = extern 3 slot=1 dtype=i32 device=PYTHON\n%3 = expand %2 2\n%4 = expand %3 4\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "instructions": [
+          "%0 = param 24 slot=0 dtype=i32 device=PYTHON\n%1 = param 3 slot=1 dtype=i32 device=PYTHON\n%2 = cast 3 dtype=i32\n%3 = special %2 name=lidx1\n%4 = index %1 %3\n%5 = load %4\n%6 = cast 8 dtype=i32\n%7 = special %6 name=lidx0\n%8 = mulacc %7 %2 %3\n%9 = index %0 %8\n%10 = cast 10 dtype=i32\n%11 = add %5 %10\n%12 = store %9 %11\n%13 = sink %12 name=E_8_3 applied_opts=[`tinygrad.codegen.opt:Opt(op=OptOps.SPLIT, axis=0, arg=(8, AxisType.LOCAL))` `tinygrad.codegen.opt:Opt(op=OptOps.SPLIT, axis=0, arg=(3, AxisType.LOCAL))`] estimates=`tinygrad.renderer:Estimates(ops=24, lds=108, mem=108)` optimized=true\n%14 = linear 24 %0 3 %1 %2 %3 %4 %5 8 %6 %7 %8 %9 10 %10 %11 %12 %13"
+        ],
+        "objects": [
+          "f8dc654d607c3cc1d53e176128d7da797aebbf48917009e9a025769bb64a2831"
+        ],
+        "sources": [
+          "968552bec0138aac03f314f745901468a59d8a7bf0ec68c06bc3642663169048"
+        ]
+      },
+      "graphs": {
+        "cases": 2304,
+        "legal": 1764,
+        "stock_negative_accepted": 540,
+        "matcher_sources": [],
+        "shared_consumer": true,
+        "dynamic_shape": true,
+        "negative_policy": "accepted"
+      }
+    },
+    "upat": {
+      "tensor": {
+        "data": [
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ]
+        ],
+        "compositions": 1,
+        "export": "%0 = extern 24 slot=0 dtype=i32 device=PYTHON\n%1 = reshape %0 [4 2 3]\n%2 = extern 3 slot=1 dtype=i32 device=PYTHON\n%3 = expand %2 2\n%4 = expand %3 4\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "instructions": [
+          "%0 = param 24 slot=0 dtype=i32 device=PYTHON\n%1 = param 3 slot=1 dtype=i32 device=PYTHON\n%2 = cast 3 dtype=i32\n%3 = special %2 name=lidx1\n%4 = index %1 %3\n%5 = load %4\n%6 = cast 8 dtype=i32\n%7 = special %6 name=lidx0\n%8 = mulacc %7 %2 %3\n%9 = index %0 %8\n%10 = cast 10 dtype=i32\n%11 = add %5 %10\n%12 = store %9 %11\n%13 = sink %12 name=E_8_3 applied_opts=[`tinygrad.codegen.opt:Opt(op=OptOps.SPLIT, axis=0, arg=(8, AxisType.LOCAL))` `tinygrad.codegen.opt:Opt(op=OptOps.SPLIT, axis=0, arg=(3, AxisType.LOCAL))`] estimates=`tinygrad.renderer:Estimates(ops=24, lds=108, mem=108)` optimized=true\n%14 = linear 24 %0 3 %1 %2 %3 %4 %5 8 %6 %7 %8 %9 10 %10 %11 %12 %13"
+        ],
+        "objects": [
+          "f8dc654d607c3cc1d53e176128d7da797aebbf48917009e9a025769bb64a2831"
+        ],
+        "sources": [
+          "968552bec0138aac03f314f745901468a59d8a7bf0ec68c06bc3642663169048"
+        ]
+      },
+      "graphs": {
+        "cases": 2304,
+        "legal": 1764,
+        "rejected": 540,
+        "matcher_sources": [
+          "def compiled_match(uop, ctx):\n  if (uop.op is a0 and len(uop.src) == 2 and True and uop.src[1].dtype in a1) and (_ret:=_fxn()) is not None: return _ret\n  return None",
+          "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[0].op is a0 and len(uop.src[0].src) == 2 and True and (_ret:=_fxn(root=uop, inner1=uop.src[0], v_x=uop.src[0].src[0])) is not None: return _ret\n  return None",
+          "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[1].op is a1 and len(uop.src[1].src) == 0 and (_ret:=_fxn(root=uop, v_x=uop.src[0])) is not None: return _ret\n  return None"
+        ],
+        "shared_consumer": true,
+        "dynamic_shape": true,
+        "negative_policy": "rejected"
+      }
+    },
+    "uop": {
+      "tensor": {
+        "data": [
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ]
+        ],
+        "compositions": 1,
+        "export": "%0 = extern 24 slot=0 dtype=i32 device=PYTHON\n%1 = reshape %0 [4 2 3]\n%2 = extern 3 slot=1 dtype=i32 device=PYTHON\n%3 = expand %2 2\n%4 = expand %3 4\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "instructions": [
+          "%0 = param 24 slot=0 dtype=i32 device=PYTHON\n%1 = param 3 slot=1 dtype=i32 device=PYTHON\n%2 = cast 3 dtype=i32\n%3 = special %2 name=lidx1\n%4 = index %1 %3\n%5 = load %4\n%6 = cast 8 dtype=i32\n%7 = special %6 name=lidx0\n%8 = mulacc %7 %2 %3\n%9 = index %0 %8\n%10 = cast 10 dtype=i32\n%11 = add %5 %10\n%12 = store %9 %11\n%13 = sink %12 name=E_8_3 applied_opts=[`tinygrad.codegen.opt:Opt(op=OptOps.SPLIT, axis=0, arg=(8, AxisType.LOCAL))` `tinygrad.codegen.opt:Opt(op=OptOps.SPLIT, axis=0, arg=(3, AxisType.LOCAL))`] estimates=`tinygrad.renderer:Estimates(ops=24, lds=108, mem=108)` optimized=true\n%14 = linear 24 %0 3 %1 %2 %3 %4 %5 8 %6 %7 %8 %9 10 %10 %11 %12 %13"
+        ],
+        "objects": [
+          "f8dc654d607c3cc1d53e176128d7da797aebbf48917009e9a025769bb64a2831"
+        ],
+        "sources": [
+          "968552bec0138aac03f314f745901468a59d8a7bf0ec68c06bc3642663169048"
+        ]
+      },
+      "graphs": {
+        "cases": 2304,
+        "legal": 1764,
+        "rejected": 540,
+        "matcher_sources": [
+          "def compiled_match(uop, ctx):\n  if (uop.op is a0 and len(uop.src) == 2 and uop.src[1].dtype in a1) and (_ret:=_fxn()) is not None: return _ret\n  return None",
+          "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[0].op is a0 and len(uop.src[0].src) == 2 and (_ret:=_fxn(root=uop, inner1=uop.src[0], v_x=uop.src[0].src[0])) is not None: return _ret\n  return None",
+          "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[1].op is a1 and len(uop.src[1].src) == 0 and (_ret:=_fxn(root=uop, v_x=uop.src[0])) is not None: return _ret\n  return None"
+        ],
+        "shared_consumer": true,
+        "dynamic_shape": true,
+        "negative_policy": "rejected"
+      }
+    },
+    "control": {
+      "tensor": {
+        "data": [
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ]
+        ],
+        "compositions": 1,
+        "export": "%0 = extern 24 slot=0 dtype=i32 device=PYTHON\n%1 = reshape %0 [4 2 3]\n%2 = extern 3 slot=1 dtype=i32 device=PYTHON\n%3 = expand %2 2\n%4 = expand %3 4\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "instructions": [
+          "%0 = param 24 slot=0 dtype=i32 device=PYTHON\n%1 = param 3 slot=1 dtype=i32 device=PYTHON\n%2 = cast 3 dtype=i32\n%3 = special %2 name=lidx1\n%4 = index %1 %3\n%5 = load %4\n%6 = cast 8 dtype=i32\n%7 = special %6 name=lidx0\n%8 = mulacc %7 %2 %3\n%9 = index %0 %8\n%10 = cast 10 dtype=i32\n%11 = add %5 %10\n%12 = store %9 %11\n%13 = sink %12 name=E_8_3 applied_opts=[`tinygrad.codegen.opt:Opt(op=OptOps.SPLIT, axis=0, arg=(8, AxisType.LOCAL))` `tinygrad.codegen.opt:Opt(op=OptOps.SPLIT, axis=0, arg=(3, AxisType.LOCAL))`] estimates=`tinygrad.renderer:Estimates(ops=24, lds=108, mem=108)` optimized=true\n%14 = linear 24 %0 3 %1 %2 %3 %4 %5 8 %6 %7 %8 %9 10 %10 %11 %12 %13"
+        ],
+        "objects": [
+          "f8dc654d607c3cc1d53e176128d7da797aebbf48917009e9a025769bb64a2831"
+        ],
+        "sources": [
+          "968552bec0138aac03f314f745901468a59d8a7bf0ec68c06bc3642663169048"
+        ]
+      },
+      "graphs": {
+        "cases": 2304,
+        "legal": 1764,
+        "rejected": 540,
+        "matcher_sources": [],
+        "shared_consumer": true,
+        "dynamic_shape": true,
+        "negative_policy": "rejected"
+      }
+    },
+    "verified": {
+      "tensor": {
+        "data": [
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ]
+        ],
+        "compositions": 1,
+        "export": "%0 = extern 24 slot=0 dtype=i32 device=PYTHON\n%1 = reshape %0 [4 2 3]\n%2 = extern 3 slot=1 dtype=i32 device=PYTHON\n%3 = expand %2 2\n%4 = expand %3 4\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "instructions": [
+          "%0 = param 24 slot=0 dtype=i32 device=PYTHON\n%1 = param 3 slot=1 dtype=i32 device=PYTHON\n%2 = cast 3 dtype=i32\n%3 = special %2 name=lidx1\n%4 = index %1 %3\n%5 = load %4\n%6 = cast 8 dtype=i32\n%7 = special %6 name=lidx0\n%8 = mulacc %7 %2 %3\n%9 = index %0 %8\n%10 = cast 10 dtype=i32\n%11 = add %5 %10\n%12 = store %9 %11\n%13 = sink %12 name=E_8_3 applied_opts=[`tinygrad.codegen.opt:Opt(op=OptOps.SPLIT, axis=0, arg=(8, AxisType.LOCAL))` `tinygrad.codegen.opt:Opt(op=OptOps.SPLIT, axis=0, arg=(3, AxisType.LOCAL))`] estimates=`tinygrad.renderer:Estimates(ops=24, lds=108, mem=108)` optimized=true\n%14 = linear 24 %0 3 %1 %2 %3 %4 %5 8 %6 %7 %8 %9 10 %10 %11 %12 %13"
+        ],
+        "objects": [
+          "f8dc654d607c3cc1d53e176128d7da797aebbf48917009e9a025769bb64a2831"
+        ],
+        "sources": [
+          "968552bec0138aac03f314f745901468a59d8a7bf0ec68c06bc3642663169048"
+        ]
+      },
+      "graphs": {
+        "cases": 2304,
+        "legal": 1764,
+        "rejected": 540,
+        "matcher_sources": [
+          "def compiled_match(uop, ctx):\n  if (uop.op is a0 and len(uop.src) == 2 and uop.src[1].dtype in a1) and (_ret:=_fxn()) is not None: return _ret\n  return None",
+          "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[0].op is a0 and len(uop.src[0].src) == 2 and (_ret:=_fxn(root=uop, inner1=uop.src[0], v_x=uop.src[0].src[0])) is not None: return _ret\n  return None",
+          "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[1].op is a1 and len(uop.src[1].src) == 0 and (_ret:=_fxn(root=uop, v_x=uop.src[0])) is not None: return _ret\n  return None"
+        ],
+        "shared_consumer": true,
+        "dynamic_shape": true,
+        "negative_policy": "rejected"
+      }
+    }
+  },
+  "CPU:LLVM": {
+    "handwritten": {
+      "tensor": {
+        "data": [
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ]
+        ],
+        "compositions": 0,
+        "export": "%0 = extern 24 slot=0 dtype=i32 device=CPU\n%1 = reshape %0 [4 2 3]\n%2 = extern 3 slot=1 dtype=i32 device=CPU\n%3 = expand %2 2\n%4 = expand %3 4\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "instructions": [
+          "%0 = param 16 slot=0 dtype=u8 name=args\n%1 = cast 0 dtype=i32\n%2 = bitcast %0 dtype=u64\n%3 = index %2 %1\n%4 = load %3\n%5 = cast 1 dtype=i32\n%6 = index %2 %5\n%7 = load %6\n%8 = refparam 24 %4 slot=0 dtype=i32 device=CPU\n%9 = refparam 3 %7 slot=1 dtype=i32 device=CPU\n%10 = cast 10 dtype=i32\n%11 = cast 3 dtype=i32\n%12 = cast 8 dtype=i32\n%13 = range %12 slot=0 axis=WEAK\n%14 = after %11 %13\n%15 = mul %13 %11\n%16 = range %14 slot=2 axis=WEAK\n%17 = index %9 %16\n%18 = load %17\n%19 = add %15 %16\n%20 = index %8 %19\n%21 = add %18 %10\n%22 = store %20 %21\n%23 = end %22 %16\n%24 = end %23 %13\n%25 = sink %24 name=E_8_3 estimates=`tinygrad.renderer:Estimates(ops=24, lds=192, mem=108)` optimized=true\n%26 = linear 16 %0 0 %1 %2 %3 %4 1 %5 %6 %7 24 %8 3 %9 10 %10 %11 8 %12 %13 %14 %15 %16 %17 %18 %19 %20 %21 %22 %23 %24 %25"
+        ],
+        "objects": [
+          "3ee0ddf09929318ba888afae31ab14ac4c889fa10e342d22dfe388c6e3bee038"
+        ],
+        "sources": [
+          "eb62d9b215f0336310c1caaa05ceed42618c9e3c979886ce206bc06cd72bc7d1"
+        ]
+      },
+      "graphs": {
+        "cases": 2304,
+        "legal": 1764,
+        "stock_negative_accepted": 540,
+        "matcher_sources": [],
+        "shared_consumer": true,
+        "dynamic_shape": true,
+        "negative_policy": "accepted"
+      }
+    },
+    "upat": {
+      "tensor": {
+        "data": [
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ]
+        ],
+        "compositions": 1,
+        "export": "%0 = extern 24 slot=0 dtype=i32 device=CPU\n%1 = reshape %0 [4 2 3]\n%2 = extern 3 slot=1 dtype=i32 device=CPU\n%3 = expand %2 2\n%4 = expand %3 4\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "instructions": [
+          "%0 = param 16 slot=0 dtype=u8 name=args\n%1 = cast 0 dtype=i32\n%2 = bitcast %0 dtype=u64\n%3 = index %2 %1\n%4 = load %3\n%5 = cast 1 dtype=i32\n%6 = index %2 %5\n%7 = load %6\n%8 = refparam 24 %4 slot=0 dtype=i32 device=CPU\n%9 = refparam 3 %7 slot=1 dtype=i32 device=CPU\n%10 = cast 10 dtype=i32\n%11 = cast 3 dtype=i32\n%12 = cast 8 dtype=i32\n%13 = range %12 slot=0 axis=WEAK\n%14 = after %11 %13\n%15 = mul %13 %11\n%16 = range %14 slot=2 axis=WEAK\n%17 = index %9 %16\n%18 = load %17\n%19 = add %15 %16\n%20 = index %8 %19\n%21 = add %18 %10\n%22 = store %20 %21\n%23 = end %22 %16\n%24 = end %23 %13\n%25 = sink %24 name=E_8_3 estimates=`tinygrad.renderer:Estimates(ops=24, lds=192, mem=108)` optimized=true\n%26 = linear 16 %0 0 %1 %2 %3 %4 1 %5 %6 %7 24 %8 3 %9 10 %10 %11 8 %12 %13 %14 %15 %16 %17 %18 %19 %20 %21 %22 %23 %24 %25"
+        ],
+        "objects": [
+          "3ee0ddf09929318ba888afae31ab14ac4c889fa10e342d22dfe388c6e3bee038"
+        ],
+        "sources": [
+          "eb62d9b215f0336310c1caaa05ceed42618c9e3c979886ce206bc06cd72bc7d1"
+        ]
+      },
+      "graphs": {
+        "cases": 2304,
+        "legal": 1764,
+        "rejected": 540,
+        "matcher_sources": [
+          "def compiled_match(uop, ctx):\n  if (uop.op is a0 and len(uop.src) == 2 and True and uop.src[1].dtype in a1) and (_ret:=_fxn()) is not None: return _ret\n  return None",
+          "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[0].op is a0 and len(uop.src[0].src) == 2 and True and (_ret:=_fxn(root=uop, inner1=uop.src[0], v_x=uop.src[0].src[0])) is not None: return _ret\n  return None",
+          "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[1].op is a1 and len(uop.src[1].src) == 0 and (_ret:=_fxn(root=uop, v_x=uop.src[0])) is not None: return _ret\n  return None"
+        ],
+        "shared_consumer": true,
+        "dynamic_shape": true,
+        "negative_policy": "rejected"
+      }
+    },
+    "uop": {
+      "tensor": {
+        "data": [
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ]
+        ],
+        "compositions": 1,
+        "export": "%0 = extern 24 slot=0 dtype=i32 device=CPU\n%1 = reshape %0 [4 2 3]\n%2 = extern 3 slot=1 dtype=i32 device=CPU\n%3 = expand %2 2\n%4 = expand %3 4\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "instructions": [
+          "%0 = param 16 slot=0 dtype=u8 name=args\n%1 = cast 0 dtype=i32\n%2 = bitcast %0 dtype=u64\n%3 = index %2 %1\n%4 = load %3\n%5 = cast 1 dtype=i32\n%6 = index %2 %5\n%7 = load %6\n%8 = refparam 24 %4 slot=0 dtype=i32 device=CPU\n%9 = refparam 3 %7 slot=1 dtype=i32 device=CPU\n%10 = cast 10 dtype=i32\n%11 = cast 3 dtype=i32\n%12 = cast 8 dtype=i32\n%13 = range %12 slot=0 axis=WEAK\n%14 = after %11 %13\n%15 = mul %13 %11\n%16 = range %14 slot=2 axis=WEAK\n%17 = index %9 %16\n%18 = load %17\n%19 = add %15 %16\n%20 = index %8 %19\n%21 = add %18 %10\n%22 = store %20 %21\n%23 = end %22 %16\n%24 = end %23 %13\n%25 = sink %24 name=E_8_3 estimates=`tinygrad.renderer:Estimates(ops=24, lds=192, mem=108)` optimized=true\n%26 = linear 16 %0 0 %1 %2 %3 %4 1 %5 %6 %7 24 %8 3 %9 10 %10 %11 8 %12 %13 %14 %15 %16 %17 %18 %19 %20 %21 %22 %23 %24 %25"
+        ],
+        "objects": [
+          "3ee0ddf09929318ba888afae31ab14ac4c889fa10e342d22dfe388c6e3bee038"
+        ],
+        "sources": [
+          "eb62d9b215f0336310c1caaa05ceed42618c9e3c979886ce206bc06cd72bc7d1"
+        ]
+      },
+      "graphs": {
+        "cases": 2304,
+        "legal": 1764,
+        "rejected": 540,
+        "matcher_sources": [
+          "def compiled_match(uop, ctx):\n  if (uop.op is a0 and len(uop.src) == 2 and uop.src[1].dtype in a1) and (_ret:=_fxn()) is not None: return _ret\n  return None",
+          "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[0].op is a0 and len(uop.src[0].src) == 2 and (_ret:=_fxn(root=uop, inner1=uop.src[0], v_x=uop.src[0].src[0])) is not None: return _ret\n  return None",
+          "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[1].op is a1 and len(uop.src[1].src) == 0 and (_ret:=_fxn(root=uop, v_x=uop.src[0])) is not None: return _ret\n  return None"
+        ],
+        "shared_consumer": true,
+        "dynamic_shape": true,
+        "negative_policy": "rejected"
+      }
+    },
+    "control": {
+      "tensor": {
+        "data": [
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ]
+        ],
+        "compositions": 1,
+        "export": "%0 = extern 24 slot=0 dtype=i32 device=CPU\n%1 = reshape %0 [4 2 3]\n%2 = extern 3 slot=1 dtype=i32 device=CPU\n%3 = expand %2 2\n%4 = expand %3 4\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "instructions": [
+          "%0 = param 16 slot=0 dtype=u8 name=args\n%1 = cast 0 dtype=i32\n%2 = bitcast %0 dtype=u64\n%3 = index %2 %1\n%4 = load %3\n%5 = cast 1 dtype=i32\n%6 = index %2 %5\n%7 = load %6\n%8 = refparam 24 %4 slot=0 dtype=i32 device=CPU\n%9 = refparam 3 %7 slot=1 dtype=i32 device=CPU\n%10 = cast 10 dtype=i32\n%11 = cast 3 dtype=i32\n%12 = cast 8 dtype=i32\n%13 = range %12 slot=0 axis=WEAK\n%14 = after %11 %13\n%15 = mul %13 %11\n%16 = range %14 slot=2 axis=WEAK\n%17 = index %9 %16\n%18 = load %17\n%19 = add %15 %16\n%20 = index %8 %19\n%21 = add %18 %10\n%22 = store %20 %21\n%23 = end %22 %16\n%24 = end %23 %13\n%25 = sink %24 name=E_8_3 estimates=`tinygrad.renderer:Estimates(ops=24, lds=192, mem=108)` optimized=true\n%26 = linear 16 %0 0 %1 %2 %3 %4 1 %5 %6 %7 24 %8 3 %9 10 %10 %11 8 %12 %13 %14 %15 %16 %17 %18 %19 %20 %21 %22 %23 %24 %25"
+        ],
+        "objects": [
+          "3ee0ddf09929318ba888afae31ab14ac4c889fa10e342d22dfe388c6e3bee038"
+        ],
+        "sources": [
+          "eb62d9b215f0336310c1caaa05ceed42618c9e3c979886ce206bc06cd72bc7d1"
+        ]
+      },
+      "graphs": {
+        "cases": 2304,
+        "legal": 1764,
+        "rejected": 540,
+        "matcher_sources": [],
+        "shared_consumer": true,
+        "dynamic_shape": true,
+        "negative_policy": "rejected"
+      }
+    },
+    "verified": {
+      "tensor": {
+        "data": [
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ],
+          [
+            [
+              11,
+              12,
+              13
+            ],
+            [
+              11,
+              12,
+              13
+            ]
+          ]
+        ],
+        "compositions": 1,
+        "export": "%0 = extern 24 slot=0 dtype=i32 device=CPU\n%1 = reshape %0 [4 2 3]\n%2 = extern 3 slot=1 dtype=i32 device=CPU\n%3 = expand %2 2\n%4 = expand %3 4\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "instructions": [
+          "%0 = param 16 slot=0 dtype=u8 name=args\n%1 = cast 0 dtype=i32\n%2 = bitcast %0 dtype=u64\n%3 = index %2 %1\n%4 = load %3\n%5 = cast 1 dtype=i32\n%6 = index %2 %5\n%7 = load %6\n%8 = refparam 24 %4 slot=0 dtype=i32 device=CPU\n%9 = refparam 3 %7 slot=1 dtype=i32 device=CPU\n%10 = cast 10 dtype=i32\n%11 = cast 3 dtype=i32\n%12 = cast 8 dtype=i32\n%13 = range %12 slot=0 axis=WEAK\n%14 = after %11 %13\n%15 = mul %13 %11\n%16 = range %14 slot=2 axis=WEAK\n%17 = index %9 %16\n%18 = load %17\n%19 = add %15 %16\n%20 = index %8 %19\n%21 = add %18 %10\n%22 = store %20 %21\n%23 = end %22 %16\n%24 = end %23 %13\n%25 = sink %24 name=E_8_3 estimates=`tinygrad.renderer:Estimates(ops=24, lds=192, mem=108)` optimized=true\n%26 = linear 16 %0 0 %1 %2 %3 %4 1 %5 %6 %7 24 %8 3 %9 10 %10 %11 8 %12 %13 %14 %15 %16 %17 %18 %19 %20 %21 %22 %23 %24 %25"
+        ],
+        "objects": [
+          "3ee0ddf09929318ba888afae31ab14ac4c889fa10e342d22dfe388c6e3bee038"
+        ],
+        "sources": [
+          "eb62d9b215f0336310c1caaa05ceed42618c9e3c979886ce206bc06cd72bc7d1"
+        ]
+      },
+      "graphs": {
+        "cases": 2304,
+        "legal": 1764,
+        "rejected": 540,
+        "matcher_sources": [
+          "def compiled_match(uop, ctx):\n  if (uop.op is a0 and len(uop.src) == 2 and uop.src[1].dtype in a1) and (_ret:=_fxn()) is not None: return _ret\n  return None",
+          "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[0].op is a0 and len(uop.src[0].src) == 2 and (_ret:=_fxn(root=uop, inner1=uop.src[0], v_x=uop.src[0].src[0])) is not None: return _ret\n  return None",
+          "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[1].op is a1 and len(uop.src[1].src) == 0 and (_ret:=_fxn(root=uop, v_x=uop.src[0])) is not None: return _ret\n  return None"
+        ],
+        "shared_consumer": true,
+        "dynamic_shape": true,
+        "negative_policy": "rejected"
+      }
+    }
+  }
+}
