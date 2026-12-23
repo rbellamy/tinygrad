@@ -1,0 +1,30 @@
+diff --git a/tinygrad/uop/ops.py b/tinygrad/uop/ops.py
+index 95aaf11..9b834f7 100644
+--- a/tinygrad/uop/ops.py
++++ b/tinygrad/uop/ops.py
+@@ -395,6 +395,7 @@ class UOp(Mixin, metaclass=UOpMetaClass):
+           if resolve(prod(ps) != prod(self.marg), False): raise ValueError(f"bad reshape: {ps} -> {self.marg}")
+           return self.marg
+         case Ops.EXPAND:
++          if not all(resolve(x >= 0) for x in self.marg): raise ValueError(f"shape can't contain negative numbers {self.marg}")
+           return tuple(self.marg) + ps
+         case Ops.PERMUTE:
+           if sorted(self.marg) != list(range(len(ps))): raise ValueError(f"invalid permutation {self.marg} of len {len(ps)}")
+diff --git a/test/null/test_symbolic_tensor.py b/test/null/test_symbolic_tensor.py
+index 548302d..e81c9c3 100644
+--- a/test/null/test_symbolic_tensor.py
++++ b/test/null/test_symbolic_tensor.py
+@@ -93,6 +93,13 @@ class TestSymbolicOps(unittest.TestCase):
+       with self.assertRaises(ValueError): a.reshape((3, vi))
+
+ class TestSymbolicExpand(unittest.TestCase):
++  def test_expand_negative_extent(self):
++    x = Tensor.empty(3)
++    for dim in (-2, Variable("neg", -4, -2)):
++      with self.subTest(dim=dim), self.assertRaises(ValueError): x.expand(dim, 3)
++    self.assertEqual(x.expand(0, -1).shape, (0, 3))
++    self.assertEqual(x.expand(1, None).shape, (1, 3))
++
+   def test_expand_into_symbols(self):
+     vi = Variable("i", 1, 5).bind(3)
+     vj = Variable("j", 1, 5).bind(3)

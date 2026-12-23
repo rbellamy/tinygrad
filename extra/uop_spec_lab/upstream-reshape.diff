@@ -1,0 +1,32 @@
+diff --git a/tinygrad/mixin/movement.py b/tinygrad/mixin/movement.py
+index 354d09c..50665a8 100644
+--- a/tinygrad/mixin/movement.py
++++ b/tinygrad/mixin/movement.py
+@@ -172,7 +172,9 @@ class MovementMixin(DTypeMixin):
+     if (c := new_shape.count(-1)) > 1:
+       raise RuntimeError(f"only one dimension can be inferred using -1, getting {new_shape}")
+     if c:
+-      new_shape = tuple([-prod(self.shape) // prod(new_shape) if s == -1 else s for s in new_shape])
++      divisor = prod(new_shape)
++      if not resolve(divisor != 0): raise ValueError(f"cannot infer a dimension with zero product {new_shape}")
++      new_shape = tuple([-prod(self.shape) // divisor if s == -1 else s for s in new_shape])
+     if prod(self.shape) != prod(new_shape):
+       raise ValueError(f"size mismatch, can't reshape ({self.shape}) -> ({new_shape})")
+     return self._mop(Ops.RESHAPE, arg=new_shape)
+diff --git a/test/null/test_symbolic_tensor.py b/test/null/test_symbolic_tensor.py
+index 548302d..fa24a95 100644
+--- a/test/null/test_symbolic_tensor.py
++++ b/test/null/test_symbolic_tensor.py
+@@ -51,6 +51,12 @@ class TestSymbolicVarVals(unittest.TestCase):
+     assert var_val == {v: 2}
+
+ class TestSymbolicReshape(unittest.TestCase):
++  def test_reshape_infer_zero_product(self):
++    for shape in ((0, -1), (-1, 0), (Variable("n", 1, 6), 0, -1)):
++      with self.subTest(shape=shape), self.assertRaises(ValueError): Tensor.empty(0).reshape(shape)
++    with self.assertRaises(ValueError): Tensor.empty(3).reshape(0, -1)
++    self.assertEqual(Tensor.empty(0).reshape(-1, 3).shape, (0, 3))
++
+   def test_reshape(self):
+     a = Tensor.rand(5, 4)
+     b = Tensor.rand(5, 6)

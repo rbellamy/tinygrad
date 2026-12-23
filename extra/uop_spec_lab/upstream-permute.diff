@@ -1,0 +1,18 @@
+diff --git a/test/null/test_uop_graph.py b/test/null/test_uop_graph.py
+index c75a42e..33a3c18 100644
+--- a/test/null/test_uop_graph.py
++++ b/test/null/test_uop_graph.py
+@@ -438,6 +438,13 @@ class TestReduceCollapse(unittest.TestCase):
+     self.assertIn(12.0, [u.val for u in uops if u.op is Ops.CONST])
+
+ class TestMovementOps(unittest.TestCase):
++  def test_permute_composition_order(self):
++    from tinygrad.uop.movement import mop_cleanup
++    x = UOp.param(0, dtypes.int, (2, 2, 2))
++    # Equal extents make reversed composition invisible to a shape check.
++    self.assertIs(graph_rewrite(x.permute(2, 0, 1).permute(2, 1, 0), mop_cleanup), x.permute(1, 0, 2))
++    self.assertIs(graph_rewrite(x.permute(2, 0, 1).permute(1, 2, 0), mop_cleanup), x)
++
+   def test_pm_mops_partial_reshape_index_removes_reshape(self):
+     from tinygrad.codegen.prepare import pm_mops
+     src = UOp.param(0, dtypes.float, shape=(32, 4))

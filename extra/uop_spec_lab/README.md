@@ -4,6 +4,8 @@ Generate tinygrad shape inference, a structural verifier and movement rewrites f
 
 This directory is an opt-in lab. The installer stages copies of the tinygrad package in temporary directories. The default compiler in the checkout stays unchanged.
 
+For each UOp, [review findings against stock tinygrad](upstream.md). Record reproducible fixes, test opportunities, open questions and measurements separately from changes to the generator.
+
 ## Self-hosting EBNF parser
 
 [metagrammar.ebnf](metagrammar.ebnf) describes the EBNF dialect used in both grammar files. [rules.ebnf](rules.ebnf) describes the operation language used in the three specifications. The two generated modules contain token and production tables for the same handwritten [lexer and parser engine](grammar.py). Regeneration and parsing use the Python standard library.
