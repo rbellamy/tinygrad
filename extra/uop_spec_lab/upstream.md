@@ -68,6 +68,15 @@ except ValueError as error:
     print(error)
 ```
 
-## Next review
+## PAD and SHRINK
 
-PAD and SHRINK both take offsets and a target shape. Try exact fit, one-past-the-end, unequal ranks, zero extents and symbolic bounds in both directions. Check that shrinking a padded tensor back to the original window recovers the input values. Padding after shrinking can lose data and needs a separate argument. The current grammar parses both signatures. The generator still lacks their semantics.
+These two independent proposals target [tinygrad 3020240](https://github.com/tinygrad/tinygrad/tree/3020240a7ba8b173c5d1969408bb9372881ba08f). Both also apply to the lab base. Neither uses the lab at runtime.
+
+| Layer | Reproducer and stock behavior | Proposed change |
+| --- | --- | --- |
+| Public axis pairs | For `x = Tensor.empty(4)`, `x.pad(((1, 2, 3),))` returns shape `(7,)` and `x.shrink(((1, 2, 3),))` returns `(1,)`. Both discard the last item. A one-item pair raises `IndexError`. | [Unpack each supplied pair](upstream-window-args.diff) in one conversion helper. Python raises `ValueError` for either wrong length. Preserve `None` and the distinct meanings of the second item. |
+| Raw UOp inference | For a four-element input, offsets `(1, 99)` and size `(6,)` produce a PAD of size six. A SHRINK with the same offsets and size `(2,)` produces size two. Reversing which operand has an extra axis also loses data. The structural rule already rejects these cases, but a shape read can precede it. | [Use strict zip in UOp.marg](upstream-window-rank.diff). This is the smaller change. It closes the truncation path without adding a separate pass. |
+
+The first regression test failed on stock with two missing rejections and two index errors. The second failed for all four combinations. Each patch separately passed 140 tests in the five focused suites above. Together they passed 141, with one skip and seven expected failures. The raw test disables construction-time checks locally to isolate inference. It makes no claim about valid Tensor programs producing malformed raw operands.
+
+To replay, follow the earlier procedure on this revision and substitute `git apply "$LAB/upstream-window-args.diff" "$LAB/upstream-window-rank.diff"` for the three earlier patches. The [experiment](window-results.md) times generated verification and cleanup. The independent patches have no measured performance claim.

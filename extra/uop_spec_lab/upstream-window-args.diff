@@ -1,0 +1,58 @@
+diff --git a/tinygrad/mixin/movement.py b/tinygrad/mixin/movement.py
+index 354d09c..24de4b9 100644
+--- a/tinygrad/mixin/movement.py
++++ b/tinygrad/mixin/movement.py
+@@ -177,10 +177,18 @@ class MovementMixin(DTypeMixin):
+       raise ValueError(f"size mismatch, can't reshape ({self.shape}) -> ({new_shape})")
+     return self._mop(Ops.RESHAPE, arg=new_shape)
+
++  def _window(self, op:Ops, arg:tuple[tuple[sint, sint] | None, ...]) -> Self:
++    if self.ndim != len(arg): raise ValueError(f"{self.ndim=} != {len(arg)=}")
++    bounds: list[tuple[sint, sint]] = []
++    for pair, size in zip(arg, self.shape):
++      if pair is None: bounds.append((0, size))
++      else:
++        a, b = pair
++        bounds.append((a, size+a+b if op is Ops.PAD else b-a))
++    return self._mop(op, tuple(bounds))
++
+   def pad(self, arg:tuple[tuple[sint, sint] | None, ...]) -> Self:
+-    if self.ndim != len(arg):
+-      raise ValueError(f"{self.ndim=} != {len(arg)=}")
+-    return self._mop(Ops.PAD, tuple((x[0], s+x[0]+x[1]) if x is not None else (0, s) for x, s in zip(arg, self.shape)))
++    return self._window(Ops.PAD, arg)
+
+   def shrink(self, arg: tuple[tuple[sint, sint] | None, ...]) -> Self:
+     """
+@@ -199,9 +207,7 @@ class MovementMixin(DTypeMixin):
+     print(t.shrink((((0, 2), (0, 2)))).numpy())
+     ```
+     """
+-    if self.ndim != len(arg):
+-      raise ValueError(f"{self.ndim=} != {len(arg)=}")
+-    return self._mop(Ops.SHRINK, arg=[(x[0], x[1]-x[0]) if x is not None else (0, s) for x, s in zip(arg, self.shape)])
++    return self._window(Ops.SHRINK, arg)
+
+   def permute(self, order, *args) -> Self:
+     """
+diff --git a/test/null/test_uop_graph.py b/test/null/test_uop_graph.py
+index c75a42e..d1e9327 100644
+--- a/test/null/test_uop_graph.py
++++ b/test/null/test_uop_graph.py
+@@ -456,6 +456,16 @@ class TestMovementOps(unittest.TestCase):
+     self.assertEqual(result.op, Ops.INDEX)
+     self.assertEqual(result.src[0].op, Ops.RESHAPE)
+
++  def test_window_arg_pairs(self):
++    from tinygrad import Tensor
++    x = Tensor.empty(4)
++    for f in (x.pad, x.shrink):
++      for pair in ((1,), (1, 2, 3)):
++        with self.subTest(op=f.__name__, pair=pair), self.assertRaises(ValueError): f((pair,))
++      self.assertEqual(f((None,)).shape, (4,))
++    self.assertEqual(x.pad(((1, 2),)).shape, (7,))
++    self.assertEqual(x.shrink(((1, 2),)).shape, (1,))
++
+ class TestUOpGetItem(unittest.TestCase):
+   def _placeholder(self, shape, dtype=dtypes.half):
+     return UOp.placeholder(shape, dtype, slot=0, addrspace=AddrSpace.LOCAL)

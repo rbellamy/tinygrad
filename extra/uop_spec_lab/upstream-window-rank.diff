@@ -1,0 +1,34 @@
+diff --git a/tinygrad/uop/ops.py b/tinygrad/uop/ops.py
+index 95aaf11..b928b73 100644
+--- a/tinygrad/uop/ops.py
++++ b/tinygrad/uop/ops.py
+@@ -767,7 +767,7 @@ class UOp(Mixin, metaclass=UOpMetaClass):
+   def marg(self):
+     match self.op:
+       case Ops.RESHAPE | Ops.EXPAND | Ops.PERMUTE: return self.src[1].as_shape
+-      case Ops.PAD | Ops.SHRINK: return tuple(zip(self.src[1].as_shape, self.src[2].as_shape))
++      case Ops.PAD | Ops.SHRINK: return tuple(zip(self.src[1].as_shape, self.src[2].as_shape, strict=True))
+       case _: raise RuntimeError(f"{self.op} is not a MovementOp")
+
+   def _mop(self, op:Ops, arg) -> UOp:
+diff --git a/test/null/test_uop_graph.py b/test/null/test_uop_graph.py
+index c75a42e..5897bec 100644
+--- a/test/null/test_uop_graph.py
++++ b/test/null/test_uop_graph.py
+@@ -449,6 +449,16 @@ class TestMovementOps(unittest.TestCase):
+     # the only RESHAPE is src itself: the view of the flat param, the extra reshape was folded into the INDEX
+     self.assertEqual([u for u in result.toposort() if u.op is Ops.RESHAPE], [src])
+
++  def test_window_offset_size_lengths(self):
++    from tinygrad import Context
++    from tinygrad.uop.ops import shape_to_shape_arg
++    x = UOp.param(0, dtypes.int, (4,))
++    with Context(SPEC=0):
++      for op, size in ((Ops.PAD, 6), (Ops.SHRINK, 2)):
++        for offset, shape in [((1, 99), (size,)), ((1,), (size, 99))]:
++          node = UOp(op, (x, shape_to_shape_arg(offset), shape_to_shape_arg(shape)))
++          with self.subTest(op=op, offset=offset), self.assertRaises(ValueError): _ = node.shape
++
+   def test_pm_mops_partial_reshape_index_suffix_mismatch_does_nothing(self):
+     from tinygrad.codegen.prepare import pm_mops
+     src = UOp.param(0, dtypes.float, shape=(2, 6))
