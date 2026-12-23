@@ -24,10 +24,10 @@ class Node:
     def fail(self, message: str) -> ValueError:
         return ValueError(f"{self.line}:{self.col}: {message}")
 
-RULES = Path(__file__).with_name("rules.ebnf")
+RULES = Path(__file__).with_name("spec") / "rules.ebnf"
 META = RULES.with_name("metagrammar.ebnf")
-SEED = RULES.with_name("metaparser_generated.py")
-GENERATED = RULES.with_name("parser_generated.py")
+SEED = Path(__file__).with_name("generated") / "metaparser_generated.py"
+GENERATED = Path(__file__).with_name("generated") / "parser_generated.py"
 Productions = dict[str, list[list[str]]]
 LexRules = tuple[tuple[str, str, bool], ...]
 
@@ -189,7 +189,7 @@ def bootstrap(source: str) -> Parser:
     # The checked-in parser is the only bootstrap input besides the metagrammar.
     if not SEED.is_file():
         raise ValueError(f"missing bootstrap seed {SEED.name}")
-    from metaparser_generated import parse as seed
+    from generated.metaparser_generated import parse as seed
     first = compile_grammar(seed(source))
     second = compile_grammar(first(source))
     if render(first) != render(second):
@@ -200,7 +200,7 @@ def bootstrap(source: str) -> Parser:
 def _compile(meta: str, source: str) -> Parser:
     parser = compile_grammar(bootstrap(meta)(source))
     if GENERATED.is_file() and GENERATED.read_text() == render(parser):
-        from parser_generated import parse as saved
+        from generated.parser_generated import parse as saved
         # A long-lived interpreter may have imported a previous version.
         if saved.rules == parser.rules and saved.lex.rules == parser.lex.rules:
             return saved

@@ -21,8 +21,12 @@ def env(root: Path, dev: str = "PYTHON") -> dict[str,str]:
             "PYTHONDONTWRITEBYTECODE":"1", "PYTHONNOUSERSITE":"1"}
 
 def run(root: Path, script: str, *args: str, dev: str = "PYTHON") -> dict[str, Any]:
+    environment = env(root, dev)
+    if script.startswith("test_"):
+        environment["PYTHONPATH"] += os.pathsep + str(HERE)
+        script = "tests/" + script
     p = subprocess.run([sys.executable, str(HERE / script), *args], cwd=root,
-                       env=env(root, dev), text=True, stdout=subprocess.PIPE, check=True)
+                       env=environment, text=True, stdout=subprocess.PIPE, check=True)
     return json.loads(p.stdout)
 
 def source_digest(repo: Path) -> dict[str, str]:
@@ -37,7 +41,7 @@ def experiment(repo: Path, scratch: Path, dev: str) -> dict[str, Any]:
     control = run(repo, "exercise.py", "baseline", dev=dev)
     candidate = scratch / "candidate"
     patch = install(repo, candidate)
-    if patch != (HERE / "integration.diff").read_text():
+    if patch != (HERE / "integration" / "integration.diff").read_text():
         print("Warning: source context differs from tested integration.diff", file=sys.stderr)
     measured = run(candidate, "exercise.py", "generated", dev=dev)
     scratch_spec, dest = scratch / SPEC.name, scratch / OUTPUT.name

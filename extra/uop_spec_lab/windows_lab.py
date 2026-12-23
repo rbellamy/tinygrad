@@ -15,9 +15,9 @@ def stage(tree: Path, merge_pad: bool) -> None:
     joint = (out / "permute_generated.py").is_file()
     for op in WINDOWS:
         stem = op.lower()
-        spec = (HERE / f"{stem}.tspec").read_text()
+        spec = (HERE / "spec" / f"{stem}.tspec").read_text()
         code = generate(spec, strategy="transitive", backend="verified")
-        if code != (HERE / f"{stem}_verified.py").read_text():
+        if code != (HERE / "generated" / f"{stem}_verified.py").read_text():
             raise ValueError(f"regenerate {stem}_verified.py")
         if op == "PAD" and not merge_pad:
             spec = swap(spec, "orient compose in movement_cleanup\n", "")
@@ -69,6 +69,6 @@ def prepare_all(repo: Path, base: Path) -> Path:
     from composition import prepare as pair
     from incremental import stage_permute
     tree = pair(repo, base, policies=("always",))["always"]
-    stage_permute(tree, generate((HERE / "permute.tspec").read_text(), strategy="transitive", backend="verified"))
+    stage_permute(tree, generate((HERE / "spec" / "permute.tspec").read_text(), strategy="transitive", backend="verified"))
     stage(tree, merge_pad=True)
     return tree

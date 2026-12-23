@@ -17,7 +17,7 @@ SOURCES = ("grammar.py", "generate.py", "verification.py")
 def trace(operation: str) -> dict[str, set[int]]:
     paths = {str(HERE / name): name for name in SOURCES}
     lines: dict[str, set[int]] = {name: set() for name in SOURCES}
-    text = (HERE / f"{operation}.tspec").read_text()
+    text = (HERE / "spec" / f"{operation}.tspec").read_text()
     def events(frame, event, arg):
         if (name := paths.get(frame.f_code.co_filename)) is None:
             return None
@@ -30,7 +30,7 @@ def trace(operation: str) -> dict[str, set[int]]:
         for backend in ("upat", "uop", "verified"):
             code = generate(text, strategy="transitive", backend=backend)
             stem = "reshape_transitive" + ("" if backend == "upat" else "_" + backend) if operation == "reshape" else f"expand_{backend}"
-            assert code == (HERE / f"{stem}.py").read_text()
+            assert code == (HERE / "generated" / f"{stem}.py").read_text()
     finally:
         sys.settrace(previous)
     return lines

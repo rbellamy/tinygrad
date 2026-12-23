@@ -16,8 +16,8 @@ def stage_pair(tree: Path, ops: tuple[str, str], prior: str = "") -> None:
     shutil.copyfile(HERE / "type_ops.py", out / "type_ops.py")
     for op in ops:
         stem = op.lower()
-        module = HERE / f"{stem}_verified.py"
-        build(HERE / f"{stem}.tspec", module, True, backend="verified", strategy="transitive")
+        module = HERE / "generated" / f"{stem}_verified.py"
+        build(HERE / "spec" / f"{stem}.tspec", module, True, backend="verified", strategy="transitive")
         shutil.copyfile(module, out / f"{stem}_generated.py")
     for name in ("ops.py", "upat.py"):
         p = out / name
@@ -78,7 +78,7 @@ def prepare_versions(repo: Path, base: Path, patch: str | tuple[str, ...], insta
         shutil.copytree(repo / "tinygrad", tree / "tinygrad", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
         if name == "fixed":
             for diff in ((patch,) if isinstance(patch, str) else patch):
-                subprocess.run(["git", "apply", "--include=tinygrad/*", str(HERE / diff)], cwd=tree, check=True)
+                subprocess.run(["git", "apply", "--include=tinygrad/*", str(HERE / "upstream" / diff)], cwd=tree, check=True)
         if name == "generated":
             install(tree)
     return trees

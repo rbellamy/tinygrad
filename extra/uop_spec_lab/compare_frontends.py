@@ -11,7 +11,7 @@ from typing import Callable
 
 from generate import Backend, HERE, SPEC, build
 from grammar import GENERATED, META, RULES, SEED, Node, build_parsers, compile_grammar, render
-from parser_generated import lex, parse
+from generated.parser_generated import lex, parse
 
 BASE = "9c240feeb5585d8d2718cf00bdf2d6ed0a58996c"
 
@@ -47,7 +47,7 @@ def compare(tmp: Path) -> None:
     print("Independent seed reconstruction and fixed point verified")
 
     rejected = accepted = 0
-    for path in [HERE / "types.tdecl", *sorted(HERE.glob("*.tspec"))]:
+    for path in [HERE / "spec" / "types.tdecl", *sorted((HERE / "spec").glob("*.tspec"))]:
         source = path.read_text()
         assert astuple(original.parse(source, RULES)) == astuple(parse(source)), path
         offsets = [0]
@@ -67,7 +67,7 @@ def compare(tmp: Path) -> None:
 
     for strategy in ("independent", "cse", "facts", "transitive"):
         stem = "generated" if strategy == "independent" else strategy
-        build(SPEC, HERE / f"reshape_{stem}.py", verify=True, strategy=strategy)
+        build(SPEC, HERE / "generated" / f"reshape_{stem}.py", verify=True, strategy=strategy)
     targets: dict[str, tuple[Backend, ...]] = {
         "reshape": ("uop", "verified"), "expand": ("upat", "uop", "verified"), "permute": ("verified",),
         "pad": ("verified",), "shrink": ("verified",), "stack": ("verified",), "index": ("verified",), "cast": ("verified",), "bitcast": ("verified",),
@@ -75,7 +75,7 @@ def compare(tmp: Path) -> None:
     for op, backends in targets.items():
         stem = "reshape_transitive" if op == "reshape" else op
         for backend in backends:
-            build(HERE / f"{op}.tspec", HERE / f"{stem}_{backend}.py", verify=True, strategy="transitive", backend=backend)
+            build(HERE / "spec" / f"{op}.tspec", HERE / "generated" / f"{stem}_{backend}.py", verify=True, strategy="transitive", backend=backend)
     print("All eighteen generated operation modules match")
     print("Nonblank lines excluding full-line comments, before -> after")
     print("  Handwritten frontend Python", lines(old.read_bytes()), "->", lines((HERE / "grammar.py").read_bytes()))

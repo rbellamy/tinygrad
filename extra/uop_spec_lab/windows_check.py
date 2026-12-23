@@ -19,7 +19,7 @@ def reuse() -> dict[str, Any]:
     """Measure distinct executed lines after import, with the same renderer and warm caches."""
     files = ("generate.py", "verification.py")
     paths = {str(HERE / f): f for f in files}
-    sources = [(HERE / f"{op.lower()}.tspec").read_text() for op in WINDOWS]
+    sources = [(HERE / "spec" / f"{op.lower()}.tspec").read_text() for op in WINDOWS]
     def build(source: str) -> str:
         return generate(source, strategy="transitive", backend="verified")
     originals = list(map(build, sources))

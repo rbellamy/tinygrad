@@ -12,7 +12,7 @@ from time import perf_counter_ns, process_time_ns
 from generate import HERE, build
 from integrate import install
 
-SPEC = HERE / "expand.tspec"
+SPEC = HERE / "spec" / "expand.tspec"
 CONFIGS = ("handwritten", "upat", "uop", "control", "verified")
 WORK = ("shape", "single", "cleanup", "shared", "vary", "shared_stock_rules", "vary_stock_rules")
 METRICS = tuple(f"{case}_{clock}" for case in WORK for clock in ("wall", "cpu"))
@@ -25,11 +25,11 @@ def prepare_expand(repo: Path, base: Path) -> dict[str, Path]:
     for k, tree in trees.items():
         if k == "handwritten":
             continue
-        out = HERE / f"expand_{k}.py"
+        out = HERE / "generated" / f"expand_{k}.py"
         if k != "control":
             build(SPEC, out, verify=True, strategy="transitive", backend=k)
         patches[k] = install(repo, tree, out)
-    assert patches["verified"] == patches["uop"] == (HERE / "integration-expand.diff").read_text()
+    assert patches["verified"] == patches["uop"] == (HERE / "integration" / "integration-expand.diff").read_text()
     assert patches["upat"] == patches["control"]
     return trees
 

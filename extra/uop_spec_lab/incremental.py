@@ -60,8 +60,8 @@ def stage_permute(tree: Path, generated: str) -> None:
 def prepare(repo: Path, base: Path) -> dict[str, Path]:
     trees = prepare_reuse(repo, base)
     trees.pop("always")
-    text = (HERE / "permute.tspec").read_text()
-    if generate(text, strategy="transitive", backend="verified") != (HERE / "permute_verified.py").read_text():
+    text = (HERE / "spec" / "permute.tspec").read_text()
+    if generate(text, strategy="transitive", backend="verified") != (HERE / "generated" / "permute_verified.py").read_text():
         raise ValueError("regenerate permute_verified.py")
     text = swap(text, "in movement_cleanup\n", "in movement_cleanup if single_consumer\n")
     guarded = generate(text, strategy="transitive", backend="verified")

@@ -20,7 +20,7 @@ from run import run
 def generation_lines() -> dict[str, set[tuple[str, int]]]:
     files = ("generate.py", "grammar.py", "variadic.py", "verification.py", "typed.py", "conversions.py", "access.py")
     paths = {str(HERE / f): f for f in files}
-    sources = {p.stem: p.read_text() for p in HERE.glob("*.tspec")}
+    sources = {p.stem: p.read_text() for p in (HERE / "spec").glob("*.tspec")}
     def build(op: str) -> str:
         return generate(sources[op], strategy="transitive", backend="verified")
     outputs = {k: build(k) for k in sources}

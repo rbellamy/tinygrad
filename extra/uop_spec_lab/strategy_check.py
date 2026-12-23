@@ -21,7 +21,7 @@ def checks(strategy: Strategy, backend: Backend = "upat") -> dict[str, Any]:
     from tinygrad.uop import reshape_generated as gen
     from tinygrad.uop.ops import Ops, PatternMatcher, UOp, shape_to_shape_arg
     from tinygrad.uop.uir import parse_uir
-    from test_bindings import triple
+    from reshape_cases import triple
 
     def raw(x: UOp, *s: Any) -> UOp:
         return UOp(Ops.RESHAPE, (x, shape_to_shape_arg(s)))
@@ -188,7 +188,7 @@ def inspect_backends(backend: Backend = "uop") -> dict[str, Any]:
         assert pm.rewrite(invalid) is None
     # Alter the spec without editing any lowering code. This rank relationship
     # needs the fallback check, unlike the normal two-premise proof.
-    from test_transitivity import view
+    from reshape_cases import view
     for constraint, expected in (("", 2), ("  requires rank(x.shape) <= rank(s)\n", 3)):
         spec = SPEC.read_text().replace("  requires", constraint + "  requires", 1)
         variant = ModuleType("changed")

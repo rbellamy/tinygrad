@@ -17,7 +17,7 @@ OPS = ("reshape", "expand")
 def spec(op: str, policy: str) -> str:
     if policy not in POLICIES[1:] or op not in OPS:
         raise ValueError((op, policy))
-    src = (HERE / f"{op}.tspec").read_text()
+    src = (HERE / "spec" / f"{op}.tspec").read_text()
     orient = "orient compose in movement_cleanup"
     if src.count(orient + "\n") != 1:
         raise ValueError("expected one unconditional composition")

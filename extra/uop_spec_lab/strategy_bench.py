@@ -43,13 +43,13 @@ def prepare(repo: Path, base: Path, backends: bool = False, verification: bool =
         mode = "transitive" if backends or verification else k
         backend = "verified" if k in ("original_hook", "verified") else "uop" if k == "uop" else "upat"
         suffix = "" if backend == "upat" else f"_{backend}"
-        output = OUTPUT if mode == "independent" else HERE / f"reshape_{mode}{suffix}.py"
+        output = OUTPUT if mode == "independent" else HERE / "generated" / f"reshape_{mode}{suffix}.py"
         build(SPEC, output, verify=True, strategy=mode, backend=backend)
         patch = install(repo, trees[k], output, original_hook=k == "original_hook")
         diff = "integration-facts.diff" if mode in ("facts", "transitive") else "integration.diff"
         if backend != "upat":
             diff = "integration-verified.diff" if k == "verified" else "integration-uop.diff"
-        assert patch == (HERE / diff).read_text()
+        assert patch == (HERE / "integration" / diff).read_text()
     for tree in trees.values():
         assert not any(tree.rglob("*.pyc"))
     return trees

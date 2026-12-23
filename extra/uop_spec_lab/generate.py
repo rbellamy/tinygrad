@@ -18,12 +18,12 @@ STRATEGIES: tuple[Strategy, ...] = ("independent", "cse", "facts", "transitive")
 Backend = Literal["upat", "uop", "verified"]
 
 HERE = Path(__file__).resolve().parent
-SPEC, OUTPUT = HERE / "reshape.tspec", HERE / "reshape_generated.py"
+SPEC, OUTPUT = HERE / "spec" / "reshape.tspec", HERE / "generated" / "reshape_generated.py"
 WINDOWS = ("PAD", "SHRINK")
 VARIADIC = ("STACK", "INDEX")
 CONVERSIONS = ("CAST", "BITCAST")
 ACCESS = ("LOAD", "STORE")
-TYPES = HERE / "types.tdecl"
+TYPES = HERE / "spec" / "types.tdecl"
 
 def check(ok: bool, at: Node, message: str) -> None:
     if not ok:
@@ -447,7 +447,7 @@ def infer_node(node: UOp{shape_arg}) -> Shape:
     if backend != "upat":
         flag = f" --strategy {strategy} --backend {backend}"
     if expand:
-        flag = f" --spec expand.tspec --strategy transitive --backend {backend}"
+        flag = f" --spec spec/expand.tspec --strategy transitive --backend {backend}"
         tensor_rule = f"OPERATION = Ops.EXPAND\n_AXIS_DTYPES = frozenset({shape_types})\n\n" + tensor_rule
         helper += PREFIX_HELPER
     structure = "def structure() -> bool:\n    return True"
@@ -455,7 +455,7 @@ def infer_node(node: UOp{shape_arg}) -> Shape:
     """Test only. Supply logical row-major bytes with matching element types."""
 {observations[0]}'''
     if permute:
-        flag = " --spec permute.tspec --strategy transitive --backend verified"
+        flag = " --spec spec/permute.tspec --strategy transitive --backend verified"
         structure = '''def _constant_axes(axes: UOp) -> bool:
     return (axes.op is Ops.STACK and len(axes.src) >= 2 and
             all(v.op is Ops.CONST and v.dtype == dtypes.weakint and type(v.arg) is int for v in axes.src))
@@ -470,7 +470,7 @@ def structure(axes: UOp) -> bool:
     strides = tuple(prod(shape[i+1:]) for i in order)
     return y == bytes(x[sum(i*s for i,s in zip(idx, strides))] for idx in product(*(range(shape[j]) for j in order)))'''
     if window:
-        flag = f" --spec {key.lower()}.tspec --strategy transitive --backend verified"
+        flag = f" --spec spec/{key.lower()}.tspec --strategy transitive --backend verified"
         structure = f'''_AXIS_DTYPES = frozenset({shape_types})
 
 def structure(arg1: UOp, arg2: UOp) -> bool:
@@ -879,11 +879,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         build_parsers(verify=args.check)
-        default = OUTPUT if args.strategy == "independent" else HERE / f"reshape_{args.strategy}.py"
+        default = OUTPUT if args.strategy == "independent" else HERE / "generated" / f"reshape_{args.strategy}.py"
         if args.backend != "upat":
-            default = HERE / f"reshape_{args.strategy}_{args.backend}.py"
+            default = HERE / "generated" / f"reshape_{args.strategy}_{args.backend}.py"
         if args.spec.stem in ("expand", "permute", "pad", "shrink", "stack", "index", "cast", "bitcast", "load", "store"):
-            default = HERE / f"{args.spec.stem}_{args.backend}.py"
+            default = HERE / "generated" / f"{args.spec.stem}_{args.backend}.py"
         build(args.spec, args.out or default, args.check, eliminate_dead=not args.keep_dead_bindings, strategy=args.strategy, backend=args.backend)
     except ValueError as e:
         parser.error(str(e))
