@@ -1,0 +1,53 @@
+# A specification-driven RESHAPE experiment
+
+Generate tinygrad shape inference, a structural verifier and two movement rewrites from [one attributed specification](reshape.tspec). The fourth validation strategy derives the validity of a replacement from the matched reshape chain. [Read the measurements and proof limits](reshape-transitivity.md).
+
+This directory is an opt-in lab. The installer stages copies of the tinygrad package in temporary directories. The default compiler in the checkout stays unchanged.
+
+## Run with Python 3.11
+
+Use the repository root as the working directory. The tested base is [rbellamy/tinygrad at 7fddbdc19be8](https://github.com/rbellamy/tinygrad/commit/7fddbdc19be8cb303b821841280d72b9785f3961). The generator uses only the Python standard library. If using the standalone archive, set LAB to the extracted reshape_lab directory instead.
+
+```bash
+TG="$PWD"
+LAB="$TG/extra/reshape_lab"
+python3.11 -V
+for mode in independent cse facts transitive; do
+  python3.11 "$LAB/generate.py" --strategy "$mode" --check
+done
+PYTHONPATH="$TG" DEV=PYTHON SPEC=1 python3.11 "$LAB/test_bindings.py"
+PYTHONPATH="$TG" DEV=PYTHON SPEC=1 python3.11 "$LAB/test_transitivity.py"
+python3.11 "$LAB/strategy_check.py" "$TG" --save /tmp/reshape-trace.json
+python3.11 "$LAB/strategy_profile.py" "$TG" --save /tmp/reshape-profile.json
+python3.11 "$LAB/strategy_bench.py" "$TG" --cycles 2 --save /tmp/reshape-timing.json
+```
+
+For the checker, add `--cpu` to run native LLVM validation in addition to the Python backend. For benchmarking, `--cpu 3` pins workers to CPU 3 on Linux. Select an allowed CPU. Run timing separately from tests. The benchmark expects CPython 3.11 and uses sequential workers. All scripts need assertions enabled.
+
+To edit the operation, change the specification and omit `--check` when regenerating. The supplied grammar accepts a narrow typed vocabulary. Extending that vocabulary also requires implementing the primitive semantics. To try a single integration, run the following from the same shell.
+
+```bash
+python3.11 "$LAB/generate.py" --strategy transitive
+TMP="$(mktemp -d)"
+python3.11 "$LAB/integrate.py" "$TG" "$TMP/trial" --generated "$LAB/reshape_transitive.py"
+PYTHONPATH="$TMP/trial" DEV=PYTHON SPEC=1 SCACHE=0 PARALLEL=0 python3.11 "$LAB/demo.py"
+```
+
+## Generation and execution
+
+| Strategy | Generated module | What happens at composition |
+|---|---|---|
+| independent (default) | [reshape_generated.py](reshape_generated.py) | Check each operation independently. |
+| cse | [reshape_cse.py](reshape_cse.py) | Common subexpression elimination shares shape reads and dimension classification within a callback. |
+| facts | [reshape_facts.py](reshape_facts.py) | Consume results established by shape inference. |
+| transitive | [reshape_transitive.py](reshape_transitive.py) | Also derive and publish the replacement shape and proof when all requirements follow. |
+
+The [grammar](rules.ebnf) drives [the reader](grammar.py). The [generator](generate.py) validates bindings and emits Python. It removes unused captures while retaining operand positions and names that enforce node identity. Tinygrad then compiles the generated UPat into its matcher. The integration patches show the existing hooks for [plain inference](integration.diff) and [node-based inference](integration-facts.diff). All other passes, code generation and device execution stay with tinygrad.
+
+## Evidence
+
+- [strategy_check.py](strategy_check.py) compares all five implementations. [transitive-trace.json](transitive-trace.json) contains UIR, generated matcher bodies, verification outcomes and CPU artifacts.
+- [strategy_profile.py](strategy_profile.py) captures [which nodes run inference](transitive-profile.json) with timing disabled.
+- [strategy_bench.py](strategy_bench.py) records [raw samples, source digests and paired intervals](transitive-timing.json).
+- [test_transitivity.py](test_transitivity.py) covers proof transport, changed specifications, unsupported premises, and the runtime fallback. [test_bindings.py](test_bindings.py) covers the pattern optimizer.
+- The earlier independent implementation is still available through `run.py`. The earlier `bench.py` and `guard_bench.py` address dead-binding elimination and the cost of validation. Only the latter diagnostic uses in-memory controls with guards disabled. The four generated strategies always retain the premise checks.

@@ -1,0 +1,23 @@
+# Executable EBNF subset. Juxtaposition sequences tokens, | selects in order.
+# ? * + are postfix. NAME and NAT are token classes. Whitespace and # comments are skipped.
+file       = operation law* orientation* ;
+operation  = "operation" NAME "(" parameters ")" "->" binding "{" clause+ "}" ;
+parameters = binding more_param* ;
+more_param = "," binding ;
+binding    = NAME ":" NAME ;
+clause     = require | derive | preserve ;
+require    = "requires" predicate ;
+derive     = "derives" attribute "=" expr ;
+preserve   = "preserves" expr "==" expr ;
+predicate  = expr comparison? ;
+comparison = operator expr ;
+operator   = "==" | "<=" ;
+attribute  = NAME "." NAME ;
+expr       = call | attribute | NAME | NAT ;
+call       = NAME "(" expr more_arg* ")" ;
+more_arg   = "," expr ;
+law        = "law" NAME "(" parameters ")" guard? expr "==" expr ;
+guard      = "when" validity more_guard* ;
+more_guard = "and" validity ;
+validity   = "valid" "(" expr ")" ;
+orientation = "orient" NAME "left_to_right" "in" "movement_cleanup" ;

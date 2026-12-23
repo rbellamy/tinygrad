@@ -1,0 +1,180 @@
+{
+  "handwritten": {
+    "fresh_shared": {
+      "events": [
+        "_shape(inner)",
+        "_shape(replacement)"
+      ],
+      "counts": {}
+    },
+    "inferred_shared": {
+      "events": [
+        "_shape(replacement)"
+      ],
+      "counts": {}
+    },
+    "warm_shared": {
+      "events": [],
+      "counts": {}
+    },
+    "warm_local": {
+      "events": [],
+      "counts": {}
+    }
+  },
+  "independent": {
+    "fresh_shared": {
+      "events": [
+        "_shape(inner)",
+        "defined(inner)",
+        "defined(outer)",
+        "_shape(outer)",
+        "_shape(replacement)"
+      ],
+      "counts": {
+        "infer_shape": 3,
+        "rewrite_compose": 1,
+        "all_int": 4
+      }
+    },
+    "inferred_shared": {
+      "events": [
+        "defined(inner)",
+        "defined(outer)",
+        "_shape(replacement)"
+      ],
+      "counts": {
+        "rewrite_compose": 1,
+        "all_int": 4,
+        "infer_shape": 1
+      }
+    },
+    "warm_shared": {
+      "events": [
+        "defined(inner)",
+        "defined(outer)"
+      ],
+      "counts": {
+        "rewrite_compose": 1,
+        "all_int": 4
+      }
+    },
+    "warm_local": {
+      "events": [
+        "defined(inner)",
+        "defined(outer)"
+      ],
+      "counts": {
+        "rewrite_compose": 1,
+        "all_int": 4
+      }
+    }
+  },
+  "cse": {
+    "fresh_shared": {
+      "events": [
+        "_shape(inner)",
+        "_shape(outer)",
+        "_shape(replacement)"
+      ],
+      "counts": {
+        "infer_shape": 3,
+        "rewrite_compose": 1,
+        "all_int": 3
+      }
+    },
+    "inferred_shared": {
+      "events": [
+        "_shape(replacement)"
+      ],
+      "counts": {
+        "rewrite_compose": 1,
+        "all_int": 3,
+        "infer_shape": 1
+      }
+    },
+    "warm_shared": {
+      "events": [],
+      "counts": {
+        "rewrite_compose": 1,
+        "all_int": 3
+      }
+    },
+    "warm_local": {
+      "events": [],
+      "counts": {
+        "rewrite_compose": 1,
+        "all_int": 3
+      }
+    }
+  },
+  "facts": {
+    "fresh_shared": {
+      "events": [
+        "_shape(inner)",
+        "defined(outer)",
+        "_shape(outer)",
+        "_shape(replacement)"
+      ],
+      "counts": {
+        "infer_node": 3,
+        "_certify": 3,
+        "rewrite_compose": 1
+      }
+    },
+    "inferred_shared": {
+      "events": [
+        "_shape(replacement)"
+      ],
+      "counts": {
+        "rewrite_compose": 1,
+        "infer_node": 1,
+        "_certify": 1
+      }
+    },
+    "warm_shared": {
+      "events": [],
+      "counts": {
+        "rewrite_compose": 1
+      }
+    },
+    "warm_local": {
+      "events": [],
+      "counts": {
+        "rewrite_compose": 1
+      }
+    }
+  },
+  "transitive": {
+    "fresh_shared": {
+      "events": [
+        "_shape(inner)",
+        "defined(outer)",
+        "_shape(outer)"
+      ],
+      "counts": {
+        "infer_node": 2,
+        "_certify": 2,
+        "rewrite_compose": 1
+      }
+    },
+    "inferred_shared": {
+      "events": [],
+      "counts": {
+        "rewrite_compose": 1
+      }
+    },
+    "warm_shared": {
+      "events": [],
+      "counts": {
+        "rewrite_compose": 1
+      }
+    },
+    "warm_local": {
+      "events": [],
+      "counts": {
+        "rewrite_compose": 1
+      }
+    }
+  }
+}

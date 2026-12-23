@@ -1,0 +1,959 @@
+{
+  "source_sha256": {
+    "ops.py": "f0a415ab4bf9e49045c75277c33083e8e4ceaeede4e7678dbe1ec618c3e9b1af",
+    "spec.py": "1b91108b03d47ba57a0016684e52ba960902ab0a0a9303ea529d993302e9e740",
+    "movement.py": "dc2bd9ac8cb0fc5cc7a2fb501d5500e69d74b8845692c972ff1067d18f121ca1",
+    "upat.py": "3bc5d4b7a53d15899deb8f9d593dd1bf197b112878e933450e247ad9e8b65651"
+  },
+  "proof_tests": {
+    "independent": {
+      "chain_cases": 3675,
+      "legal_chains": 146,
+      "unknown_declined": true,
+      "symbolic_proven_accepted": true,
+      "unknown_sign_declined": true,
+      "guard_order_preserved": true,
+      "deeper_laws": true
+    },
+    "cse": {
+      "chain_cases": 3675,
+      "legal_chains": 146,
+      "unknown_declined": true,
+      "symbolic_proven_accepted": true,
+      "unknown_sign_declined": true,
+      "guard_order_preserved": true,
+      "deeper_laws": true
+    },
+    "facts": {
+      "chain_cases": 3675,
+      "legal_chains": 146,
+      "unknown_declined": true,
+      "symbolic_proven_accepted": true,
+      "unknown_sign_declined": true,
+      "guard_order_preserved": true,
+      "deeper_laws": true,
+      "missing_revalidated": true,
+      "foreign_revalidated": true,
+      "replaced_node_unproved": true,
+      "invalid_not_certified": true,
+      "transient_node_collected": true
+    },
+    "transitive": {
+      "chain_cases": 3675,
+      "legal_chains": 146,
+      "unknown_declined": true,
+      "symbolic_proven_accepted": true,
+      "unknown_sign_declined": true,
+      "guard_order_preserved": true,
+      "deeper_laws": true,
+      "missing_revalidated": true,
+      "foreign_revalidated": true,
+      "replaced_node_unproved": true,
+      "invalid_not_certified": true,
+      "transient_node_collected": true
+    }
+  },
+  "PYTHON": {
+    "handwritten": {
+      "tensor": {
+        "native": {},
+        "device": "PYTHON",
+        "input": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "export": "%0 = extern 6 slot=0 dtype=i32 device=PYTHON\n%1 = reshape %0 [3 2]\n%2 = extern 6 slot=1 dtype=i32 device=PYTHON\n%3 = reshape %2 [2 3]\n%4 = reshape %3 [3 2]\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "output": [
+          [
+            11,
+            12
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            15,
+            16
+          ]
+        ],
+        "reshape_values": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            5,
+            6
+          ]
+        ],
+        "calls": {},
+        "events": [],
+        "programs": 1,
+        "instructions": "%0 = param 6 slot=0 dtype=i32 device=PYTHON\n%1 = param 6 slot=1 dtype=i32 device=PYTHON\n%2 = cast 2 dtype=i32\n%3 = special %2 name=gidx0\n%4 = cast 3 dtype=i32\n%5 = special %4 name=lidx0\n%6 = mulacc %3 %4 %5\n%7 = index %1 %6\n%8 = load %7\n%9 = index %0 %6\n%10 = cast 10 dtype=i32\n%11 = add %8 %10\n%12 = store %9 %11\n%13 = sink %12 name=E_2_3 applied_opts=[`tinygrad.codegen.opt:Opt(op=OptOps.SPLIT, axis=0, arg=(3, AxisType.LOCAL))`] estimates=`tinygrad.renderer:Estimates(ops=6, lds=48, mem=48)` optimized=true\n%14 = linear 6 %0 %1 2 %2 %3 3 %4 %5 %6 %7 %8 %9 10 %10 %11 %12 %13"
+      },
+      "graphs": {
+        "shared_branch_preserved": true,
+        "chain_after": "%0 = reshape [1 2 3 4 5 6] [3 2]",
+        "bad_inner_root_only": "accepted",
+        "bad_inner_traversal": "ValueError",
+        "unknown_preserved": false,
+        "shapes_checked": 2343,
+        "legal": 465
+      }
+    },
+    "independent": {
+      "tensor": {
+        "native": {},
+        "device": "PYTHON",
+        "input": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "export": "%0 = extern 6 slot=0 dtype=i32 device=PYTHON\n%1 = reshape %0 [3 2]\n%2 = extern 6 slot=1 dtype=i32 device=PYTHON\n%3 = reshape %2 [2 3]\n%4 = reshape %3 [3 2]\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "output": [
+          [
+            11,
+            12
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            15,
+            16
+          ]
+        ],
+        "reshape_values": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            5,
+            6
+          ]
+        ],
+        "calls": {
+          "build.infer_shape": 2,
+          "export.infer_shape": 1,
+          "compile.structure": 3,
+          "compile.infer_shape": 6,
+          "compile.rewrite_identity": 2,
+          "compile.defined": 2,
+          "compile.rewrite_compose": 1
+        },
+        "events": [
+          {
+            "rule": "rewrite_compose",
+            "stage": "compile",
+            "stack": [
+              "main",
+              "trace_tensor",
+              "compile",
+              "compile_linear",
+              "create_linear",
+              "graph_rewrite(schedule to linear)",
+              "unified_rewrite",
+              "rewrite",
+              "lazy_compile",
+              "compiled_match",
+              "lower_sink_to_linear",
+              "prepare_rangeify",
+              "graph_rewrite(earliest rewrites)",
+              "unified_rewrite",
+              "cached_bpm_rewrite",
+              "rewrite",
+              "lazy_compile",
+              "compiled_match"
+            ],
+            "before": "%0 = extern 6 slot=1 dtype=i32 device=PYTHON\n%1 = reshape %0 [2 3]\n%2 = reshape %1 [3 2]",
+            "after": "%0 = extern 6 slot=1 dtype=i32 device=PYTHON\n%1 = reshape %0 [3 2]"
+          }
+        ],
+        "programs": 1,
+        "instructions": "%0 = param 6 slot=0 dtype=i32 device=PYTHON\n%1 = param 6 slot=1 dtype=i32 device=PYTHON\n%2 = cast 2 dtype=i32\n%3 = special %2 name=gidx0\n%4 = cast 3 dtype=i32\n%5 = special %4 name=lidx0\n%6 = mulacc %3 %4 %5\n%7 = index %1 %6\n%8 = load %7\n%9 = index %0 %6\n%10 = cast 10 dtype=i32\n%11 = add %8 %10\n%12 = store %9 %11\n%13 = sink %12 name=E_2_3 applied_opts=[`tinygrad.codegen.opt:Opt(op=OptOps.SPLIT, axis=0, arg=(3, AxisType.LOCAL))`] estimates=`tinygrad.renderer:Estimates(ops=6, lds=48, mem=48)` optimized=true\n%14 = linear 6 %0 %1 2 %2 %3 3 %4 %5 %6 %7 %8 %9 10 %10 %11 %12 %13"
+      },
+      "graphs": {
+        "shared_branch_preserved": true,
+        "chain_after": "%0 = reshape [1 2 3 4 5 6] [3 2]",
+        "bad_inner_root_only": "ValueError",
+        "bad_inner_traversal": "ValueError",
+        "unknown_preserved": true,
+        "shapes_checked": 2343,
+        "legal": 465,
+        "matcher": "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[0].op is a0 and len(uop.src[0].src) == 2 and True and (_ret:=_fxn(root=uop, inner1=uop.src[0], v_x=uop.src[0].src[0], v_b=uop.src[1])) is not None: return _ret\n  return None",
+        "bindings": {
+          "a0": "Ops.RESHAPE"
+        }
+      }
+    },
+    "cse": {
+      "tensor": {
+        "native": {},
+        "device": "PYTHON",
+        "input": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "export": "%0 = extern 6 slot=0 dtype=i32 device=PYTHON\n%1 = reshape %0 [3 2]\n%2 = extern 6 slot=1 dtype=i32 device=PYTHON\n%3 = reshape %2 [2 3]\n%4 = reshape %3 [3 2]\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "output": [
+          [
+            11,
+            12
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            15,
+            16
+          ]
+        ],
+        "reshape_values": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            5,
+            6
+          ]
+        ],
+        "calls": {
+          "build.infer_shape": 2,
+          "export.infer_shape": 1,
+          "compile.structure": 3,
+          "compile.infer_shape": 6,
+          "compile.rewrite_identity": 2,
+          "compile.rewrite_compose": 1
+        },
+        "events": [
+          {
+            "rule": "rewrite_compose",
+            "stage": "compile",
+            "stack": [
+              "main",
+              "trace_tensor",
+              "compile",
+              "compile_linear",
+              "create_linear",
+              "graph_rewrite(schedule to linear)",
+              "unified_rewrite",
+              "rewrite",
+              "lazy_compile",
+              "compiled_match",
+              "lower_sink_to_linear",
+              "prepare_rangeify",
+              "graph_rewrite(earliest rewrites)",
+              "unified_rewrite",
+              "cached_bpm_rewrite",
+              "rewrite",
+              "lazy_compile",
+              "compiled_match"
+            ],
+            "before": "%0 = extern 6 slot=1 dtype=i32 device=PYTHON\n%1 = reshape %0 [2 3]\n%2 = reshape %1 [3 2]",
+            "after": "%0 = extern 6 slot=1 dtype=i32 device=PYTHON\n%1 = reshape %0 [3 2]"
+          }
+        ],
+        "programs": 1,
+        "instructions": "%0 = param 6 slot=0 dtype=i32 device=PYTHON\n%1 = param 6 slot=1 dtype=i32 device=PYTHON\n%2 = cast 2 dtype=i32\n%3 = special %2 name=gidx0\n%4 = cast 3 dtype=i32\n%5 = special %4 name=lidx0\n%6 = mulacc %3 %4 %5\n%7 = index %1 %6\n%8 = load %7\n%9 = index %0 %6\n%10 = cast 10 dtype=i32\n%11 = add %8 %10\n%12 = store %9 %11\n%13 = sink %12 name=E_2_3 applied_opts=[`tinygrad.codegen.opt:Opt(op=OptOps.SPLIT, axis=0, arg=(3, AxisType.LOCAL))`] estimates=`tinygrad.renderer:Estimates(ops=6, lds=48, mem=48)` optimized=true\n%14 = linear 6 %0 %1 2 %2 %3 3 %4 %5 %6 %7 %8 %9 10 %10 %11 %12 %13"
+      },
+      "graphs": {
+        "shared_branch_preserved": true,
+        "chain_after": "%0 = reshape [1 2 3 4 5 6] [3 2]",
+        "bad_inner_root_only": "ValueError",
+        "bad_inner_traversal": "ValueError",
+        "unknown_preserved": true,
+        "shapes_checked": 2343,
+        "legal": 465,
+        "matcher": "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[0].op is a0 and len(uop.src[0].src) == 2 and True and (_ret:=_fxn(root=uop, inner1=uop.src[0], v_x=uop.src[0].src[0], v_b=uop.src[1])) is not None: return _ret\n  return None",
+        "bindings": {
+          "a0": "Ops.RESHAPE"
+        }
+      }
+    },
+    "facts": {
+      "tensor": {
+        "native": {},
+        "device": "PYTHON",
+        "input": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "export": "%0 = extern 6 slot=0 dtype=i32 device=PYTHON\n%1 = reshape %0 [3 2]\n%2 = extern 6 slot=1 dtype=i32 device=PYTHON\n%3 = reshape %2 [2 3]\n%4 = reshape %3 [3 2]\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "output": [
+          [
+            11,
+            12
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            15,
+            16
+          ]
+        ],
+        "reshape_values": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            5,
+            6
+          ]
+        ],
+        "calls": {
+          "build._certify": 2,
+          "build.infer_node": 2,
+          "export._certify": 1,
+          "export.infer_node": 1,
+          "compile.structure": 3,
+          "compile._certify": 6,
+          "compile.infer_node": 6,
+          "compile.rewrite_identity": 2,
+          "compile.rewrite_compose": 1
+        },
+        "events": [
+          {
+            "rule": "rewrite_compose",
+            "stage": "compile",
+            "stack": [
+              "main",
+              "trace_tensor",
+              "compile",
+              "compile_linear",
+              "create_linear",
+              "graph_rewrite(schedule to linear)",
+              "unified_rewrite",
+              "rewrite",
+              "lazy_compile",
+              "compiled_match",
+              "lower_sink_to_linear",
+              "prepare_rangeify",
+              "graph_rewrite(earliest rewrites)",
+              "unified_rewrite",
+              "cached_bpm_rewrite",
+              "rewrite",
+              "lazy_compile",
+              "compiled_match"
+            ],
+            "before": "%0 = extern 6 slot=1 dtype=i32 device=PYTHON\n%1 = reshape %0 [2 3]\n%2 = reshape %1 [3 2]",
+            "after": "%0 = extern 6 slot=1 dtype=i32 device=PYTHON\n%1 = reshape %0 [3 2]"
+          }
+        ],
+        "programs": 1,
+        "instructions": "%0 = param 6 slot=0 dtype=i32 device=PYTHON\n%1 = param 6 slot=1 dtype=i32 device=PYTHON\n%2 = cast 2 dtype=i32\n%3 = special %2 name=gidx0\n%4 = cast 3 dtype=i32\n%5 = special %4 name=lidx0\n%6 = mulacc %3 %4 %5\n%7 = index %1 %6\n%8 = load %7\n%9 = index %0 %6\n%10 = cast 10 dtype=i32\n%11 = add %8 %10\n%12 = store %9 %11\n%13 = sink %12 name=E_2_3 applied_opts=[`tinygrad.codegen.opt:Opt(op=OptOps.SPLIT, axis=0, arg=(3, AxisType.LOCAL))`] estimates=`tinygrad.renderer:Estimates(ops=6, lds=48, mem=48)` optimized=true\n%14 = linear 6 %0 %1 2 %2 %3 3 %4 %5 %6 %7 %8 %9 10 %10 %11 %12 %13"
+      },
+      "graphs": {
+        "shared_branch_preserved": true,
+        "chain_after": "%0 = reshape [1 2 3 4 5 6] [3 2]",
+        "bad_inner_root_only": "ValueError",
+        "bad_inner_traversal": "ValueError",
+        "unknown_preserved": true,
+        "shapes_checked": 2343,
+        "legal": 465,
+        "matcher": "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[0].op is a0 and len(uop.src[0].src) == 2 and True and (_ret:=_fxn(root=uop, inner1=uop.src[0], v_x=uop.src[0].src[0], v_b=uop.src[1])) is not None: return _ret\n  return None",
+        "bindings": {
+          "a0": "Ops.RESHAPE"
+        }
+      }
+    },
+    "transitive": {
+      "tensor": {
+        "native": {},
+        "device": "PYTHON",
+        "input": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "export": "%0 = extern 6 slot=0 dtype=i32 device=PYTHON\n%1 = reshape %0 [3 2]\n%2 = extern 6 slot=1 dtype=i32 device=PYTHON\n%3 = reshape %2 [2 3]\n%4 = reshape %3 [3 2]\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "output": [
+          [
+            11,
+            12
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            15,
+            16
+          ]
+        ],
+        "reshape_values": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            5,
+            6
+          ]
+        ],
+        "calls": {
+          "build._certify": 2,
+          "build.infer_node": 2,
+          "export._certify": 1,
+          "export.infer_node": 1,
+          "compile.structure": 3,
+          "compile._certify": 5,
+          "compile.infer_node": 5,
+          "compile.rewrite_identity": 2,
+          "compile.rewrite_compose": 1
+        },
+        "events": [
+          {
+            "rule": "rewrite_compose",
+            "stage": "compile",
+            "stack": [
+              "main",
+              "trace_tensor",
+              "compile",
+              "compile_linear",
+              "create_linear",
+              "graph_rewrite(schedule to linear)",
+              "unified_rewrite",
+              "rewrite",
+              "lazy_compile",
+              "compiled_match",
+              "lower_sink_to_linear",
+              "prepare_rangeify",
+              "graph_rewrite(earliest rewrites)",
+              "unified_rewrite",
+              "cached_bpm_rewrite",
+              "rewrite",
+              "lazy_compile",
+              "compiled_match"
+            ],
+            "before": "%0 = extern 6 slot=1 dtype=i32 device=PYTHON\n%1 = reshape %0 [2 3]\n%2 = reshape %1 [3 2]",
+            "after": "%0 = extern 6 slot=1 dtype=i32 device=PYTHON\n%1 = reshape %0 [3 2]"
+          }
+        ],
+        "programs": 1,
+        "instructions": "%0 = param 6 slot=0 dtype=i32 device=PYTHON\n%1 = param 6 slot=1 dtype=i32 device=PYTHON\n%2 = cast 2 dtype=i32\n%3 = special %2 name=gidx0\n%4 = cast 3 dtype=i32\n%5 = special %4 name=lidx0\n%6 = mulacc %3 %4 %5\n%7 = index %1 %6\n%8 = load %7\n%9 = index %0 %6\n%10 = cast 10 dtype=i32\n%11 = add %8 %10\n%12 = store %9 %11\n%13 = sink %12 name=E_2_3 applied_opts=[`tinygrad.codegen.opt:Opt(op=OptOps.SPLIT, axis=0, arg=(3, AxisType.LOCAL))`] estimates=`tinygrad.renderer:Estimates(ops=6, lds=48, mem=48)` optimized=true\n%14 = linear 6 %0 %1 2 %2 %3 3 %4 %5 %6 %7 %8 %9 10 %10 %11 %12 %13"
+      },
+      "graphs": {
+        "shared_branch_preserved": true,
+        "chain_after": "%0 = reshape [1 2 3 4 5 6] [3 2]",
+        "bad_inner_root_only": "ValueError",
+        "bad_inner_traversal": "ValueError",
+        "unknown_preserved": true,
+        "shapes_checked": 2343,
+        "legal": 465,
+        "matcher": "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[0].op is a0 and len(uop.src[0].src) == 2 and True and (_ret:=_fxn(root=uop, inner1=uop.src[0], v_x=uop.src[0].src[0], v_b=uop.src[1])) is not None: return _ret\n  return None",
+        "bindings": {
+          "a0": "Ops.RESHAPE"
+        }
+      }
+    }
+  },
+  "CPU:LLVM": {
+    "handwritten": {
+      "tensor": {
+        "native": {
+          "llvm": "define void @E_6(i8* noalias %data0) #0\n{\n  %v0 = getelementptr inbounds i64, i64* %data0, i32 0\n  %v1 = load i64, i64* %v0, align 8\n  %v2 = getelementptr inbounds i64, i64* %data0, i32 1\n  %v3 = load i64, i64* %v2, align 8\n  %v4 = inttoptr i64 %v1 to i32*\n  %v5 = inttoptr i64 %v3 to i32*\n  br label %loop_entry_0\nloop_entry_0:\n  br label %loop_latch_0\nloop_latch_0:\n  %v6 = phi i32 [ 0, %loop_entry_0 ], [ %v6phi, %loop_footer_0 ]\n  %v6phi = add i32 %v6, 1\n  %v6cmp = icmp ult i32 %v6, 6\n  br i1 %v6cmp, label %loop_body_0, label %loop_exit_0\nloop_body_0:\n  %v7 = getelementptr inbounds i32, i32* %v5, i32 %v6\n  %v8 = load i32, i32* %v7, align 4\n  %v9 = getelementptr inbounds i32, i32* %v4, i32 %v6\n  %v10 = add nsw i32 %v8, 10\n  store i32 %v10, i32* %v9, align 4\n  br label %loop_footer_0\nloop_footer_0:\n  br label %loop_latch_0\nloop_exit_0:\n  ret void\n}\nattributes #0 = { alwaysinline nounwind \"no-builtins\" \"no-trapping-math\"=\"true\" }",
+          "object_bytes": 568,
+          "object_sha256": "bc0563b4b0bdcab9828f12da1d0356fd4037175cb0a0afb2db3cd7b12b61c9ee",
+          "assembly": "kernel.o:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000000000 <E_6>:\n   0:\t48 8b 07             \tmov    rax,QWORD PTR [rdi]\n   3:\t48 8b 4f 08          \tmov    rcx,QWORD PTR [rdi+0x8]\n   7:\t8b 11                \tmov    edx,DWORD PTR [rcx]\n   9:\t83 c2 0a             \tadd    edx,0xa\n   c:\t89 10                \tmov    DWORD PTR [rax],edx\n   e:\t8b 51 04             \tmov    edx,DWORD PTR [rcx+0x4]\n  11:\t83 c2 0a             \tadd    edx,0xa\n  14:\t89 50 04             \tmov    DWORD PTR [rax+0x4],edx\n  17:\t8b 51 08             \tmov    edx,DWORD PTR [rcx+0x8]\n  1a:\t83 c2 0a             \tadd    edx,0xa\n  1d:\t89 50 08             \tmov    DWORD PTR [rax+0x8],edx\n  20:\t8b 51 0c             \tmov    edx,DWORD PTR [rcx+0xc]\n  23:\t83 c2 0a             \tadd    edx,0xa\n  26:\t89 50 0c             \tmov    DWORD PTR [rax+0xc],edx\n  29:\t8b 51 10             \tmov    edx,DWORD PTR [rcx+0x10]\n  2c:\t83 c2 0a             \tadd    edx,0xa\n  2f:\t89 50 10             \tmov    DWORD PTR [rax+0x10],edx\n  32:\t8b 49 14             \tmov    ecx,DWORD PTR [rcx+0x14]\n  35:\t83 c1 0a             \tadd    ecx,0xa\n  38:\t89 48 14             \tmov    DWORD PTR [rax+0x14],ecx\n  3b:\tc3                   \tret"
+        },
+        "device": "CPU",
+        "input": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "export": "%0 = extern 6 slot=0 dtype=i32 device=CPU\n%1 = reshape %0 [3 2]\n%2 = extern 6 slot=1 dtype=i32 device=CPU\n%3 = reshape %2 [2 3]\n%4 = reshape %3 [3 2]\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "output": [
+          [
+            11,
+            12
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            15,
+            16
+          ]
+        ],
+        "reshape_values": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            5,
+            6
+          ]
+        ],
+        "calls": {},
+        "events": [],
+        "programs": 1,
+        "instructions": "%0 = param 16 slot=0 dtype=u8 name=args\n%1 = cast 0 dtype=i32\n%2 = bitcast %0 dtype=u64\n%3 = index %2 %1\n%4 = load %3\n%5 = cast 1 dtype=i32\n%6 = index %2 %5\n%7 = load %6\n%8 = refparam 6 %4 slot=0 dtype=i32 device=CPU\n%9 = refparam 6 %7 slot=1 dtype=i32 device=CPU\n%10 = cast 10 dtype=i32\n%11 = cast 6 dtype=i32\n%12 = range %11 slot=0 axis=WEAK\n%13 = index %9 %12\n%14 = load %13\n%15 = index %8 %12\n%16 = add %14 %10\n%17 = store %15 %16\n%18 = end %17 %12\n%19 = sink %18 name=E_6 estimates=`tinygrad.renderer:Estimates(ops=6, lds=48, mem=48)` optimized=true\n%20 = linear 16 %0 0 %1 %2 %3 %4 1 %5 %6 %7 6 %8 %9 10 %10 %11 %12 %13 %14 %15 %16 %17 %18 %19"
+      },
+      "graphs": {
+        "shared_branch_preserved": true,
+        "chain_after": "%0 = reshape [1 2 3 4 5 6] [3 2]",
+        "bad_inner_root_only": "accepted",
+        "bad_inner_traversal": "ValueError",
+        "unknown_preserved": false,
+        "shapes_checked": 2343,
+        "legal": 465
+      }
+    },
+    "independent": {
+      "tensor": {
+        "native": {
+          "llvm": "define void @E_6(i8* noalias %data0) #0\n{\n  %v0 = getelementptr inbounds i64, i64* %data0, i32 0\n  %v1 = load i64, i64* %v0, align 8\n  %v2 = getelementptr inbounds i64, i64* %data0, i32 1\n  %v3 = load i64, i64* %v2, align 8\n  %v4 = inttoptr i64 %v1 to i32*\n  %v5 = inttoptr i64 %v3 to i32*\n  br label %loop_entry_0\nloop_entry_0:\n  br label %loop_latch_0\nloop_latch_0:\n  %v6 = phi i32 [ 0, %loop_entry_0 ], [ %v6phi, %loop_footer_0 ]\n  %v6phi = add i32 %v6, 1\n  %v6cmp = icmp ult i32 %v6, 6\n  br i1 %v6cmp, label %loop_body_0, label %loop_exit_0\nloop_body_0:\n  %v7 = getelementptr inbounds i32, i32* %v5, i32 %v6\n  %v8 = load i32, i32* %v7, align 4\n  %v9 = getelementptr inbounds i32, i32* %v4, i32 %v6\n  %v10 = add nsw i32 %v8, 10\n  store i32 %v10, i32* %v9, align 4\n  br label %loop_footer_0\nloop_footer_0:\n  br label %loop_latch_0\nloop_exit_0:\n  ret void\n}\nattributes #0 = { alwaysinline nounwind \"no-builtins\" \"no-trapping-math\"=\"true\" }",
+          "object_bytes": 568,
+          "object_sha256": "bc0563b4b0bdcab9828f12da1d0356fd4037175cb0a0afb2db3cd7b12b61c9ee",
+          "assembly": "kernel.o:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000000000 <E_6>:\n   0:\t48 8b 07             \tmov    rax,QWORD PTR [rdi]\n   3:\t48 8b 4f 08          \tmov    rcx,QWORD PTR [rdi+0x8]\n   7:\t8b 11                \tmov    edx,DWORD PTR [rcx]\n   9:\t83 c2 0a             \tadd    edx,0xa\n   c:\t89 10                \tmov    DWORD PTR [rax],edx\n   e:\t8b 51 04             \tmov    edx,DWORD PTR [rcx+0x4]\n  11:\t83 c2 0a             \tadd    edx,0xa\n  14:\t89 50 04             \tmov    DWORD PTR [rax+0x4],edx\n  17:\t8b 51 08             \tmov    edx,DWORD PTR [rcx+0x8]\n  1a:\t83 c2 0a             \tadd    edx,0xa\n  1d:\t89 50 08             \tmov    DWORD PTR [rax+0x8],edx\n  20:\t8b 51 0c             \tmov    edx,DWORD PTR [rcx+0xc]\n  23:\t83 c2 0a             \tadd    edx,0xa\n  26:\t89 50 0c             \tmov    DWORD PTR [rax+0xc],edx\n  29:\t8b 51 10             \tmov    edx,DWORD PTR [rcx+0x10]\n  2c:\t83 c2 0a             \tadd    edx,0xa\n  2f:\t89 50 10             \tmov    DWORD PTR [rax+0x10],edx\n  32:\t8b 49 14             \tmov    ecx,DWORD PTR [rcx+0x14]\n  35:\t83 c1 0a             \tadd    ecx,0xa\n  38:\t89 48 14             \tmov    DWORD PTR [rax+0x14],ecx\n  3b:\tc3                   \tret"
+        },
+        "device": "CPU",
+        "input": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "export": "%0 = extern 6 slot=0 dtype=i32 device=CPU\n%1 = reshape %0 [3 2]\n%2 = extern 6 slot=1 dtype=i32 device=CPU\n%3 = reshape %2 [2 3]\n%4 = reshape %3 [3 2]\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "output": [
+          [
+            11,
+            12
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            15,
+            16
+          ]
+        ],
+        "reshape_values": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            5,
+            6
+          ]
+        ],
+        "calls": {
+          "build.infer_shape": 2,
+          "export.infer_shape": 1,
+          "compile.structure": 3,
+          "compile.infer_shape": 7,
+          "compile.rewrite_identity": 2,
+          "compile.defined": 2,
+          "compile.rewrite_compose": 1
+        },
+        "events": [
+          {
+            "rule": "rewrite_compose",
+            "stage": "compile",
+            "stack": [
+              "main",
+              "trace_tensor",
+              "compile",
+              "compile_linear",
+              "create_linear",
+              "graph_rewrite(schedule to linear)",
+              "unified_rewrite",
+              "rewrite",
+              "compiled_match",
+              "lower_sink_to_linear",
+              "prepare_rangeify",
+              "graph_rewrite(earliest rewrites)",
+              "unified_rewrite",
+              "cached_bpm_rewrite",
+              "rewrite",
+              "lazy_compile",
+              "compiled_match"
+            ],
+            "before": "%0 = extern 6 slot=1 dtype=i32 device=CPU\n%1 = reshape %0 [2 3]\n%2 = reshape %1 [3 2]",
+            "after": "%0 = extern 6 slot=1 dtype=i32 device=CPU\n%1 = reshape %0 [3 2]"
+          }
+        ],
+        "programs": 1,
+        "instructions": "%0 = param 16 slot=0 dtype=u8 name=args\n%1 = cast 0 dtype=i32\n%2 = bitcast %0 dtype=u64\n%3 = index %2 %1\n%4 = load %3\n%5 = cast 1 dtype=i32\n%6 = index %2 %5\n%7 = load %6\n%8 = refparam 6 %4 slot=0 dtype=i32 device=CPU\n%9 = refparam 6 %7 slot=1 dtype=i32 device=CPU\n%10 = cast 10 dtype=i32\n%11 = cast 6 dtype=i32\n%12 = range %11 slot=0 axis=WEAK\n%13 = index %9 %12\n%14 = load %13\n%15 = index %8 %12\n%16 = add %14 %10\n%17 = store %15 %16\n%18 = end %17 %12\n%19 = sink %18 name=E_6 estimates=`tinygrad.renderer:Estimates(ops=6, lds=48, mem=48)` optimized=true\n%20 = linear 16 %0 0 %1 %2 %3 %4 1 %5 %6 %7 6 %8 %9 10 %10 %11 %12 %13 %14 %15 %16 %17 %18 %19"
+      },
+      "graphs": {
+        "shared_branch_preserved": true,
+        "chain_after": "%0 = reshape [1 2 3 4 5 6] [3 2]",
+        "bad_inner_root_only": "ValueError",
+        "bad_inner_traversal": "ValueError",
+        "unknown_preserved": true,
+        "shapes_checked": 2343,
+        "legal": 465,
+        "matcher": "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[0].op is a0 and len(uop.src[0].src) == 2 and True and (_ret:=_fxn(root=uop, inner1=uop.src[0], v_x=uop.src[0].src[0], v_b=uop.src[1])) is not None: return _ret\n  return None",
+        "bindings": {
+          "a0": "Ops.RESHAPE"
+        }
+      }
+    },
+    "cse": {
+      "tensor": {
+        "native": {
+          "llvm": "define void @E_6(i8* noalias %data0) #0\n{\n  %v0 = getelementptr inbounds i64, i64* %data0, i32 0\n  %v1 = load i64, i64* %v0, align 8\n  %v2 = getelementptr inbounds i64, i64* %data0, i32 1\n  %v3 = load i64, i64* %v2, align 8\n  %v4 = inttoptr i64 %v1 to i32*\n  %v5 = inttoptr i64 %v3 to i32*\n  br label %loop_entry_0\nloop_entry_0:\n  br label %loop_latch_0\nloop_latch_0:\n  %v6 = phi i32 [ 0, %loop_entry_0 ], [ %v6phi, %loop_footer_0 ]\n  %v6phi = add i32 %v6, 1\n  %v6cmp = icmp ult i32 %v6, 6\n  br i1 %v6cmp, label %loop_body_0, label %loop_exit_0\nloop_body_0:\n  %v7 = getelementptr inbounds i32, i32* %v5, i32 %v6\n  %v8 = load i32, i32* %v7, align 4\n  %v9 = getelementptr inbounds i32, i32* %v4, i32 %v6\n  %v10 = add nsw i32 %v8, 10\n  store i32 %v10, i32* %v9, align 4\n  br label %loop_footer_0\nloop_footer_0:\n  br label %loop_latch_0\nloop_exit_0:\n  ret void\n}\nattributes #0 = { alwaysinline nounwind \"no-builtins\" \"no-trapping-math\"=\"true\" }",
+          "object_bytes": 568,
+          "object_sha256": "bc0563b4b0bdcab9828f12da1d0356fd4037175cb0a0afb2db3cd7b12b61c9ee",
+          "assembly": "kernel.o:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000000000 <E_6>:\n   0:\t48 8b 07             \tmov    rax,QWORD PTR [rdi]\n   3:\t48 8b 4f 08          \tmov    rcx,QWORD PTR [rdi+0x8]\n   7:\t8b 11                \tmov    edx,DWORD PTR [rcx]\n   9:\t83 c2 0a             \tadd    edx,0xa\n   c:\t89 10                \tmov    DWORD PTR [rax],edx\n   e:\t8b 51 04             \tmov    edx,DWORD PTR [rcx+0x4]\n  11:\t83 c2 0a             \tadd    edx,0xa\n  14:\t89 50 04             \tmov    DWORD PTR [rax+0x4],edx\n  17:\t8b 51 08             \tmov    edx,DWORD PTR [rcx+0x8]\n  1a:\t83 c2 0a             \tadd    edx,0xa\n  1d:\t89 50 08             \tmov    DWORD PTR [rax+0x8],edx\n  20:\t8b 51 0c             \tmov    edx,DWORD PTR [rcx+0xc]\n  23:\t83 c2 0a             \tadd    edx,0xa\n  26:\t89 50 0c             \tmov    DWORD PTR [rax+0xc],edx\n  29:\t8b 51 10             \tmov    edx,DWORD PTR [rcx+0x10]\n  2c:\t83 c2 0a             \tadd    edx,0xa\n  2f:\t89 50 10             \tmov    DWORD PTR [rax+0x10],edx\n  32:\t8b 49 14             \tmov    ecx,DWORD PTR [rcx+0x14]\n  35:\t83 c1 0a             \tadd    ecx,0xa\n  38:\t89 48 14             \tmov    DWORD PTR [rax+0x14],ecx\n  3b:\tc3                   \tret"
+        },
+        "device": "CPU",
+        "input": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "export": "%0 = extern 6 slot=0 dtype=i32 device=CPU\n%1 = reshape %0 [3 2]\n%2 = extern 6 slot=1 dtype=i32 device=CPU\n%3 = reshape %2 [2 3]\n%4 = reshape %3 [3 2]\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "output": [
+          [
+            11,
+            12
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            15,
+            16
+          ]
+        ],
+        "reshape_values": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            5,
+            6
+          ]
+        ],
+        "calls": {
+          "build.infer_shape": 2,
+          "export.infer_shape": 1,
+          "compile.structure": 3,
+          "compile.infer_shape": 7,
+          "compile.rewrite_identity": 2,
+          "compile.rewrite_compose": 1
+        },
+        "events": [
+          {
+            "rule": "rewrite_compose",
+            "stage": "compile",
+            "stack": [
+              "main",
+              "trace_tensor",
+              "compile",
+              "compile_linear",
+              "create_linear",
+              "graph_rewrite(schedule to linear)",
+              "unified_rewrite",
+              "rewrite",
+              "compiled_match",
+              "lower_sink_to_linear",
+              "prepare_rangeify",
+              "graph_rewrite(earliest rewrites)",
+              "unified_rewrite",
+              "cached_bpm_rewrite",
+              "rewrite",
+              "lazy_compile",
+              "compiled_match"
+            ],
+            "before": "%0 = extern 6 slot=1 dtype=i32 device=CPU\n%1 = reshape %0 [2 3]\n%2 = reshape %1 [3 2]",
+            "after": "%0 = extern 6 slot=1 dtype=i32 device=CPU\n%1 = reshape %0 [3 2]"
+          }
+        ],
+        "programs": 1,
+        "instructions": "%0 = param 16 slot=0 dtype=u8 name=args\n%1 = cast 0 dtype=i32\n%2 = bitcast %0 dtype=u64\n%3 = index %2 %1\n%4 = load %3\n%5 = cast 1 dtype=i32\n%6 = index %2 %5\n%7 = load %6\n%8 = refparam 6 %4 slot=0 dtype=i32 device=CPU\n%9 = refparam 6 %7 slot=1 dtype=i32 device=CPU\n%10 = cast 10 dtype=i32\n%11 = cast 6 dtype=i32\n%12 = range %11 slot=0 axis=WEAK\n%13 = index %9 %12\n%14 = load %13\n%15 = index %8 %12\n%16 = add %14 %10\n%17 = store %15 %16\n%18 = end %17 %12\n%19 = sink %18 name=E_6 estimates=`tinygrad.renderer:Estimates(ops=6, lds=48, mem=48)` optimized=true\n%20 = linear 16 %0 0 %1 %2 %3 %4 1 %5 %6 %7 6 %8 %9 10 %10 %11 %12 %13 %14 %15 %16 %17 %18 %19"
+      },
+      "graphs": {
+        "shared_branch_preserved": true,
+        "chain_after": "%0 = reshape [1 2 3 4 5 6] [3 2]",
+        "bad_inner_root_only": "ValueError",
+        "bad_inner_traversal": "ValueError",
+        "unknown_preserved": true,
+        "shapes_checked": 2343,
+        "legal": 465,
+        "matcher": "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[0].op is a0 and len(uop.src[0].src) == 2 and True and (_ret:=_fxn(root=uop, inner1=uop.src[0], v_x=uop.src[0].src[0], v_b=uop.src[1])) is not None: return _ret\n  return None",
+        "bindings": {
+          "a0": "Ops.RESHAPE"
+        }
+      }
+    },
+    "facts": {
+      "tensor": {
+        "native": {
+          "llvm": "define void @E_6(i8* noalias %data0) #0\n{\n  %v0 = getelementptr inbounds i64, i64* %data0, i32 0\n  %v1 = load i64, i64* %v0, align 8\n  %v2 = getelementptr inbounds i64, i64* %data0, i32 1\n  %v3 = load i64, i64* %v2, align 8\n  %v4 = inttoptr i64 %v1 to i32*\n  %v5 = inttoptr i64 %v3 to i32*\n  br label %loop_entry_0\nloop_entry_0:\n  br label %loop_latch_0\nloop_latch_0:\n  %v6 = phi i32 [ 0, %loop_entry_0 ], [ %v6phi, %loop_footer_0 ]\n  %v6phi = add i32 %v6, 1\n  %v6cmp = icmp ult i32 %v6, 6\n  br i1 %v6cmp, label %loop_body_0, label %loop_exit_0\nloop_body_0:\n  %v7 = getelementptr inbounds i32, i32* %v5, i32 %v6\n  %v8 = load i32, i32* %v7, align 4\n  %v9 = getelementptr inbounds i32, i32* %v4, i32 %v6\n  %v10 = add nsw i32 %v8, 10\n  store i32 %v10, i32* %v9, align 4\n  br label %loop_footer_0\nloop_footer_0:\n  br label %loop_latch_0\nloop_exit_0:\n  ret void\n}\nattributes #0 = { alwaysinline nounwind \"no-builtins\" \"no-trapping-math\"=\"true\" }",
+          "object_bytes": 568,
+          "object_sha256": "bc0563b4b0bdcab9828f12da1d0356fd4037175cb0a0afb2db3cd7b12b61c9ee",
+          "assembly": "kernel.o:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000000000 <E_6>:\n   0:\t48 8b 07             \tmov    rax,QWORD PTR [rdi]\n   3:\t48 8b 4f 08          \tmov    rcx,QWORD PTR [rdi+0x8]\n   7:\t8b 11                \tmov    edx,DWORD PTR [rcx]\n   9:\t83 c2 0a             \tadd    edx,0xa\n   c:\t89 10                \tmov    DWORD PTR [rax],edx\n   e:\t8b 51 04             \tmov    edx,DWORD PTR [rcx+0x4]\n  11:\t83 c2 0a             \tadd    edx,0xa\n  14:\t89 50 04             \tmov    DWORD PTR [rax+0x4],edx\n  17:\t8b 51 08             \tmov    edx,DWORD PTR [rcx+0x8]\n  1a:\t83 c2 0a             \tadd    edx,0xa\n  1d:\t89 50 08             \tmov    DWORD PTR [rax+0x8],edx\n  20:\t8b 51 0c             \tmov    edx,DWORD PTR [rcx+0xc]\n  23:\t83 c2 0a             \tadd    edx,0xa\n  26:\t89 50 0c             \tmov    DWORD PTR [rax+0xc],edx\n  29:\t8b 51 10             \tmov    edx,DWORD PTR [rcx+0x10]\n  2c:\t83 c2 0a             \tadd    edx,0xa\n  2f:\t89 50 10             \tmov    DWORD PTR [rax+0x10],edx\n  32:\t8b 49 14             \tmov    ecx,DWORD PTR [rcx+0x14]\n  35:\t83 c1 0a             \tadd    ecx,0xa\n  38:\t89 48 14             \tmov    DWORD PTR [rax+0x14],ecx\n  3b:\tc3                   \tret"
+        },
+        "device": "CPU",
+        "input": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "export": "%0 = extern 6 slot=0 dtype=i32 device=CPU\n%1 = reshape %0 [3 2]\n%2 = extern 6 slot=1 dtype=i32 device=CPU\n%3 = reshape %2 [2 3]\n%4 = reshape %3 [3 2]\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "output": [
+          [
+            11,
+            12
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            15,
+            16
+          ]
+        ],
+        "reshape_values": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            5,
+            6
+          ]
+        ],
+        "calls": {
+          "build._certify": 2,
+          "build.infer_node": 2,
+          "export._certify": 1,
+          "export.infer_node": 1,
+          "compile.structure": 3,
+          "compile._certify": 7,
+          "compile.infer_node": 7,
+          "compile.rewrite_identity": 2,
+          "compile.rewrite_compose": 1
+        },
+        "events": [
+          {
+            "rule": "rewrite_compose",
+            "stage": "compile",
+            "stack": [
+              "main",
+              "trace_tensor",
+              "compile",
+              "compile_linear",
+              "create_linear",
+              "graph_rewrite(schedule to linear)",
+              "unified_rewrite",
+              "rewrite",
+              "compiled_match",
+              "lower_sink_to_linear",
+              "prepare_rangeify",
+              "graph_rewrite(earliest rewrites)",
+              "unified_rewrite",
+              "cached_bpm_rewrite",
+              "rewrite",
+              "lazy_compile",
+              "compiled_match"
+            ],
+            "before": "%0 = extern 6 slot=1 dtype=i32 device=CPU\n%1 = reshape %0 [2 3]\n%2 = reshape %1 [3 2]",
+            "after": "%0 = extern 6 slot=1 dtype=i32 device=CPU\n%1 = reshape %0 [3 2]"
+          }
+        ],
+        "programs": 1,
+        "instructions": "%0 = param 16 slot=0 dtype=u8 name=args\n%1 = cast 0 dtype=i32\n%2 = bitcast %0 dtype=u64\n%3 = index %2 %1\n%4 = load %3\n%5 = cast 1 dtype=i32\n%6 = index %2 %5\n%7 = load %6\n%8 = refparam 6 %4 slot=0 dtype=i32 device=CPU\n%9 = refparam 6 %7 slot=1 dtype=i32 device=CPU\n%10 = cast 10 dtype=i32\n%11 = cast 6 dtype=i32\n%12 = range %11 slot=0 axis=WEAK\n%13 = index %9 %12\n%14 = load %13\n%15 = index %8 %12\n%16 = add %14 %10\n%17 = store %15 %16\n%18 = end %17 %12\n%19 = sink %18 name=E_6 estimates=`tinygrad.renderer:Estimates(ops=6, lds=48, mem=48)` optimized=true\n%20 = linear 16 %0 0 %1 %2 %3 %4 1 %5 %6 %7 6 %8 %9 10 %10 %11 %12 %13 %14 %15 %16 %17 %18 %19"
+      },
+      "graphs": {
+        "shared_branch_preserved": true,
+        "chain_after": "%0 = reshape [1 2 3 4 5 6] [3 2]",
+        "bad_inner_root_only": "ValueError",
+        "bad_inner_traversal": "ValueError",
+        "unknown_preserved": true,
+        "shapes_checked": 2343,
+        "legal": 465,
+        "matcher": "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[0].op is a0 and len(uop.src[0].src) == 2 and True and (_ret:=_fxn(root=uop, inner1=uop.src[0], v_x=uop.src[0].src[0], v_b=uop.src[1])) is not None: return _ret\n  return None",
+        "bindings": {
+          "a0": "Ops.RESHAPE"
+        }
+      }
+    },
+    "transitive": {
+      "tensor": {
+        "native": {
+          "llvm": "define void @E_6(i8* noalias %data0) #0\n{\n  %v0 = getelementptr inbounds i64, i64* %data0, i32 0\n  %v1 = load i64, i64* %v0, align 8\n  %v2 = getelementptr inbounds i64, i64* %data0, i32 1\n  %v3 = load i64, i64* %v2, align 8\n  %v4 = inttoptr i64 %v1 to i32*\n  %v5 = inttoptr i64 %v3 to i32*\n  br label %loop_entry_0\nloop_entry_0:\n  br label %loop_latch_0\nloop_latch_0:\n  %v6 = phi i32 [ 0, %loop_entry_0 ], [ %v6phi, %loop_footer_0 ]\n  %v6phi = add i32 %v6, 1\n  %v6cmp = icmp ult i32 %v6, 6\n  br i1 %v6cmp, label %loop_body_0, label %loop_exit_0\nloop_body_0:\n  %v7 = getelementptr inbounds i32, i32* %v5, i32 %v6\n  %v8 = load i32, i32* %v7, align 4\n  %v9 = getelementptr inbounds i32, i32* %v4, i32 %v6\n  %v10 = add nsw i32 %v8, 10\n  store i32 %v10, i32* %v9, align 4\n  br label %loop_footer_0\nloop_footer_0:\n  br label %loop_latch_0\nloop_exit_0:\n  ret void\n}\nattributes #0 = { alwaysinline nounwind \"no-builtins\" \"no-trapping-math\"=\"true\" }",
+          "object_bytes": 568,
+          "object_sha256": "bc0563b4b0bdcab9828f12da1d0356fd4037175cb0a0afb2db3cd7b12b61c9ee",
+          "assembly": "kernel.o:     file format elf64-x86-64\n\n\nDisassembly of section .text:\n\n0000000000000000 <E_6>:\n   0:\t48 8b 07             \tmov    rax,QWORD PTR [rdi]\n   3:\t48 8b 4f 08          \tmov    rcx,QWORD PTR [rdi+0x8]\n   7:\t8b 11                \tmov    edx,DWORD PTR [rcx]\n   9:\t83 c2 0a             \tadd    edx,0xa\n   c:\t89 10                \tmov    DWORD PTR [rax],edx\n   e:\t8b 51 04             \tmov    edx,DWORD PTR [rcx+0x4]\n  11:\t83 c2 0a             \tadd    edx,0xa\n  14:\t89 50 04             \tmov    DWORD PTR [rax+0x4],edx\n  17:\t8b 51 08             \tmov    edx,DWORD PTR [rcx+0x8]\n  1a:\t83 c2 0a             \tadd    edx,0xa\n  1d:\t89 50 08             \tmov    DWORD PTR [rax+0x8],edx\n  20:\t8b 51 0c             \tmov    edx,DWORD PTR [rcx+0xc]\n  23:\t83 c2 0a             \tadd    edx,0xa\n  26:\t89 50 0c             \tmov    DWORD PTR [rax+0xc],edx\n  29:\t8b 51 10             \tmov    edx,DWORD PTR [rcx+0x10]\n  2c:\t83 c2 0a             \tadd    edx,0xa\n  2f:\t89 50 10             \tmov    DWORD PTR [rax+0x10],edx\n  32:\t8b 49 14             \tmov    ecx,DWORD PTR [rcx+0x14]\n  35:\t83 c1 0a             \tadd    ecx,0xa\n  38:\t89 48 14             \tmov    DWORD PTR [rax+0x14],ecx\n  3b:\tc3                   \tret"
+        },
+        "device": "CPU",
+        "input": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "export": "%0 = extern 6 slot=0 dtype=i32 device=CPU\n%1 = reshape %0 [3 2]\n%2 = extern 6 slot=1 dtype=i32 device=CPU\n%3 = reshape %2 [2 3]\n%4 = reshape %3 [3 2]\n%5 = add %4 10\n%6 = store %1 %5\n%7 = after %1 %6\n%8 = sink %7",
+        "output": [
+          [
+            11,
+            12
+          ],
+          [
+            13,
+            14
+          ],
+          [
+            15,
+            16
+          ]
+        ],
+        "reshape_values": [
+          [
+            1,
+            2
+          ],
+          [
+            3,
+            4
+          ],
+          [
+            5,
+            6
+          ]
+        ],
+        "calls": {
+          "build._certify": 2,
+          "build.infer_node": 2,
+          "export._certify": 1,
+          "export.infer_node": 1,
+          "compile.structure": 3,
+          "compile._certify": 6,
+          "compile.infer_node": 6,
+          "compile.rewrite_identity": 2,
+          "compile.rewrite_compose": 1
+        },
+        "events": [
+          {
+            "rule": "rewrite_compose",
+            "stage": "compile",
+            "stack": [
+              "main",
+              "trace_tensor",
+              "compile",
+              "compile_linear",
+              "create_linear",
+              "graph_rewrite(schedule to linear)",
+              "unified_rewrite",
+              "rewrite",
+              "compiled_match",
+              "lower_sink_to_linear",
+              "prepare_rangeify",
+              "graph_rewrite(earliest rewrites)",
+              "unified_rewrite",
+              "cached_bpm_rewrite",
+              "rewrite",
+              "lazy_compile",
+              "compiled_match"
+            ],
+            "before": "%0 = extern 6 slot=1 dtype=i32 device=CPU\n%1 = reshape %0 [2 3]\n%2 = reshape %1 [3 2]",
+            "after": "%0 = extern 6 slot=1 dtype=i32 device=CPU\n%1 = reshape %0 [3 2]"
+          }
+        ],
+        "programs": 1,
+        "instructions": "%0 = param 16 slot=0 dtype=u8 name=args\n%1 = cast 0 dtype=i32\n%2 = bitcast %0 dtype=u64\n%3 = index %2 %1\n%4 = load %3\n%5 = cast 1 dtype=i32\n%6 = index %2 %5\n%7 = load %6\n%8 = refparam 6 %4 slot=0 dtype=i32 device=CPU\n%9 = refparam 6 %7 slot=1 dtype=i32 device=CPU\n%10 = cast 10 dtype=i32\n%11 = cast 6 dtype=i32\n%12 = range %11 slot=0 axis=WEAK\n%13 = index %9 %12\n%14 = load %13\n%15 = index %8 %12\n%16 = add %14 %10\n%17 = store %15 %16\n%18 = end %17 %12\n%19 = sink %18 name=E_6 estimates=`tinygrad.renderer:Estimates(ops=6, lds=48, mem=48)` optimized=true\n%20 = linear 16 %0 0 %1 %2 %3 %4 1 %5 %6 %7 6 %8 %9 10 %10 %11 %12 %13 %14 %15 %16 %17 %18 %19"
+      },
+      "graphs": {
+        "shared_branch_preserved": true,
+        "chain_after": "%0 = reshape [1 2 3 4 5 6] [3 2]",
+        "bad_inner_root_only": "ValueError",
+        "bad_inner_traversal": "ValueError",
+        "unknown_preserved": true,
+        "shapes_checked": 2343,
+        "legal": 465,
+        "matcher": "def compiled_match(uop, ctx):\n  if uop.op is a0 and len(uop.src) == 2 and uop.src[0].op is a0 and len(uop.src[0].src) == 2 and True and (_ret:=_fxn(root=uop, inner1=uop.src[0], v_x=uop.src[0].src[0], v_b=uop.src[1])) is not None: return _ret\n  return None",
+        "bindings": {
+          "a0": "Ops.RESHAPE"
+        }
+      }
+    }
+  }
+}

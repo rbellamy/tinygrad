@@ -1,0 +1,56 @@
+--- a/tinygrad/uop/ops.py
++++ b/tinygrad/uop/ops.py
+@@ -390,10 +390,8 @@
+       if ps is None: raise RuntimeError(f"movement op {self.op} requires shape, {self.src[0].op} doesn't have one")
+       match self.op:
+         case Ops.RESHAPE:
+-          if not all(resolve(x >= 0) for x in self.marg): raise ValueError(f"shape can't contain negative numbers {self.marg}")
+-          # with symbolic views prod equality can be true at runtime but unprovable, only reject provably unequal products
+-          if resolve(prod(ps) != prod(self.marg), False): raise ValueError(f"bad reshape: {ps} -> {self.marg}")
+-          return self.marg
++          from tinygrad.uop.reshape_generated import infer_shape
++          return infer_shape(ps, self.marg)
+         case Ops.EXPAND:
+           return tuple(self.marg) + ps
+         case Ops.PERMUTE:
+--- a/tinygrad/uop/spec.py
++++ b/tinygrad/uop/spec.py
+@@ -1,6 +1,7 @@
+ from tinygrad.uop.ops import PatternMatcher, UPat, GroupOp, Ops, UOp, AxisType, ParamArg, CallInfo, OPAQUE_CALL_BODIES, \
+   NativeInfo
+ from tinygrad.uop.uir import render_uir
++from tinygrad.uop.reshape_generated import TENSOR_RULE
+ from tinygrad.dtype import DType, dtypes, AddrSpace, Invalid, weak_dtype
+ from tinygrad.helpers import DEBUG, Context, CHECK_OOB, all_same, is_image_shape, is_disk_device
+
+@@ -158,7 +159,8 @@
+   (UPat(Ops.SPECIAL, src=(UPat(dtype=dtypes.weakint),), name="s"), lambda s: isinstance(s.arg, str)),
+
+   # movement ops
+-  (UPat((Ops.RESHAPE, Ops.EXPAND), src=(UPat(), UPat(dtype=dtypes.ints+(dtypes.weakint, dtypes.void)))), lambda: True),
++  TENSOR_RULE,
++  (UPat(Ops.EXPAND, src=(UPat(), UPat(dtype=dtypes.ints+(dtypes.weakint, dtypes.void)))), lambda: True),
+   (UPat((Ops.PAD, Ops.SHRINK), src=(UPat(), UPat(), UPat()), name="x"), lambda x: x.src[1].shape == x.src[2].shape),
+   (UPat(Ops.PERMUTE, name="mv", src=(UPat(), UPat(Ops.STACK, src=UPat.cvar(dtype=dtypes.weakint), name="s"))),
+    lambda mv, s: len(s.src) >= 2 and sorted(v.arg for v in s.src) == list(range(len(s.src)))),
+--- a/tinygrad/uop/movement.py
++++ b/tinygrad/uop/movement.py
+@@ -1,15 +1,14 @@
+ from tinygrad.uop.ops import PatternMatcher, UPat, Ops
+
+ # TODO: pm_mops from rangeify belongs here. this is all pattern matchers that strictly clean up movement ops
++
++from tinygrad.uop.reshape_generated import MOVEMENT_RULES
+
+ mop_cleanup = PatternMatcher([
+   # merge adjacent SHRINKs
+   (UPat(Ops.SHRINK, name="x").f(Ops.SHRINK, allow_any_len=True, name="s"),
+    lambda s,x: x.src[0]._mop(Ops.SHRINK, tuple((o+p, n) for (o,_),(p,n) in zip(x.marg, s.marg)))),
+-  # merge adjacent RESHAPES
+-  (UPat(Ops.RESHAPE, src=(UPat(Ops.RESHAPE, name="x2"), UPat()), name="x"), lambda x,x2: x.replace(src=(x2.src[0], x.src[1]))),
+-  # remove noop RESHAPEs
+-  (UPat(Ops.RESHAPE, src=(UPat(name="x2"), UPat()), name="x"), lambda x,x2: x2 if x2._shape is not None and x2.shape == x.shape else None),
++  *MOVEMENT_RULES,
+   # merge PERMUTEs
+   (UPat(Ops.PERMUTE, src=(UPat(Ops.PERMUTE, name="x2"), UPat()), name="x"),
+    lambda x,x2: x2.src[0].permute(tuple(x2.marg[i] for i in x.marg))),

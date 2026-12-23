@@ -1,0 +1,18 @@
+operation RESHAPE(x: Tensor, s: Shape) -> y: Tensor {
+  requires all_nonnegative(s)
+  requires product(x.shape) == product(s)
+  derives y.shape = s
+  derives y.dtype = x.dtype
+  preserves row_major_sequence(y) == row_major_sequence(x)
+}
+
+law identity(x: Tensor)
+  RESHAPE(x, x.shape) == x
+
+law compose(x: Tensor, a: Shape, b: Shape)
+  when valid(RESHAPE(x, a)) and valid(RESHAPE(RESHAPE(x, a), b))
+  RESHAPE(RESHAPE(x, a), b) == RESHAPE(x, b)
+
+# This order also sets matcher priority.
+orient compose left_to_right in movement_cleanup
+orient identity left_to_right in movement_cleanup
