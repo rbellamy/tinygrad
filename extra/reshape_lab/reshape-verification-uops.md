@@ -72,19 +72,7 @@ The initial wall times varied considerably across successive processes. This fol
 | Changing targets, elapsed | 130.367 | 123.156 | +6.00% [-3.28, +20.53] | -9.65% [-22.01, -2.83] | -9.44% [-33.14, -3.88] |
 | Changing targets, CPU | 130.343 | 123.114 | +5.96% [-3.27, +20.56] | -9.66% [-22.00, -2.84] | -9.45% [-26.21, -3.89] |
 
-| Workload | Handwritten | Generated UPat | Direct UOps | Verified UOps | Verified vs hand | Verified vs direct |
-|---|---:|---:|---:|---:|---:|---:|
-| Fresh shared, elapsed | 98.742 | 110.507 | 98.589 | 102.517 | +11.06% [-0.14, +19.38] | +4.89% [-16.45, +12.28] |
-| Fresh shared, CPU | 98.494 | 110.442 | 97.783 | 102.445 | +12.38% [-0.13, +20.34] | +5.72% [-15.84, +12.41] |
-| Changing targets, elapsed | 108.426 | 144.879 | 120.627 | 123.156 | +1.65% [-16.80, +12.17] | -13.46% [-14.92, +5.52] |
-| Changing targets, CPU | 108.393 | 144.792 | 120.576 | 123.114 | +1.63% [-16.77, +12.19] | -13.47% [-14.90, +5.56] |
-
-| Workload | Original hook | Bound hook | Original hook vs direct | Bound vs original hook | Verified vs UPat |
-|---|---:|---:|---:|---:|---:|
-| Fresh shared, elapsed | 100.169 | 102.517 | +4.75% [-5.61, +18.04] | -2.51% [-17.48, +14.57] | -5.23% [-17.32, +0.66] |
-| Fresh shared, CPU | 99.975 | 102.445 | +4.54% [-5.79, +18.58] | -2.58% [-17.48, +16.02] | -5.43% [-17.14, +0.33] |
-| Changing targets, elapsed | 130.367 | 123.156 | +6.00% [-3.28, +20.53] | -9.65% [-22.01, -2.83] | -9.44% [-33.14, -3.88] |
-| Changing targets, CPU | 130.343 | 123.114 | +5.96% [-3.27, +20.56] | -9.66% [-22.00, -2.84] | -9.45% [-26.21, -3.89] |NOTE
+The shared-graph estimate changed sign. In the repeat, elapsed time was 11.06% higher than handwritten with an interval from −0.14% to +19.38%. The process CPU comparison was similar. Timing variation persisted even without concurrent test runs from this lab. Changing targets yielded estimates near zero against handwritten in both experiments, also with wide intervals. The bound hook reduced changing-target time in both studies. Holding that hook fixed offers no consistent evidence that the new verifier alone sped up fresh traversal.
 
 [Focused samples](verification-fresh.json)
 
