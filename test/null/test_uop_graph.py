@@ -35,6 +35,21 @@ class TestTuplize(unittest.TestCase):
     self.assertIsNone(ref())
 
 class TestGraphRewriteConst(unittest.TestCase):
+  def test_stack_index_preserves_promotion(self):
+    from tinygrad.uop.movement import mop_cleanup
+    from tinygrad.uop.spec import spec_tensor, type_verify
+    for val,dt,expected in [(255, dtypes.uint8, 0), (2048.0, dtypes.half, 2048)]:
+      x, y = UOp.const(val), UOp.const(0, dt)
+      s = UOp(Ops.STACK, (x,y))
+      i = UOp(Ops.INDEX, (s,UOp.const(0)))
+      expr = (i + UOp.const(type(val)(1))).cast(dtypes.int)
+      type_verify(expr, spec_tensor)
+      self.assertEqual(graph_rewrite(expr, mop_cleanup).simplify().val, expected)
+      self.assertIs(graph_rewrite(i, mop_cleanup), s.index(0))
+      self.assertIs(s.index(0), x.stack(y).index(0))
+      self.assertIs(s.index(1), y)
+      self.assertIs(UOp.invalid().stack(y).index(0), UOp.invalid())
+
   def test_gep_const(self):
     v1 = UOp.const((0,1,2), dtypes.int)
     v2 = v1.index(1)

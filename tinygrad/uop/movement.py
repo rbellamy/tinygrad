@@ -18,7 +18,7 @@ mop_cleanup = PatternMatcher([
    lambda src,stk: src if stk.shape == src.shape and list(range(len(stk.src))) == [x.src[1].val for x in stk.src] else None),
   # const INDEX into STACK is src
   (UPat(Ops.INDEX, src=(UPat(Ops.STACK, name="a"), UPat.cvar("i")), name="idx", allow_any_len=True),
-   lambda a,i,idx: a.src[i.val] if len(idx.src) <= 2 else a.src[i.val].index(*idx.src[2:])),
+   lambda a,i,idx: a._stack_lane(i.val) if len(idx.src) == 2 else a._stack_lane(i.val).index(*idx.src[2:])),
   # INDEX into STACK past the first axis indexes each lane, then selects
   (UPat(Ops.INDEX, src=(UPat(Ops.STACK, name="a"), UPat.var("i")), name="idx", allow_any_len=True),
    lambda a,i,idx: None if len(idx.src) <= 2 else a.replace(src=tuple(x.index(*idx.src[2:]) for x in a.src)).index(i)),

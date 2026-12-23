@@ -535,9 +535,13 @@ class UOp(Mixin, metaclass=UOpMetaClass):
   def unbound_outputs(self) -> tuple[UOp, ...]:
     """the unresolved outputs of this call: an AFTER on each ALLOC input, usable like a normal buffer"""
     return tuple(x.after(self) for x in self.src[1:] if (b:=x.unsharded_base).op is Ops.ALLOC and not b.arg.bind_on_realize)
+  def _stack_lane(self, i:int) -> UOp:
+    # A raw STACK may still contain a weak operand. Match the promotion in _mop when selecting it.
+    x = self.src[i]
+    return x.ccast(self.dtype) if x.dtype in (dtypes.weakint, dtypes.weakfloat) and x.dtype != self.dtype else x
   def index(self, *srcs:UOp|int|None, **kwargs):
     new_srcs: list[UOp] = [UOp.const(x) if isinstance(x, int) else x for x in srcs if x is not None]
-    if len(new_srcs) == 1 and new_srcs[0].op is Ops.CONST and self.op is Ops.STACK: return self.src[new_srcs[0].val]
+    if len(new_srcs) == 1 and new_srcs[0].op is Ops.CONST and self.op is Ops.STACK: return self._stack_lane(new_srcs[0].val)
     ret = UOp(Ops.INDEX, src=(self,)+tuple(new_srcs), **kwargs)
     return UOp.invalid().expand(ret.shape) if self.base.is_invalid else ret
   def __getitem__(self, idx):
