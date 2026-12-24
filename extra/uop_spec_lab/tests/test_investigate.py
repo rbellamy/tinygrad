@@ -16,6 +16,8 @@ class TestInvestigate(unittest.TestCase):
         bad = PatternMatcher([(rule,lambda x:x)])
         report = investigate(root,passes={"mutant":bad})
         self.assertEqual(list(report.matches),["input"])
+        self.assertEqual(report.coverage()["value_comparisons"],2)
+        self.assertEqual(report.coverage()["status"],"value-compared")
         for trial in report.trials:
             self.assertEqual(trial.flags,["scalar-changed"])
             self.assertEqual(trial.before.scalar,"5")
@@ -55,7 +57,13 @@ class TestInvestigate(unittest.TestCase):
         with self.assertRaises(ValueError): investigate(pat,only="deps/0/1")
 
     def test_empty_coverage_and_safe_uir(self):
-        self.assertFalse(investigate("WMMA",cases=[]).matches)
+        empty = investigate("WMMA",cases=[])
+        self.assertFalse(empty.matches)
+        self.assertEqual(empty.coverage()["status"],"unexercised")
+        observed = empty.coverage({"boundaries":[{"stage":"kernel"}],"numpy_checked":True})
+        self.assertEqual(observed["status"],"observed-only")
+        self.assertEqual(observed["value_comparisons"],0)
+        self.assertEqual(empty.coverage({"boundaries":[],"numpy_checked":True})["status"],"unexercised")
         with self.assertRaises(ValueError): read_uir("%0 = param 1 slot=0 dtype=`dtypes.float`")
         with self.assertRaises(ValueError): investigate(UOp.const(2),cases=[])
         with self.assertRaises(ValueError): investigate(Ops.ADD,passes={})

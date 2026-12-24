@@ -9,6 +9,7 @@ from typing import Any, Callable
 
 from tinygrad import UOp
 from tinygrad.codegen import pm_implicit_barriers
+from tinygrad.codegen.multi import multi_pm
 from tinygrad.codegen.prepare import pm_inline_calls
 from tinygrad.dtype import AddrSpace
 from tinygrad.helpers import CHECK_OOB, SPEC
@@ -22,6 +23,8 @@ from .probes import Case, examples
 
 PASSES = {"movement": mop_cleanup, "simple": sym_simple, "symbolic": sym, "invalid": pm_data_invalid,
           "inline": pm_inline_calls, "barriers": pm_implicit_barriers}
+# The multi-device pass requires a prepared input. Keep it opt-in for arbitrary UIR.
+SELECTABLE = {**PASSES, "multi":multi_pm}
 Subject = Ops | UPat | UOp | str
 LAB = Path(__file__).resolve().parent.parent
 ROOT = LAB.parents[1]
@@ -53,7 +56,7 @@ def describe(op: Ops) -> dict[str, Any]:
     return dict(groups=sorted(n for n, group in vars(GroupOp).items() if isinstance(group, (set, frozenset, tuple)) and op in group),
                 tex=lines, contract=str(contract.relative_to(ROOT)) if contract.is_file() else None,
                 rules={name: {i:source(p) for i,(p,_) in enumerate(pm.patterns) if p.op and op in p.op}
-                       for name, pm in {**PASSES, "tensor":spec_tensor, "program":spec_program}.items() if op in pm.pdict})
+                       for name, pm in {**SELECTABLE, "tensor":spec_tensor, "program":spec_program}.items() if op in pm.pdict})
 
 
 def scalar(root: UOp) -> str | None:
@@ -202,6 +205,19 @@ class Report:
     matches: dict[str, list[dict[str, Any]]]
     trials: list[Trial]
 
+    def coverage(self, pipeline: dict[str,Any] | None = None) -> dict[str,Any]:
+        """Count evidence for the selection. An end-to-end workload check cannot validate a particular rewrite."""
+        boundaries = len(pipeline["boundaries"]) if pipeline is not None else None
+        completed = [t for t in self.trials if t.after is not None and not t.before.errors and not t.after.errors]
+        focused = [t for t in completed if t.focused]
+        compared = sum(t.after is not None and any(a is not None and b is not None for a,b in
+                       ((t.before.oracle,t.after.oracle),(t.before.scalar,t.after.scalar))) for t in focused)
+        status = ("value-compared" if compared else "rewrite-observed" if focused else "trial-only" if completed else
+                  "incomplete" if self.trials else "observed-only" if boundaries else "unexercised")
+        return dict(status=status, fixtures=len(self.matches), trials=len(self.trials), incomplete=len(self.trials)-len(completed),
+                    focused_trials=len(focused), value_comparisons=compared, matched_boundaries=boundaries,
+                    workload_checked=pipeline["numpy_checked"] if pipeline is not None else None)
+
 
 def investigate(subject: Subject, *, cases: Iterable[Case] | None = None, passes: Mapping[str, PatternMatcher] | None = None,
                 only: str | None = None) -> Report:
@@ -234,7 +250,7 @@ def investigate(subject: Subject, *, cases: Iterable[Case] | None = None, passes
         if not found: continue
         matches[case.name] = found
         before = observe(case.root, case.oracle)
-        for name, pm in (passes if passes is not None else {s:PASSES[s] for s in case.passes}).items():
+        for name, pm in (passes if passes is not None else {s:SELECTABLE[s] for s in case.passes}).items():
             for order in (False, True): trials.append(replay(case, name, pm, order, before, focus))
     if only and not matches: raise ValueError(f"No matching graph for {only}")
     return Report({o.name:describe(o) for o in sorted(ops)}, dict(SPEC=SPEC.value,CHECK_OOB=CHECK_OOB.value), matches, trials)

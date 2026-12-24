@@ -1,16 +1,31 @@
 """Observe named compiler boundaries for existing audit workloads in a single worker."""
 from __future__ import annotations
 from collections import Counter
-from contextlib import ExitStack
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
 from time import perf_counter_ns
 from typing import Any
 from unittest.mock import patch
 
 from tinygrad import Tensor, UOp
-from tinygrad.uop.ops import Ops, UPat
+from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from tinygrad.helpers import Context
 import tinygrad.codegen as cg
 from tinygrad.codegen import compile as compiler, prepare, rangeify
+
+
+@contextmanager
+def harvest(focus: UPat, matcher: PatternMatcher) -> Iterator[list[tuple[str,UOp,UOp]]]:
+    """Collect actual preparation graphs including consumers, even when the pass introduces the selected UOp."""
+    original = prepare.graph_rewrite
+    graphs: list[tuple[str,UOp,UOp]] = []
+    def capture(sink: UOp, pm: PatternMatcher, *args: Any, **kw: Any) -> UOp:
+        result = original(sink,pm,*args,**kw)
+        if pm is matcher and any(focus.match(u,{}) for graph in (sink,result) for u in graph.toposort()):
+            graphs.append((kw.get("name",""),sink,result))
+        return result
+    with patch.object(prepare,"graph_rewrite",capture):
+        yield graphs
 
 
 def snapshot(root: UOp, focus: UPat) -> dict[str, Any]:

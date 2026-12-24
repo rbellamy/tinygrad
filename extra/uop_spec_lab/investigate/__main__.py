@@ -7,7 +7,7 @@ import json, statistics
 from pathlib import Path
 from typing import Any
 
-from . import PASSES, Case, Ops, Report, Subject, Trial, UPat, investigate, pattern, read_uir, source
+from . import PASSES, SELECTABLE, Case, Ops, Report, Subject, Trial, UPat, investigate, pattern, read_uir, source
 
 NEXT = {
     "oracle-changed":"Compare the witness with an independent execution of the original and rewritten graphs.",
@@ -55,6 +55,9 @@ def show(report: Report, detail: bool, listing: bool, pipeline: dict[str,Any] | 
         for stage,rules in meta["rules"].items():
             print(f"  {stage}   "+", ".join(f"{i} {loc}" if detail else str(i) for i,loc in rules.items()))
     trials = report.trials
+    coverage = report.coverage(pipeline)
+    print(f"\nCoverage   {coverage['status']}   {coverage['focused_trials']} focused trials, "
+          f"{coverage['value_comparisons']} focused value comparisons")
     print(f"\n{len(report.matches)} matching graphs, {len(trials)} trials, {sum(t.changed for t in trials)} graph changes, "
           f"{sum(t.focused for t in trials)} rewrites on matching nodes")
     print(f"  {sum(t.error is not None for t in trials)} rewrite errors, "
@@ -100,6 +103,8 @@ def show(report: Report, detail: bool, listing: bool, pipeline: dict[str,Any] | 
             print("\nRepeat with --case NAME to see both orders, bindings and UIR. Use --json for every trial.")
     else:
         print("  No matching fixture. Supply --uir FILE or a Python Case for focused replay.")
+        if report.operations.keys() & {"REDUCE","ALLREDUCE"}:
+            print("  Test partition invariance with python -m extra.uop_spec_lab.investigate.partition --seed 0")
     if pipeline is not None:
         print(f"\n{pipeline['workload']}   NumPy check passed. Source and binary hashes agree with the untraced build.")
         print("  Matching UOps at named pass boundaries")
@@ -114,7 +119,8 @@ def show(report: Report, detail: bool, listing: bool, pipeline: dict[str,Any] | 
 
 
 def reproducer(trial: Trial) -> str:
-    imports = {"movement":"tinygrad.uop.movement import mop_cleanup", "simple":"tinygrad.uop.symbolic import sym_simple",
+    imports = {"multi":"tinygrad.codegen.multi import multi_pm", "movement":"tinygrad.uop.movement import mop_cleanup",
+               "simple":"tinygrad.uop.symbolic import sym_simple",
                "symbolic":"tinygrad.uop.symbolic import sym", "invalid":"tinygrad.uop.symbolic import pm_data_invalid",
                "inline":"tinygrad.codegen.prepare import pm_inline_calls", "barriers":"tinygrad.codegen import pm_implicit_barriers"}
     return f'''from tinygrad.uop.ops import graph_rewrite
@@ -144,7 +150,7 @@ def main() -> None:
     parser.add_argument("op",nargs="?",help="Native opcode, for example AFTER")
     parser.add_argument("--scan",action="store_true",help="Replay the entire probe corpus")
     parser.add_argument("--rule",metavar="PASS:INDEX",help="Use a live UPat and its enclosing matcher, for example inline:1")
-    parser.add_argument("--pass",dest="stage",choices=PASSES,help="Override the default matcher for each case")
+    parser.add_argument("--pass",dest="stage",choices=SELECTABLE,help="Override the default matcher for each case")
     parser.add_argument("--uir",type=Path,help="Inspect a UIR graph, optionally filtering it by opcode or rule")
     parser.add_argument("--case",help="Focus on one named probe and include before and after UIR")
     parser.add_argument("--repro",action="store_true",help="Print a standalone tinygrad reproducer for --case or --uir with one pass")
@@ -171,7 +177,7 @@ def main() -> None:
         try:
             key,num = args.rule.split(":")
             if not num.isdecimal(): raise ValueError
-            subject = PASSES[key].patterns[int(num)][0]
+            subject = SELECTABLE[key].patterns[int(num)][0]
         except (IndexError,KeyError,ValueError): parser.error("Unknown rule. Run with an opcode to see pass names and indices")
         stage = stage or key
         selection = dict(rule=args.rule, location=source(subject))
@@ -182,7 +188,7 @@ def main() -> None:
         assert root is not None
         subject = root
     cases = [Case("input",root,tuple(PASSES))] if root is not None and (args.op or args.rule) else None
-    try: report = investigate(subject,cases=cases,passes={stage:PASSES[stage]} if stage else None,only=args.case)
+    try: report = investigate(subject,cases=cases,passes={stage:SELECTABLE[stage]} if stage else None,only=args.case)
     except ValueError as exc: parser.error(str(exc))
     report.settings.update(selection)
     if args.repro:
@@ -200,7 +206,7 @@ def main() -> None:
     if args.workload:
         from .pipeline import trace
         pipeline = trace(pattern(subject),args.workload,args.size,args.measure)
-    if args.json: print(json.dumps({**asdict(report),"pipeline":pipeline},indent=2))
+    if args.json: print(json.dumps({**asdict(report),"coverage":report.coverage(pipeline),"pipeline":pipeline},indent=2))
     else: show(report,bool(args.case or args.uir),args.list_cases,pipeline)
 
 
