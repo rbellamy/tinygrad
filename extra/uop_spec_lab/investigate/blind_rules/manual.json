@@ -1,0 +1,632 @@
+[
+  {
+    "rule": 16,
+    "name": "shift-left",
+    "predict": [
+      true,
+      true
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = shl %0 0",
+    "match": true,
+    "winner": 16,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 16,
+    "name": "shift-right",
+    "predict": [
+      true,
+      true
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = shr %0 0",
+    "match": true,
+    "winner": 16,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 16,
+    "name": "one",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = shr %0 1",
+    "match": false,
+    "winner": null,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 21,
+    "name": "shared",
+    "predict": [
+      true,
+      true
+    ],
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=y addrspace=ALU\n%2 = xor %0 %1\n%3 = xor %2 %1",
+    "match": true,
+    "winner": 21,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 21,
+    "name": "different",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=y addrspace=ALU\n%2 = xor %0 %1\n%3 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=z addrspace=ALU\n%4 = xor %2 %3",
+    "match": false,
+    "winner": 79,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 24,
+    "name": "true",
+    "predict": [
+      true,
+      true
+    ],
+    "uir": "%0 = param [] slot=0 dtype=bool\n%1 = and %0 true",
+    "match": true,
+    "winner": 24,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 24,
+    "name": "nonconstant",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=0 dtype=bool\n%1 = param [] slot=1 dtype=bool\n%2 = and %0 %1",
+    "match": false,
+    "winner": null,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 25,
+    "name": "true",
+    "predict": [
+      true,
+      true
+    ],
+    "uir": "%0 = param [] slot=0 dtype=bool\n%1 = or %0 true",
+    "match": true,
+    "winner": 25,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 25,
+    "name": "false-priority",
+    "predict": [
+      true,
+      false
+    ],
+    "uir": "%0 = param [] slot=0 dtype=bool\n%1 = or %0 false",
+    "match": true,
+    "winner": 15,
+    "actual": [
+      true,
+      false
+    ]
+  },
+  {
+    "rule": 25,
+    "name": "nonconstant",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=0 dtype=bool\n%1 = param [] slot=1 dtype=bool\n%2 = or %0 %1",
+    "match": false,
+    "winner": null,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 35,
+    "name": "same",
+    "predict": [
+      true,
+      true
+    ],
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = xor %0 %0",
+    "match": true,
+    "winner": 35,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 35,
+    "name": "different",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=y addrspace=ALU\n%2 = xor %0 %1",
+    "match": false,
+    "winner": null,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 36,
+    "name": "zero",
+    "predict": [
+      true,
+      true
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = and %0 0",
+    "match": true,
+    "winner": 36,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 36,
+    "name": "one",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = and %0 1",
+    "match": false,
+    "winner": null,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 36,
+    "name": "bool-priority",
+    "predict": [
+      true,
+      false
+    ],
+    "uir": "%0 = param [] slot=0 dtype=bool\n%1 = and %0 false",
+    "match": true,
+    "winner": 24,
+    "actual": [
+      true,
+      false
+    ]
+  },
+  {
+    "rule": 37,
+    "name": "mask--8-shift-3",
+    "predict": [
+      true,
+      true
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = and %0 -8\n%2 = shr %1 3",
+    "match": true,
+    "winner": 37,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 37,
+    "name": "mask--9-shift-3",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = and %0 -9\n%2 = shr %1 3",
+    "match": true,
+    "winner": null,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 37,
+    "name": "mask--1-shift-0",
+    "predict": [
+      true,
+      false
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = and %0 -1\n%2 = shr %1 0",
+    "match": true,
+    "winner": 16,
+    "actual": [
+      true,
+      false
+    ]
+  },
+  {
+    "rule": 37,
+    "name": "mask-7-shift-3",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = and %0 7\n%2 = shr %1 3",
+    "match": true,
+    "winner": null,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 47,
+    "name": "combine",
+    "predict": [
+      true,
+      true
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = xor %0 5\n%2 = xor %1 3",
+    "match": true,
+    "winner": 47,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 47,
+    "name": "other-child",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = xor %0 5\n%2 = xor %1 %0",
+    "match": false,
+    "winner": null,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 47,
+    "name": "zero-priority",
+    "predict": [
+      true,
+      false
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = xor %0 5\n%2 = xor %1 0",
+    "match": true,
+    "winner": 15,
+    "actual": [
+      true,
+      false
+    ]
+  },
+  {
+    "rule": 47,
+    "name": "outside-signed",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=4 dtype=i8\n%1 = xor %0 128\n%2 = xor %1 129",
+    "match": true,
+    "winner": 47,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 48,
+    "name": "combine",
+    "predict": [
+      true,
+      true
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = or %0 5\n%2 = or %1 3",
+    "match": true,
+    "winner": 48,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 48,
+    "name": "other-child",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = or %0 5\n%2 = or %1 %0",
+    "match": false,
+    "winner": null,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 48,
+    "name": "zero-priority",
+    "predict": [
+      true,
+      false
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = or %0 5\n%2 = or %1 0",
+    "match": true,
+    "winner": 15,
+    "actual": [
+      true,
+      false
+    ]
+  },
+  {
+    "rule": 48,
+    "name": "outside-signed",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=4 dtype=i8\n%1 = or %0 128\n%2 = or %1 129",
+    "match": true,
+    "winner": null,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 49,
+    "name": "combine",
+    "predict": [
+      true,
+      true
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = and %0 5\n%2 = and %1 3",
+    "match": true,
+    "winner": 49,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 49,
+    "name": "other-child",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = and %0 5\n%2 = and %1 %0",
+    "match": false,
+    "winner": null,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 49,
+    "name": "zero-priority",
+    "predict": [
+      true,
+      false
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = and %0 5\n%2 = and %1 0",
+    "match": true,
+    "winner": 36,
+    "actual": [
+      true,
+      false
+    ]
+  },
+  {
+    "rule": 49,
+    "name": "outside-signed",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=4 dtype=i8\n%1 = and %0 128\n%2 = and %1 129",
+    "match": true,
+    "winner": null,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 64,
+    "name": "unpack",
+    "predict": [
+      true,
+      true
+    ],
+    "uir": "%0 = param [] slot=5 dtype=u64\n%1 = shl %0 32\n%2 = param [] slot=6 dtype=u32\n%3 = cast %2 dtype=u64\n%4 = or %1 %3\n%5 = shr %4 32",
+    "match": true,
+    "winner": 64,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 64,
+    "name": "offset",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=5 dtype=u64\n%1 = shl %0 32\n%2 = param [] slot=6 dtype=u32\n%3 = cast %2 dtype=u64\n%4 = or %1 %3\n%5 = shr %4 31",
+    "match": false,
+    "winner": null,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 80,
+    "name": "absorb",
+    "predict": [
+      true,
+      true
+    ],
+    "uir": "%0 = param [] slot=0 dtype=bool\n%1 = cmpeq %0 false\n%2 = param [] slot=1 dtype=bool\n%3 = or %1 %2\n%4 = and %3 %0",
+    "match": true,
+    "winner": 80,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 80,
+    "name": "different",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=0 dtype=bool\n%1 = cmpeq %0 false\n%2 = param [] slot=1 dtype=bool\n%3 = or %1 %2\n%4 = param [] slot=2 dtype=bool\n%5 = and %3 %4",
+    "match": false,
+    "winner": null,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 81,
+    "name": "complement",
+    "predict": [
+      true,
+      true
+    ],
+    "uir": "%0 = param [] slot=0 dtype=bool\n%1 = cmpeq %0 false\n%2 = or %0 %1",
+    "match": true,
+    "winner": 81,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 81,
+    "name": "different",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=0 dtype=bool\n%1 = param [] slot=1 dtype=bool\n%2 = cmpeq %1 false\n%3 = or %0 %2",
+    "match": false,
+    "winner": null,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 125,
+    "name": "redundant-bound",
+    "predict": [
+      true,
+      true
+    ],
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = cmplt %0 8\n%2 = cmplt %0 12\n%3 = and %1 %2",
+    "match": true,
+    "winner": 125,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 125,
+    "name": "independent-bound",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = cmplt %0 8\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=y addrspace=ALU\n%3 = cmplt %2 12\n%4 = and %1 %3",
+    "match": true,
+    "winner": null,
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "rule": 125,
+    "name": "duplicate-priority",
+    "predict": [
+      true,
+      false
+    ],
+    "uir": "%0 = param [] slot=0 dtype=bool\n%1 = and %0 %0",
+    "match": true,
+    "winner": 27,
+    "actual": [
+      true,
+      false
+    ]
+  },
+  {
+    "rule": 125,
+    "name": "dedup",
+    "predict": [
+      true,
+      true
+    ],
+    "uir": "%0 = param [] slot=0 dtype=bool\n%1 = param [] slot=1 dtype=bool\n%2 = and %0 %1\n%3 = and %2 %0",
+    "match": true,
+    "winner": 125,
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "rule": 125,
+    "name": "integer",
+    "predict": [
+      false,
+      false
+    ],
+    "uir": "%0 = param [] slot=3 dtype=i32\n%1 = and %0 %0",
+    "match": false,
+    "winner": 27,
+    "actual": [
+      false,
+      false
+    ]
+  }
+]
