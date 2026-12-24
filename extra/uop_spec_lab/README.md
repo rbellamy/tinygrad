@@ -6,6 +6,12 @@ This directory is an opt-in lab. The installer stages copies of the tinygrad pac
 
 For each UOp, [review findings against stock tinygrad](upstream/README.md). Record reproducible fixes, test opportunities, open questions and measurements separately from changes to the generator.
 
+## Native specification semantics
+
+[Results, code accounting and reproduction](results/native-semantics.md) · [Regression tests](tests/test_semantics.py) · [Mutation comparison](compare_semantics.py)
+
+The generator represents specification terms and proof obligations with UOps. UPat checks selected laws during generation and describes all 26 runtime rewrite patterns. The [shared driver](generate.py) registers rules in source order. Family hooks still decide which equations are sound. For the commands below, run `export PYTHONPATH="$PWD"` from the repository root so every operation backend can import the local tinygrad checkout.
+
 ## Native matcher reduction
 
 [Architecture, exact counts and reproduction](results/architecture-reduction.md) · [Small equation experiment](seed.py) · [Cold build and stock dispatch tests](tests/test_reduction.py)
@@ -77,7 +83,7 @@ Remove `--check` to regenerate. The [initial version](https://github.com/rbellam
 
 The [declarations](spec/types.tdecl) describe the type of each operand, field and intrinsic. The [typed generator](typed.py) checks the four contracts and emits direct matcher predicates and rewrite guards. [Conversion lowering](conversions.py) supplies the supported CAST and BITCAST equations. The [installer](casts_lab.py) hooks those into dtype and shape inference, the shared structural verifier and the symbolic simplifier in temporary packages. The tinygrad pattern compiler still performs the final compilation.
 
-Run from the repository root on Linux with Python 3.11, Git history, NumPy, pytest, pytest-xdist and CPU LLVM. Select an available CPU for timing. Regenerating a parser requires the standard library and the checked-in seed. Verified operation generation also imports the local tinygrad checkout.
+Run from the repository root on Linux with Python 3.11, Git history, NumPy, pytest, pytest-xdist and CPU LLVM. Select an available CPU for timing. Regenerating a parser requires the standard library and the checked-in seed. Operation generation also imports the local tinygrad checkout.
 
 ```bash
 export PYTHONPATH="$PWD" DEV=PYTHON SPEC=1 UPAT_COMPILE=1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
@@ -319,10 +325,11 @@ To try [the generated builders](generated/reshape_transitive_uop.py) in the demo
 
 ## Run with Python 3.11
 
-Use the repository root as the working directory. The tested base is [rbellamy/tinygrad at 7fddbdc19be8](https://github.com/rbellamy/tinygrad/commit/7fddbdc19be8cb303b821841280d72b9785f3961). The earlier backends use only the Python standard library during generation. If using the standalone archive, set `LAB` to the directory containing the extracted `rules.ebnf`.
+Use the repository root as the working directory. The tested base is [rbellamy/tinygrad at 7fddbdc19be8](https://github.com/rbellamy/tinygrad/commit/7fddbdc19be8cb303b821841280d72b9785f3961). All backends now use the local tinygrad checkout during generation.
 
 ```bash
 TG="$PWD"
+export PYTHONPATH="$TG"
 LAB="$TG/extra/uop_spec_lab"
 python3.11 -V
 for mode in independent cse facts transitive; do

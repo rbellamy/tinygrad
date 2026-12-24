@@ -2,16 +2,16 @@
 from __future__ import annotations
 
 import argparse
-from collections import deque
+from collections import Counter, deque
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import Literal, Protocol
 
 from grammar import Node, build_parsers, parse, write_generated
-from vocabulary import active, check, identifier, items, resolve, type_name
-
-if TYPE_CHECKING:
-    from tinygrad.uop.ops import UOp
+from tinygrad.uop.ops import Ops, PatternMatcher, UOp, UPat, graph_rewrite
+from tinygrad.uop.upat import pm_renderer
+from vocabulary import (ACCESS, CONVERSIONS, ORDERING, VARIADIC, WINDOWS, active, apply, check, comparison, field, identifier, intrinsic, items,
+                        pattern_source, resolve, sort_of, symbol, type_name, valid, variable, variables)
 
 Strategy = Literal["independent", "cse", "facts", "transitive"]
 STRATEGIES: tuple[Strategy, ...] = ("independent", "cse", "facts", "transitive")
@@ -19,11 +19,6 @@ Backend = Literal["upat", "uop", "verified"]
 
 HERE = Path(__file__).resolve().parent
 SPEC, OUTPUT = HERE / "spec" / "reshape.tspec", HERE / "generated" / "reshape_generated.py"
-WINDOWS = ("PAD", "SHRINK")
-VARIADIC = ("STACK", "INDEX")
-CONVERSIONS = ("CAST", "BITCAST")
-ACCESS = ("LOAD", "STORE")
-ORDERING = ("AFTER", "BARRIER")
 
 def parameters(n: Node) -> dict[str, str]:
     env: dict[str, str] = {}
@@ -33,60 +28,78 @@ def parameters(n: Node) -> dict[str, str]:
         env[name] = t
     return env
 
-@dataclass(frozen=True)
-class Expr:
-    name: str
-    kind: str
-    args: tuple[Expr, ...] = ()
+EMPTY = UOp.native(("empty", "Shape")).call()
 
-EMPTY = Expr("empty()", "Shape")
+def result_shape(op: UOp) -> UOp:
+    if op.op is Ops.PYLITERAL:
+        return field(op, "shape")
+    if op.op.name in WINDOWS:
+        return op.src[2]
+    x, target = op.src
+    if op.op is Ops.PERMUTE:
+        return apply("reorder", result_shape(x), target)
+    return apply("concat", target, result_shape(x)) if op.op is Ops.EXPAND else target
 
-def concat(a: Expr, b: Expr) -> Expr:
-    return Expr("concat", "Shape", (a, b))
-
-def result_shape(op: Expr) -> Expr:
-    if not op.args:
-        return Expr("shape", "Shape", (op,))
-    if op.name in WINDOWS:
-        return op.args[2]
-    x, target = op.args
-    if op.name == "PERMUTE":
-        return Expr("reorder", "Shape", (result_shape(x), target))
-    return concat(target, result_shape(x)) if op.name == "EXPAND" else target
-
-def expr(node: Node, env: dict[str, str]) -> Expr:
+def expr(node: Node, env: dict[str, str]) -> UOp:
     n = node[0]
     if n.tag == "NAT":
-        return Expr(str(int(n.text)), "Int")
+        return UOp.const(int(n.text))
     if n.tag == "call":
         key = n[0].text
         check(key in active.get().signatures, n, f"unknown function {key}")
         args = tuple(expr(t, env) for t in items(n[1])) if len(n.children) > 1 else ()
-        expected, result = active.get().signatures[key]
-        check(tuple(a.kind for a in args) == expected, n, f"{key} expects {expected}")
-        return EMPTY if key == "empty" else Expr(key, result, args)
+        expected, _ = active.get().signatures[key]
+        check(tuple(map(sort_of, args)) == expected, n, f"{key} expects {expected}")
+        return apply(key, *args)
     key = n.text
     check(key in env, n, f"unbound operand {key}")
-    value = Expr(key, env[key])
+    value = variable(key, env[key])
     if n.tag == "attribute":
-        field = n[1].text
-        check(field in active.get().fields[value.kind], n, f"unsupported attribute {key}.{field}")
-        return Expr(field, active.get().fields[value.kind][field], (value,))
+        attr = n[1].text
+        check(attr in active.get().fields[env[key]], n, f"unsupported attribute {key}.{attr}")
+        return field(value, attr)
     return value
 
-def scalar(e: Expr, names: dict[str, str]) -> str:
-    if e == EMPTY:
-        return "()"
-    if e.name == "concat" and e.args:
-        return "(" + " + ".join(scalar(x, names) for x in e.args) + ")"
-    if not e.args:
-        return e.name if e.name.isdecimal() else names[e.name]
-    if e.name == "shape":
-        return names[e.args[0].name] + "_shape"
-    if e.name in ("product", "rank"):
-        fn = "prod" if e.name == "product" else "len"
-        return f"{fn}({scalar(e.args[0], names)})"
-    raise ValueError(f"unsupported scalar expression {e}")
+# Both the plain expression backend and ordered verifier lower through
+# tinygrad's host renderer. Control flow stays in verification.py.
+def atom(name: str) -> UOp:
+    return UOp.native(name, fmt=True).call(inline=True)
+
+def call(template: str, *args: UOp) -> UOp:
+    return UOp.native(template, fmt=True).call(*args)
+
+def scalar_graph(e: UOp, names: dict[str, str]) -> UOp:
+    if e is EMPTY:
+        return atom("()")
+    if symbol(e) == "concat" and e.src:
+        return call("({0} + {1})", *(scalar_graph(x, names) for x in e.src_without_body))
+    if not e.src:
+        return atom(symbol(e) if symbol(e).isdecimal() else names[symbol(e)])
+    if symbol(e) == ".shape":
+        return atom(names[symbol(e.src_without_body[0])] + "_shape")
+    x = scalar_graph(e.src_without_body[0], names)
+    if symbol(e) == "product":
+        return UOp(Ops.REDUCE, (x,), arg=(Ops.MUL, (0,)))
+    if symbol(e) == "rank":
+        return call("len({0})", x)
+    raise ValueError(f"unsupported verifier expression {e}")
+
+def lower_expr(u: UOp) -> UOp:
+    if u.op is Ops.REDUCE:
+        if u.arg != (Ops.MUL, (0,)):
+            raise ValueError("expected a shape product")
+        return call("prod({0})", *u.src)
+    op = {Ops.CMPLT: "<", Ops.CMPNE: "!=", Ops.CMPEQ: "=="}[u.op]
+    return call("{0} " + op + " {1}", *u.src)
+
+RENDER = PatternMatcher([(UPat((Ops.CMPLT, Ops.CMPEQ, Ops.CMPNE, Ops.REDUCE), name="u"), lower_expr),
+                          *pm_renderer.patterns], compiled=False)
+
+def scalar(e: UOp, names: dict[str, str]) -> str:
+    result = graph_rewrite(scalar_graph(e, names), RENDER, ctx={})
+    if result.op is not Ops.CALL or not result.arg.inline:
+        raise ValueError(f"unlowered scalar {result.op}")
+    return result.body.arg.code
 
 @dataclass(frozen=True)
 class Requirement:
@@ -114,32 +127,31 @@ class Requirement:
         return [f"    mismatch = {self.predicate}  # line {line}", "    if resolve(mismatch, True):",
                 "        if resolve(mismatch, False):", f"            {error}", "        complete = False"]
 
-def predicate_args(node: Node, env: dict[str, str]) -> tuple[Expr, str, Expr | None]:
+def predicate_args(node: Node, env: dict[str, str]) -> tuple[UOp, str, UOp | None]:
     cmp = node[0]
     if cmp.tag == "call":
         value = expr(node, env)
-        check(value.kind == "Bool", node, "expected a Boolean predicate")
+        check(sort_of(value) == "Bool", node, "expected a Boolean predicate")
         return value, "", None
     a, relation, b = expr(cmp[0], env), cmp[1].text, expr(cmp[2], env)
-    capability = active.get().kinds[a.kind]
-    check(a.kind == b.kind and (capability == "ordered" or (capability == "equatable" and relation in ("==", "!="))),
-          cmp, f"invalid comparison {a.kind} {relation} {b.kind}")
+    capability = active.get().kinds[sort_of(a)]
+    check(sort_of(a) == sort_of(b) and (capability == "ordered" or (capability == "equatable" and relation in ("==", "!="))),
+          cmp, f"invalid comparison {sort_of(a)} {relation} {sort_of(b)}")
     return a, relation, b
 
-def guard_terms(n: Node, env: dict[str, str]) -> list[Expr]:
+def guard_terms(n: Node, env: dict[str, str]) -> list[UOp]:
     guards = []
     for t in items(n[2]) if n[2].tag == "guard" else ():
         if t[0].tag == "validity":
-            guards.append(Expr("valid", "Bool", (expr(t[0][0], env),)))
+            guards.append(valid(expr(t[0][0], env)))
         else:
             a, relation, b = predicate_args(t[0], env)
-            guards.append(Expr(relation, "Bool", (a, b)) if b is not None else a)
+            guards.append(comparison(relation, a, b) if b is not None else a)
     return guards
 
-def validity(n: Node, env: dict[str, str]) -> list[Expr]:
-    guards = guard_terms(n, env)
-    check(all(g.name == "valid" for g in guards), n, "expected validity guards")
-    return [g.args[0] for g in guards]
+def validity(n: Node, guards: list[UOp]) -> list[UOp]:
+    check(all(symbol(g) == "valid" for g in guards), n, "expected validity guards")
+    return [g.src_without_body[0] for g in guards]
 
 def violation(relation: str) -> tuple[str, bool, bool]:
     # Mismatch primitive, swap operands, complement result. UOp == is object identity.
@@ -147,11 +159,11 @@ def violation(relation: str) -> tuple[str, bool, bool]:
         raise ValueError(f"unsupported verifier relation {relation}")
     return ("!=" if relation in ("==", "!=") else "<", relation in (">", "<="), relation in ("!=", "<", ">"))
 
-def condition(a: Expr, relation: str, b: Expr | None, names: dict[str, str]) -> Requirement:
+def condition(a: UOp, relation: str, b: UOp | None, names: dict[str, str]) -> Requirement:
     if b is None:
-        if a.name != "all_nonnegative":
+        if symbol(a) != "all_nonnegative":
             raise ValueError("expected a dimension predicate")
-        return Requirement("d >= 0", "shape can't contain negative numbers", scalar(a.args[0], names))
+        return Requirement("d >= 0", "shape can't contain negative numbers", scalar(a.src_without_body[0], names))
     op, swap, invert = violation(relation)
     left, right = (b, a) if swap else (a, b)
     code = f"{scalar(left, names)} {op} {scalar(right, names)}"
@@ -188,25 +200,21 @@ def predicate(name: str, root_op: str, terms: list[str], early: list[str]) -> st
 
 {name} = _Predicate(Ops.{root_op}, {required}, _lower_{name})'''
 
-def lower_law(name: str, lhs: Expr, captures: dict[Expr, str], retained: dict[str, str]) -> str:
+def lower_law(name: str, pattern: UPat) -> str:
+    """The historical direct backend consumes the same ordered pattern."""
     terms: list[str] = []
-
-    def visit(e: Expr, path: str) -> None:
-        if e == EMPTY:
-            terms.append(f"*_node({path}, Ops.STACK, 0)")
-        elif not e.args:
-            if e.name in retained:
-                terms.append(f'_bind("{retained[e.name]}", {path})')
-        elif e.name != "shape":  # Attribute equality stays in the checked callback.
-            # Check each parent's arity before dereferencing children. Duplicate
-            # STOREs become identity tests in tinygrad's pm_proc.
-            terms.extend([f"*_node({path}, Ops.{e.name}, {len(e.args)})", f'_bind("{captures[e]}", {path})'])
-            for i, child in enumerate(e.args):
+    def visit(p: UPat, path: str) -> None:
+        if p.op:
+            terms.append(f"*_node({path}, Ops.{p.op[0].name}, {p.required_len})")
+        if p.name:
+            terms.append(f'_bind("{p.name}", {path})')
+        if p.src:
+            for i, child in enumerate(p.src[0]):
                 visit(child, f"{path}.index({i})")
-
-    visit(lhs, "uop")
-    early = ["Ops.STACK" if a == EMPTY else f"Ops.{a.name}" for a in lhs.args if a == EMPTY or (a.args and a.name != "shape")]
-    return predicate("pattern_" + name, lhs.name, terms, early)
+    visit(pattern, "uop")
+    assert pattern.op
+    early = [f"Ops.{op.name}" for op in sorted(pattern.early_reject)]
+    return predicate("pattern_" + name, pattern.op[0].name, terms, early)
 
 PREFIX_HELPER = '''def _concat_axes(a: UOp, b: UOp) -> UOp | None:
     # Retain existing symbolic operands. A singleton axis can be encoded without STACK.
@@ -226,16 +234,8 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
     key = n[0].text
     env = parameters(n[1])
     out = identifier(n[2][0])
-    check(type_name(n[2][1]) == "Tensor", n[2], "expected a single result")
-    if key in VARIADIC + CONVERSIONS:
-        if key in VARIADIC:
-            from variadic import emit_operation
-        else:
-            from conversions import emit_operation
-        check(backend == "verified", n, f"{key} requires the verified backend")
-        return emit_operation(n)
     window = key in WINDOWS
-    check(key in ("RESHAPE", "EXPAND", "PERMUTE", *WINDOWS) and tuple(env.values()) == active.get().signatures[key][0],
+    check(key in ("RESHAPE", "EXPAND", "PERMUTE", *WINDOWS) and (tuple(env.values()), "Tensor") == active.get().signatures[key],
           n, "unsupported movement signature")
     check(not window or backend == "verified", n, f"{key} requires the verified backend")
     permute = key == "PERMUTE"
@@ -243,19 +243,18 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
     expand = key == "EXPAND"
     check(not expand or strategy == "transitive", n, "EXPAND requires the transitive strategy")
     token = f"_{key.lower()}_valid"
-    check(out not in env and n[2][1].text == "Tensor", n[2], "expected fresh Tensor result")
-    operands = tuple(Expr(k, v) for k, v in env.items())
+    check(out not in env, n[2], "expected fresh Tensor result")
+    operands = variables(env)
     x, s = operands[0], operands[-1]
-    src = x.name
     names = dict(zip(env, ("x", "o", "s") if window else ("x", "s"), strict=True))
     if window:
         o, shape = operands[1], result_shape(x)
         inside, outside = (shape, s) if key == "PAD" else (s, shape)
-        needed = {Expr("all_nonnegative", "Bool", (v,)) for v in (o, s, shape)}
-        needed.add(Expr("fits", "Bool", (o, inside, outside)))
-    y = Expr(out, "Tensor")
+        needed = {apply("all_nonnegative", v) for v in (o, s, shape)}
+        needed.add(apply("fits", o, inside, outside))
+    y = variable(out, "Tensor")
     nonnegative = False
-    attrs: dict[str, Expr] = {}
+    attrs: dict[str, UOp] = {}
     checks, proofs, observations = [], [], []
     clauses: list[UOp] = []
     for clause in n.children[3:]:
@@ -266,12 +265,12 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
                 check(args[0] in needed and args[2] is None, c, f"unsupported or duplicate {key} obligation")
                 needed.remove(args[0])
             else:
-                check(args[0].name != "fits", c, "fits requires a window operation")
+                check(symbol(args[0]) != "fits", c, "fits requires a window operation")
             if permute:
-                rank = Expr("rank", "Int", (Expr("shape", "Shape", (x,)),))
-                check(not clauses and args == (Expr("permutation", "Bool", (s, rank)), "", None), c,
+                rank = apply("rank", field(x, "shape"))
+                check(not clauses and args == (apply("permutation", s, rank), "", None), c,
                       "PERMUTE requires exactly a bijection over the input rank")
-            nonnegative |= args[0] == Expr("all_nonnegative", "Bool", (s,))
+            nonnegative |= args[0] == apply("all_nonnegative", s)
             if backend == "verified":
                 from verification import requirement
                 clauses.append(requirement(*args, names, c.line, key))
@@ -288,24 +287,25 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
             name = c[0][1].text
             check(c[0][0].text == out and name not in attrs, c, f"wrong result or duplicate attribute {name}")
             value = expr(c[1], env)
-            check(active.get().fields["Tensor"].get(name) == value.kind, c, f"wrong type for {name}")
+            check(active.get().fields["Tensor"].get(name) == sort_of(value), c, f"wrong type for {name}")
             attrs[name] = value
         else:
             left, right = (expr(t, {**env, out: "Tensor"}) for t in c.children)
-            sequence = Expr("row_major_sequence", "Sequence", (x,))
+            sequence = apply("row_major_sequence", x)
             if expand:
-                sequence = Expr("repeat", "Sequence", (sequence, Expr("product", "Int", (s,))))
+                sequence = apply("repeat", sequence, apply("product", s))
             if permute:
-                sequence = Expr("reindex", "Sequence", (x, s))
+                sequence = apply("reindex", x, s)
             if window:
-                sequence = Expr("place_invalid" if key == "PAD" else "slice_at", "Sequence", operands)
-            check({left, right} == {Expr("row_major_sequence", "Sequence", (y,)), sequence}, c,
+                sequence = apply("place_invalid" if key == "PAD" else "slice_at", *operands)
+            check(sort_of(left) == sort_of(right) == "Sequence", c, "expected Sequence observations")
+            check({left, right} == {apply("row_major_sequence", y), sequence}, c,
                   "expected input/output sequence equation for " + key)
-            observations.append("    return y == x * prod(s)" if expand else
-                                f"    return {names.get(left.args[0].name, 'y')} == {names.get(right.args[0].name, 'y')}")
+            a, b = (names.get(symbol(side.src_without_body[0]), "y") for side in (left, right))
+            observations.append("    return y == x * prod(s)" if expand else f"    return {a} == {b}")
     check(set(attrs) == {"shape", "dtype"}, n, "missing shape or dtype equation")
-    check(attrs["dtype"] == Expr("dtype", "DType", (Expr(src, "Tensor"),)), n, "only input dtype passthrough supported")
-    check(attrs["shape"] == result_shape(Expr(key, "Tensor", operands)), n, f"incorrect {key} shape equation")
+    check(attrs["dtype"] is field(x, "dtype"), n, "only input dtype passthrough supported")
+    check(attrs["shape"] == result_shape(apply(key, *operands)), n, f"incorrect {key} shape equation")
     check(not window or not needed, n, f"incomplete {key} obligations")
     check(not expand or nonnegative, n, "EXPAND requires nonnegative prefixes")
     check(len(observations) == 1, n, "expected one observable sequence equation")
@@ -470,13 +470,13 @@ assert Ops.{key} in GroupOp.PassthroughDType
 {helper}{observable}
 '''
 
-def emit_guards(guards: list[Expr], captures: dict[Expr, str], tests: list[str], strategy: Strategy) -> str:
+def emit_guards(guards: list[UOp], captures: dict[UOp, str], tests: list[str], strategy: Strategy) -> str:
     """Share values by matched expression. Never move a later shape read before an earlier guard."""
     lines: list[str] = []
     if strategy == "cse":
-        seen: dict[Expr, int] = {}
+        seen: dict[UOp, int] = {}
         for op in dict.fromkeys(guards):
-            child = op.args[0]
+            child = op.src[0]
             for value in (child, op):
                 if value not in seen:
                     i = seen[value] = len(seen)
@@ -487,7 +487,7 @@ def emit_guards(guards: list[Expr], captures: dict[Expr, str], tests: list[str],
     elif strategy in ("facts", "transitive"):
         for op in dict.fromkeys(guards):
             v = captures[op]
-            lines.extend([f'    if {v}.__dict__.get("_{op.name.lower()}_valid") is not _PROVED and not defined({v}):',
+            lines.extend([f'    if {v}.__dict__.get("_{symbol(op).lower()}_valid") is not _PROVED and not defined({v}):',
                           "        return None"])
     else:
         tests = [f"defined({captures[op]})" for op in guards] + tests
@@ -495,79 +495,66 @@ def emit_guards(guards: list[Expr], captures: dict[Expr, str], tests: list[str],
         lines.extend(["    if not (" + " and ".join(tests) + "):", "        return None"])
     return "\n".join(lines)
 
-@dataclass(frozen=True)
-class Obligation:
-    left: Expr
-    relation: str
-    right: Expr | None
+def term(e: UOp) -> str:
+    if not e.src: return symbol(e)
+    key, args = symbol(e), e.src_without_body
+    if key.startswith("."): return term(args[0]) + key
+    if e.op is Ops.CMPEQ or key in ("!=", "<", ">", "<=", ">="):
+        return f"{term(args[0])} {'==' if e.op is Ops.CMPEQ else key} {term(args[1])}"
+    return f"{key}({', '.join(map(term, args))})"
 
-def term(e: Expr) -> str:
-    if not e.args:
-        return e.name
-    if e.name == "shape":
-        return term(e.args[0]) + ".shape"
-    return f"{e.name}({', '.join(map(term, e.args))})"
-
-def premises(operation: Node, op: Expr) -> list[tuple[int, Obligation]]:
-    """Instantiate each requires clause using the checked shape equation of its input."""
+def premises(operation: Node, op: UOp) -> list[tuple[int, UOp]]:
+    """Instantiate formal operands simultaneously, including colliding law names."""
     env = parameters(operation[1])
-    src, dest = env
-    x, target = op.args
-    before = result_shape(x)
-
-    def substitute(e: Expr) -> Expr:
-        if not e.args:
-            return target if e.name == dest else e
-        if e.name == "shape" and e.args[0].name == src:
-            return before
-        return Expr(e.name, e.kind, tuple(map(substitute, e.args)))
-
+    src, dest = variables(env)
+    cache = {dest: op.src[1], field(src, "shape"): result_shape(op.src[0])}
     clauses = []
     for clause in operation.children[3:]:
-        if (require := clause[0]).tag != "require":
-            continue
-        cond = require[0]
-        a, relation, b = predicate_args(cond, env)
-        obligation = Obligation(substitute(a), relation, None if b is None else substitute(b))
-        clauses.append((require.line, obligation))
+        if (require := clause[0]).tag == "require":
+            a, relation, b = predicate_args(require[0], env)
+            fact = comparison(relation, a, b) if b is not None else a
+            clauses.append((require.line, fact.topovisit(lambda u: u.replace(src=tuple(cache[s] for s in u.src)), cache)))
     return clauses
 
-def derive(operation: Node, lhs: Expr, rhs: Expr, guards: list[Expr], captures: dict[Expr, str],
+_NONNEG_CONCAT = intrinsic("all_nonnegative", "Bool").call(
+    intrinsic("concat", "Shape").call(UPat.var("left"), UPat.var("right")))
+
+def derive(operation: Node, lhs: UOp, rhs: UOp, guards: list[UOp], captures: dict[UOp, str],
            bindings: dict[str, str], output: str, *, verified: bool = False) -> str:
-    """Compile an equality proof over semantic expressions, never over strings or UOp values."""
+    """Prove equality by following shared semantic UOps and preserving the source witnesses."""
     chain = []
     base = lhs
-    while base.args:
+    while base.src:
         chain.append(base)
-        base = base.args[0]
-    expand = lhs.name == "EXPAND"
-    if lhs.name in WINDOWS:
+        base = base.src[0]
+    expand = lhs.op is Ops.EXPAND
+    if lhs.op.name in WINDOWS:
         check(len(chain) == 2 and set(chain) == set(guards), operation, "need two verified windows")
         inner = chain[1]
-        offsets = Expr("add_offsets", "Shape", (inner.args[1], lhs.args[1]))
-        check(rhs.args == (base, offsets, lhs.args[2]), operation, "expected summed offsets and outer size")
+        offsets = apply("add_offsets", inner.src[1], lhs.src[1])
+        check(rhs.src == (base, offsets, lhs.src[2]), operation, "expected summed offsets and outer size")
         return f"""    # Compose containment by adding the two offsets on each axis.
     a, b = {captures[inner]}.src[1].as_shape, root.src[1].as_shape
     offsets = tuple(i + j for i, j in zip(a, b, strict=True))
     axes = shape_to_shape_arg(offsets)
     if len(offsets) == 1 and root.src[2].op is Ops.STACK:
         axes = UOp(Ops.STACK, (axes,))
-    result = root.replace(src=({bindings[base.name]}, axes, root.src[2]))
+    result = root.replace(src=({bindings[symbol(base)]}, axes, root.src[2]))
     if not all(type(i) is int for i in offsets):
         return result if defined(result) else None
     if "_shape" not in (cache := result.__dict__):
         cache["_shape"] = root.shape
-        cache["_{lhs.name.lower()}_valid"] = _PROVED
+        cache["_{lhs.op.name.lower()}_valid"] = _PROVED
     return result"""
-    if lhs.name == "PERMUTE":
+    if lhs.op is Ops.PERMUTE:
         check(len(chain) == 2 and set(chain) == set(guards), operation, "need two verified permutations")
         inner = chain[1]
-        axes = Expr("compose_axes", "Axes", (inner.args[1], lhs.args[1]))
-        check(rhs.args == (base, axes), operation, "expected inner axes indexed by outer axes")
+        axes = apply("compose_axes", inner.src[1], lhs.src[1])
+        check(rhs.src == (base, axes), operation, "expected inner axes indexed by outer axes")
         return f"""    # Both orders are bijections on the same rank. Composition preserves bijectivity.
     order = tuple({captures[inner]}.marg[i] for i in root.marg)
     if order == tuple(range(len(order))):
-        return {bindings[base.name]}
+        return {bindings[symbol(base)]}
     axes = UOp(Ops.STACK, tuple({captures[inner]}.src[1].src[i] for i in root.marg))
     result = {output}
     if "_shape" not in (cache := result.__dict__):
@@ -575,35 +562,36 @@ def derive(operation: Node, lhs: Expr, rhs: Expr, guards: list[Expr], captures: 
         cache["_permute_valid"] = _PROVED
     return result"""
     if expand:
-        check(len(chain) == 2 and rhs.args == (base, concat(lhs.args[1], chain[1].args[1])), operation,
+        check(len(chain) == 2 and rhs.src == (base, apply("concat", lhs.src[1], chain[1].src[1])), operation,
               "composition must prepend the outer prefix before the inner prefix")
     else:
-        check(rhs.args == (base, lhs.args[1]), operation, "composition must retain the original input and final target")
+        check(rhs.src[0] is base, operation, "composition must retain the original input")
     check(set(chain) == set(guards), operation, "every link needs its own validity guard")
-    facts: dict[Obligation, str] = {}
-    edges: dict[Expr, list[tuple[Expr, str]]] = {}
+    facts: dict[UOp, str] = {}
+    edges: dict[UOp, list[tuple[UOp, str]]] = {}
     for op in dict.fromkeys(guards):
         for line, pred in premises(operation, op):
             source = f"{captures[op]}@{line}"
             facts.setdefault(pred, source)
-            if pred.relation == "==" and pred.right is not None:
-                edges.setdefault(pred.left, []).append((pred.right, source))
-                edges.setdefault(pred.right, []).append((pred.left, source))
+            if pred.op is Ops.CMPEQ:
+                x, y = pred.src
+                edges.setdefault(x, []).append((y, source))
+                edges.setdefault(y, []).append((x, source))
 
-    def explain(goal: Obligation) -> str | None:
+    def explain(goal: UOp) -> str | None:
         if goal in facts:
             return facts[goal]
-        if goal.left.name == "all_nonnegative" and goal.left.args[0].name == "concat" and goal.left.args[0].args:
-            parts = [explain(Obligation(Expr("all_nonnegative", "Bool", (part,)), "", None))
-                     for part in goal.left.args[0].args]
+        if match := _NONNEG_CONCAT.match(goal, {}):
+            parts = [explain(apply("all_nonnegative", match[0][k])) for k in ("left", "right")]
             return "concat(" + ", ".join(str(p) for p in parts) + ")" if all(parts) else None
-        if goal.relation != "==" or goal.right is None:
+        if goal.op is not Ops.CMPEQ:
             return None
-        queue = deque([(goal.left, term(goal.left))])
-        seen = {goal.left}
+        left, right = goal.src
+        queue = deque([(left, term(left))])
+        seen = {left}
         while queue:
             current, path = queue.popleft()
-            if current == goal.right:
+            if current is right:
                 return path
             for nxt, witness in edges.get(current, []):
                 if nxt not in seen:
@@ -612,19 +600,17 @@ def derive(operation: Node, lhs: Expr, rhs: Expr, guards: list[Expr], captures: 
         return None
 
     goals = premises(operation, rhs)
-    before = Expr("shape", "Shape", (base,))
-    counts = {Expr("product", "Int", (arg,)) for arg in (before, rhs.args[1])}
-    check(expand or any(g.relation == "==" and {g.left, g.right} == counts for _, g in goals), operation,
+    before = field(base, "shape")
+    counts = {apply("product", arg) for arg in (before, rhs.src[1])}
+    check(expand or any(g.op is Ops.CMPEQ and set(g.src) == counts for _, g in goals), operation,
           "composition requires element-count equality")
-    check(any(g.left == Expr("all_nonnegative", "Bool", (rhs.args[1],)) for _, g in goals), operation,
+    check(any(g is apply("all_nonnegative", rhs.src[1]) for _, g in goals), operation,
           "composition requires nonnegative targets")
     lines = []
     complete = True
     for line, goal in goals:
         why = explain(goal)
-        label = term(goal.left)
-        if goal.right is not None:
-            label += f" {goal.relation} {term(goal.right)}"
+        label = term(goal)
         lines.append(f"    # requires {line} | {label} | {why or 'runtime validation'}")
         complete &= why is not None
     make = [f"    result = {output}"]
@@ -645,69 +631,59 @@ def derive(operation: Node, lhs: Expr, rhs: Expr, guards: list[Expr], captures: 
                       '        # Prefix concatenation preserves shape and all declared constraints.' if expand else
                       '        # Same target. All declared constraints follow from the proven chain.',
                       '        cache["_shape"] = root.shape',
-                      f'        cache["_{lhs.name.lower()}_valid"] = _PROVED',
+                      f'        cache["_{lhs.op.name.lower()}_valid"] = _PROVED',
                       '    return result'])
     return "\n".join(lines)
 
-def proof_links(lhs: Expr, rhs: Expr, captures: dict[Expr, str], bindings: dict[str, str]) -> list[tuple[str, int, str]]:
+def proof_links(lhs: UOp, rhs: UOp, captures: dict[UOp, str], bindings: dict[str, str]) -> list[tuple[str, int, str]]:
     links = []
-    while lhs.args:
-        child = lhs.args[0]
-        links.append((captures[lhs], 0, captures[child] if child.args else bindings[child.name]))
+    while lhs.src:
+        child = lhs.src[0]
+        links.append((captures[lhs], 0, captures[child] if child.src else bindings[symbol(child)]))
         lhs = child
     # A constructed prefix reads each matched node directly. There is no target capture to verify.
-    return links if rhs.args[1].args else [*links, ("root", 1, bindings[rhs.args[1].name])]
+    return links if rhs.src[1].src else [*links, ("root", 1, bindings[symbol(rhs.src[1])])]
 
-def law(n: Node, *, eliminate_dead: bool = True, strategy: Strategy = "independent",
-        operation_spec: Node | None = None, backend: Backend = "upat", single: bool = False) -> tuple[str, str]:
-    name, env = identifier(n[0]), parameters(n[1])
-    lhs, rhs = (expr(t, env) for t in n.children[-2:])
-    op = operation_spec[0].text if operation_spec else "RESHAPE"
-    check(lhs.name == op and lhs.args != () and rhs.kind == "Tensor", n, "expected a tensor equality")
-    if op in VARIADIC + CONVERSIONS:
-        if op in VARIADIC:
-            from variadic import emit_law
-        else:
-            from conversions import emit_law
-        check(not single, n, "these laws do not support single_consumer")
-        return name, emit_law(n, op)
-    captures: dict[Expr, str] = {}
-    attributes: list[tuple[str, Expr]] = []
+# Match the law itself before emitting a runtime matcher. Repeated x means
+# the same semantic node, even when the author renames the operand.
+_X = UPat(Ops.PYLITERAL, name="x")
+_IDENTITY = UPat.any(UPat(Ops.RESHAPE, src=(_X, intrinsic(".shape", "Shape").call(_X))),
+                     UPat(Ops.EXPAND, src=(_X, intrinsic("empty", "Shape").call())))
+
+def movement(n: Node, env: dict[str, str], lhs: UOp, rhs: UOp, guards: list[UOp], operation_spec: Node,
+             eliminate_dead: bool, strategy: Strategy, backend: Backend, single: bool) -> str:
+    name, op = identifier(n[0]), operation_spec[0].text
+    captures: dict[UOp, str] = {}
+    attributes: list[tuple[str, UOp]] = []
     bindings: dict[str, str] = {}
-    live: set[str] = set()
-
-    def collect(e: Expr, parent: str = "") -> None:
-        if e == EMPTY:
+    # Keep repeated operands as identity constraints. Computed axes read
+    # the matched nodes directly, so only a flat replacement needs them.
+    retained: dict[str, None] = {}
+    uses = Counter(v for u in lhs.toposort() for v in u.src if v.op is Ops.PYLITERAL)
+    reads = rhs.src if rhs.op is Ops.RESHAPE else rhs.src[:1] if rhs.src else (rhs,)
+    def pattern(e: UOp, parent: str = "") -> UPat:
+        if e is EMPTY:
             check(op == "EXPAND", n, "empty prefix is only supported in EXPAND")
-            return
-        if not e.args:
-            # A repeated name is an identity constraint even if the callback ignores it.
-            if e.name in bindings:
-                live.add(e.name)
-            bindings[e.name] = "v_" + e.name
-            return
-        if e.name == "shape":
-            attributes.append((parent, e.args[0]))
-            return
-        check(e.name == op, n, "expected a pattern for the declared operation")
+            return UPat(Ops.STACK, src=())
+        if e.op is Ops.PYLITERAL:
+            bindings[symbol(e)] = var = "v_" + symbol(e)
+            if eliminate_dead and uses[e] == 1 and e not in reads:
+                return UPat()
+            retained[var] = None
+            return UPat(name=var)
+        if symbol(e) == ".shape":
+            attributes.append((parent, e.src_without_body[0]))
+            return UPat()
+        check(e.op is lhs.op, n, "expected a pattern for the declared operation")
         var = "root" if not captures else f"inner{len(captures)}"
         captures[e] = var
-        for arg in e.args:
-            collect(arg, var)
+        return UPat(e.op, src=tuple(pattern(child, var) for child in e.src), name=var)
 
-    collect(lhs)
+    pat = pattern(lhs)
     if single:
-        check(backend == "verified" and len(captures) == 2 and bool(rhs.args), n,
+        check(backend == "verified" and len(captures) == 2 and bool(rhs.src), n,
               "single_consumer requires a verified two-node composition")
     check(set(bindings) == set(env), n, "all law variables must be captured by the pattern")
-    if not eliminate_dead:
-        live.update(bindings)
-
-    def read(operand: Expr) -> str:
-        live.add(operand.name)
-        return bindings[operand.name]
-
-    guards = validity(n, env)
     tests: list[str] = []
     for value in guards:
         check(value in captures, n, "valid() must refer to a matched operation")
@@ -715,48 +691,32 @@ def law(n: Node, *, eliminate_dead: bool = True, strategy: Strategy = "independe
     check((len(captures) == 1 and op == "RESHAPE") or set(guards) == set(captures), n,
           f"{subject} requires validity guards for each matched operation")
     for parent, operand in attributes:
-        check(not operand.args and operand.name in bindings, n, "attribute needs a bound tensor")
-        ref = read(operand)
+        check(not operand.src and symbol(operand) in bindings, n, "attribute needs a bound tensor")
+        ref = bindings[symbol(operand)]
         tests.extend((f"{ref}._shape is not None", f"{parent}.shape == {ref}.shape"))
-    check(op not in ("PERMUTE", *WINDOWS) or bool(rhs.args), n, f"only {op} composition is supported")
-    if op in ("EXPAND", "PERMUTE", *WINDOWS) and rhs.args:
-        check(rhs.name == op and not rhs.args[0].args and rhs.args[0].name in bindings, n, f"expected a flat {op}")
-        output = f"root.replace(src=({read(rhs.args[0])}, axes))"
-    elif rhs.args:
-        check(rhs.name == lhs.name and all(not t.args and t.name in bindings for t in rhs.args), n, "expected a flat replacement")
-        output = "root.replace(src=(" + ", ".join(read(t) for t in rhs.args) + "))"
+    check(op not in ("PERMUTE", *WINDOWS) or bool(rhs.src), n, f"only {op} composition is supported")
+    if op in ("EXPAND", "PERMUTE", *WINDOWS) and rhs.src:
+        check(rhs.op is lhs.op and rhs.src[0].op is Ops.PYLITERAL, n, f"expected a flat {op}")
+        output = f"root.replace(src=({bindings[symbol(rhs.src[0])]}, axes))"
+    elif rhs.src:
+        check(rhs.op is lhs.op and all(t.op is Ops.PYLITERAL for t in rhs.src), n, "expected a flat replacement")
+        check(rhs.src[1] is lhs.src[1], n, "composition must retain the final target")
+        output = "root.replace(src=(" + ", ".join(bindings[symbol(t)] for t in rhs.src) + "))"
     else:
-        if op == "EXPAND":
-            check(lhs.args == (rhs, EMPTY), n, "only the empty prefix is an identity")
-        output = read(rhs)
-    check((len(captures) > 1 or not rhs.args) and bool(guards or tests), n, "law must be guarded and reduce the pattern")
+        check(bool(_IDENTITY.match(lhs, {"x": rhs})), n, "unproven movement identity")
+        output = bindings[symbol(rhs)]
+    check((len(captures) > 1 or not rhs.src) and bool(guards or tests), n, "law must be guarded and reduce the pattern")
 
-    # valid(op) reads the matched op, not a separate argument for every descendant.
-    # Keep all operand positions. One ordered map controls names and parameters.
-    retained = {key: var for key, var in bindings.items() if key in live}
-
-    def pattern(e: Expr) -> str:
-        if e == EMPTY:
-            return "UPat(Ops.STACK, src=())"
-        if not e.args:
-            return f'UPat(name="{retained[e.name]}")' if e.name in retained else "UPat()"
-        if e.name == "shape":
-            return "UPat()"
-        children = ", ".join(pattern(arg) for arg in e.args)
-        return f'UPat(Ops.{e.name}, src=({children}), name="{captures[e]}")'
-
-    match = lower_law(name, lhs, captures, retained) if backend == "uop" else f"pattern_{name} = {pattern(lhs)}"
-    args = ", ".join(f"{v}: UOp" for v in (*captures.values(), *retained.values()))
+    match = lower_law(name, pat) if backend == "uop" else f"pattern_{name} = {pattern_source(pat)}"
+    args = ", ".join(f"{v}: UOp" for v in (*captures.values(), *retained))
     action = f"    return {output}"
-    if strategy == "transitive" and rhs.args:
-        if operation_spec is None:
-            raise ValueError("transitivity requires an operation declaration")
+    if strategy == "transitive" and rhs.src:
         action = derive(operation_spec, lhs, rhs, guards, captures, bindings, output, verified=backend == "verified")
     if backend == "verified":
         from verification import guards as guard_graph, render
-        links = proof_links(lhs, rhs, captures, bindings) if rhs.args else []
-        edge = (captures[lhs.args[0]], captures[lhs]) if single else None
-        guard = render(guard_graph([captures[g] for g in guards], [(p, bindings[o.name]) for p, o in attributes], links, op, edge))
+        links = proof_links(lhs, rhs, captures, bindings) if rhs.src else []
+        edge = (captures[lhs.src[0]], captures[lhs]) if single else None
+        guard = render(guard_graph([captures[g] for g in guards], [(p, bindings[symbol(o)]) for p, o in attributes], links, op, edge))
         if single:
             match += f'\nsetattr(pattern_{name}, "needs_consumers", True)'
     else:
@@ -769,7 +729,7 @@ def rewrite_{name}({args}) -> UOp | None:
 
 {match}
 '''
-    return name, code
+    return code
 
 def generate(text: str, *, base: Path = SPEC.parent, eliminate_dead: bool = True,
              strategy: Strategy = "independent", backend: Backend = "upat") -> str:
@@ -789,44 +749,79 @@ def generate(text: str, *, base: Path = SPEC.parent, eliminate_dead: bool = True
         active.reset(token)
 
 
+class Family(Protocol):
+    def definition(self, n: Node) -> str: ...
+    def law(self, n: Node, op: str, env: dict[str, str], lhs: UOp, rhs: UOp, guards: list[UOp]) -> tuple[str, Ops, str]: ...
+
 def emit_module(tree: Node, eliminate_dead: bool, strategy: Strategy, backend: Backend) -> str:
-    check(tree[0][0].text in active.get().signatures, tree[0], f"undeclared operation {tree[0][0].text}")
-    if tree[0][0].text in ORDERING:
-        check(backend == "verified", tree, "ordering operations require the verified backend")
-        from ordering import emit as emit_ordering
-        return emit_ordering(tree)
-    if tree[0][0].text in ACCESS:
-        check(backend == "verified", tree, "access operations require the verified backend")
-        from access import emit
-        return emit(tree)
-    check(all(c[0].tag not in ("use", "optional", "retain", "scope") for c in tree[0].children[3:]), tree[0], "unexpected access declaration")
-    output = operation(tree[0], strategy, backend)
+    decl, op = tree[0], tree[0][0].text
+    check(op in active.get().signatures, decl, f"undeclared operation {op}")
+    if op not in ACCESS + ORDERING:
+        check(type_name(decl[2][1]) == "Tensor", decl, "expected a single result")
+        check(all(c[0].tag not in ("use", "optional", "retain", "scope") for c in decl.children[3:]), decl, "unexpected access declaration")
+    # Family hooks discharge domain-specific obligations. One driver owns
+    # declaration order, lexical scope, law typing and pass registration.
+    family: Family | None
+    passes: tuple[str, ...] = ("movement_cleanup",)
+    if op in ACCESS:
+        import access
+        family, passes = access, ("data_invalid", "symbolic")
+    elif op in ORDERING:
+        import ordering
+        family, passes = ordering, ("symbolic", "inline_calls") if op == "AFTER" else ("implicit_barriers",)
+    elif op in CONVERSIONS:
+        import conversions
+        family, passes = conversions, ("symbolic",)
+    elif op in VARIADIC:
+        import variadic
+        family = variadic
+    else:
+        family = None
     restricted = {n[0].text for n in tree.children if n.tag == "orientation" and len(n.children) == 3}
-    if restricted:
-        output += "\nfrom tinygrad.uop.consumer import single_consumer\n"
-    laws: dict[str, str] = {}
-    enabled: list[str] = []
+    if family:
+        check(backend == "verified" and not restricted, decl, f"{op} requires verified lowering without single_consumer")
+        output = family.definition(decl)
+    else:
+        output = operation(decl, strategy, backend)
+        if restricted:
+            output += "\nfrom tinygrad.uop.consumer import single_consumer\n"
+    laws: dict[str, tuple[str, Ops, str]] = {}
+    tables: dict[str, list[str]] = {target: [] for target in passes}
+    enabled: set[str] = set()
     for n in tree.children[1:]:
-        name = n[0].text
+        name = identifier(n[0])
         if n.tag == "law":
             check(name not in laws, n, f"duplicate law {name}")
             try:
-                laws[name] = law(n, eliminate_dead=eliminate_dead, strategy=strategy, operation_spec=tree[0],
-                                 backend=backend, single=name in restricted)[1]
+                env = parameters(n[1])
+                lhs, rhs = (expr(t, env) for t in n.children[-2:])
+                check(sort_of(lhs) == sort_of(rhs), n, "mismatched equation sorts")
+                if op not in ORDERING:
+                    check(lhs.op is Ops[op] and bool(lhs.src), n, f"expected a {op} pattern")
+                guards = guard_terms(n, env)
+                if family:
+                    laws[name] = family.law(n, op, env, lhs, rhs, guards)
+                else:
+                    code = movement(n, env, lhs, rhs, validity(n, guards), decl, eliminate_dead, strategy, backend, name in restricted)
+                    laws[name] = "movement_cleanup", lhs.op, code
             except ValueError as error:
                 raise ValueError(f"{error} [law {name}]") from error
         else:
-            target = "symbolic" if tree[0][0].text in CONVERSIONS else "movement_cleanup"
-            check(n[1].text == target, n, f"expected {target} pass")
             check(name in laws and name not in enabled, n, f"unknown or duplicate orientation {name}")
-            enabled.append(name)
-    output += "".join(laws[name] for name in enabled)
+            target, dispatch, code = laws[name]
+            check(n[1].text == target, n, f"expected {target} pass")
+            enabled.add(name)
+            output += code
+            tables[target].append(f"(pattern_{name}, rewrite_{name})")
+            if dispatch is Ops.END:
+                tables[target].append(f'(UPat(Ops.BACKEDGE, name="root"), rewrite_{name})')
     matcher = "_Predicate" if backend == "uop" else "UPat"
     annotation = f": list[tuple[{matcher}, Callable]]" if backend != "upat" else ""
-    table = "SYMBOLIC_RULES" if tree[0][0].text in CONVERSIONS else "MOVEMENT_RULES"
-    output += f"\n{table}{annotation} = [\n"
-    output += "".join(f"    (pattern_{name}, rewrite_{name}),\n" for name in enabled)
-    return output + "]\n"
+    for key, entries in tables.items():
+        table = "MOVEMENT" if key == "movement_cleanup" else key.upper()
+        output += f"\n{table}_RULES{annotation} = [\n"
+        output += "".join(f"    {entry},\n" for entry in entries) + "]\n"
+    return output
 
 def build(spec: Path = SPEC, dest: Path = OUTPUT, verify: bool = False, *,
           eliminate_dead: bool = True, strategy: Strategy = "independent", backend: Backend = "upat") -> None:

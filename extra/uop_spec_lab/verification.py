@@ -5,58 +5,32 @@ order. These programs operate on shape tuples, never on device buffers.
 """
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-from tinygrad.uop import Ops
-from tinygrad.uop.ops import PatternMatcher, UOp, UPat, graph_rewrite
-from tinygrad.uop.upat import pm_renderer
+from vocabulary import symbol
+from tinygrad.uop.ops import Ops, PatternMatcher, UOp, UPat, graph_rewrite
+from generate import RENDER, atom, call, scalar_graph
 
-if TYPE_CHECKING:
-    from generate import Expr
-
-def atom(name: str) -> UOp:
-    return UOp.native(name, fmt=True).call(inline=True)
-
-def call(template: str, *args: UOp) -> UOp:
-    return UOp.native(template, fmt=True).call(*args)
-
-def scalar(e: Expr, names: dict[str, str]) -> UOp:
-    if e.name == "empty()":
-        return atom("()")
-    if e.name == "concat" and e.args:
-        return call("({0} + {1})", *(scalar(x, names) for x in e.args))
-    if not e.args:
-        return atom(e.name if e.name.isdecimal() else names[e.name])
-    if e.name == "shape":
-        return atom(names[e.args[0].name] + "_shape")
-    x = scalar(e.args[0], names)
-    if e.name == "product":
-        return UOp(Ops.REDUCE, (x,), arg=(Ops.MUL, (0,)))
-    if e.name == "rank":
-        return call("len({0})", x)
-    raise ValueError(f"unsupported verifier expression {e}")
-
-def requirement(left: Expr, relation: str, right: Expr | None, names: dict[str, str], line: int, op: str = "RESHAPE") -> UOp:
+def requirement(left: UOp, relation: str, right: UOp | None, names: dict[str, str], line: int, op: str = "RESHAPE") -> UOp:
     """A false violation proves the clause. An unknown must still run later checks."""
-    if op == "PERMUTE" and left.name == "permutation" and right is None:
-        axes, rank = (scalar(arg, names) for arg in left.args)
+    if op == "PERMUTE" and symbol(left) == "permutation" and right is None:
+        axes, rank = (scalar_graph(arg, names) for arg in left.src_without_body)
         invalid = call("any(type(i) is not int for i in {0}) or sorted({0}) != list(range({1}))", axes, rank)
         branch = UOp(Ops.IF, (invalid,))
         return UOp(Ops.LINEAR, (atom(f"# line {line}"), branch, atom('raise ValueError(f"invalid permutation {s} for {x_shape}")'),
                                  UOp(Ops.ENDIF, (branch,))))
-    if right is None and left.name == "fits" and op in ("PAD", "SHRINK"):
+    if right is None and symbol(left) == "fits" and op in ("PAD", "SHRINK"):
         # A strict zip rejects unequal ranks, including a trailing axis in either operand.
-        shape = call("zip({0}, {1}, {2}, strict=True)", *(scalar(arg, names) for arg in left.args))
+        shape = call("zip({0}, {1}, {2}, strict=True)", *(scalar_graph(arg, names) for arg in left.src_without_body))
         end = call("({0} + {1})", atom("offset"), atom("extent"))
         violation = UOp(Ops.CMPLT, (atom("limit"), end))
         message = f"invalid {op.lower()} at offset {{o}}"
     elif right is None:
-        if left.name != "all_nonnegative":
+        if symbol(left) != "all_nonnegative":
             raise ValueError("expected a dimension predicate")
-        shape = scalar(left.args[0], names)
+        shape = scalar_graph(left.src_without_body[0], names)
         violation = UOp(Ops.CMPLT, (atom("d"), atom("0")))
         message = "shape can't contain negative numbers"
     else:
-        x, y = scalar(left, names), scalar(right, names)
+        x, y = scalar_graph(left, names), scalar_graph(right, names)
         from generate import violation as mismatch
         relation_op, swap, invert = mismatch(relation)
         violation = UOp(Ops.CMPNE if relation_op == "!=" else Ops.CMPLT, (y, x) if swap else (x, y))
@@ -72,7 +46,7 @@ def requirement(left: Expr, relation: str, right: Expr | None, names: dict[str, 
         UOp(Ops.STORE, (atom("complete"), atom("False"))), UOp(Ops.ENDIF, (may_fail,)),
     ))
     if right is None:
-        target = "offset, extent, limit" if left.name == "fits" else "d"
+        target = "offset, extent, limit" if symbol(left) == "fits" else "d"
         clause = call("for " + target + " in {0}:\n{1}", shape, clause)
     return UOp(Ops.LINEAR, (atom(f"# line {line}"), clause))
 
@@ -108,24 +82,14 @@ def specialize(u: UOp) -> UOp | None:
         return UOp(Ops.IF, (UOp(Ops.AND, (call("{0} is not False", test.src[1]), test)),))
     return None
 
-def lower_expr(u: UOp) -> UOp:
-    if u.op is Ops.REDUCE:
-        if u.arg != (Ops.MUL, (0,)):
-            raise ValueError("expected a shape product")
-        return call("prod({0})", *u.src)
-    op = {Ops.CMPLT: "<", Ops.CMPNE: "!=", Ops.CMPEQ: "=="}[u.op]
-    return call("{0} " + op + " {1}", *u.src)
-
 # Tinygrad renders the expression subgraphs. Keep control flow outside pm_proc,
 # which is allowed to reorder STORE bindings in structural pattern predicates.
 _SPECIALIZE = PatternMatcher([(UPat(Ops.IF, name="u"), specialize)], compiled=False)
-_RENDER = PatternMatcher([(UPat((Ops.CMPLT, Ops.CMPEQ, Ops.CMPNE, Ops.REDUCE), name="u"), lower_expr),
-                          *pm_renderer.patterns], compiled=False)
 
 def render(program: UOp, *, optimize: bool = True) -> str:
     if optimize:
         program = graph_rewrite(program, _SPECIALIZE)
-    out = graph_rewrite(program, _RENDER, ctx={})
+    out = graph_rewrite(program, RENDER, ctx={})
     lines: list[str] = []
     def emit(u: UOp, depth: int) -> None:
         if u.op is Ops.LINEAR:

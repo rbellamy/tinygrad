@@ -7,6 +7,8 @@ import keyword
 from pathlib import Path
 
 from grammar import Node, parse
+from tinygrad.uop import GroupOp
+from tinygrad.uop.ops import NativeInfo, Ops, UOp, UPat
 
 
 @dataclass(frozen=True)
@@ -85,3 +87,81 @@ def resolve(tree: Node, base: Path) -> tuple[Node, Vocabulary]:
             raise n.fail(f"cannot import {name}: {exc}") from exc
     check(bool(files), tree, "expected an operation with imports")
     return replace(tree, children=tree.children[len(files):]), declarations(files)
+
+
+# These UOps are a compile-time graph. Specification sorts never use tensor dtype.
+def variable(name: str, kind: str) -> UOp:
+    return UOp(Ops.PYLITERAL, arg=(name, kind))
+
+def variables(env: dict[str, str]) -> tuple[UOp, ...]:
+    return tuple(variable(k, v) for k, v in env.items())
+
+def field(x: UOp, key: str) -> UOp:
+    # Source and expected terms share constructors. The host field must
+    # independently justify its sort, even when both sides say x.dtype.
+    owner = sort_of(x)
+    kind = active.get().fields[owner][key]
+    expected = {"dtype": "DType", "shape": "MaybeShape" if owner == "Node" else "Shape", "ended_ranges": "Node*"}
+    if kind != expected[key]:
+        raise ValueError(f"{owner}.{key} must have sort {expected[key]}")
+    return UOp.native(("." + key, kind)).call(x)
+
+def intrinsic(key: str, kind: str) -> UPat:
+    return UPat(Ops.NATIVE, arg=NativeInfo((key, kind)))
+
+def valid(x: UOp) -> UOp:
+    return UOp.native(("valid", "Bool")).call(x)
+
+def comparison(relation: str, a: UOp, b: UOp) -> UOp:
+    return UOp(Ops.CMPEQ, (a, b)) if relation == "==" else UOp.native((relation, "Bool")).call(a, b)
+
+# Only these constructors denote graph operations. A declaration called CALL
+# or CONST must never be confused with the encoding of an intrinsic or literal.
+WINDOWS = ("PAD", "SHRINK")
+VARIADIC = ("STACK", "INDEX")
+CONVERSIONS = ("CAST", "BITCAST")
+ACCESS = ("LOAD", "STORE")
+ORDERING = ("AFTER", "BARRIER")
+CONSTRUCTORS = {op.name: op for op in GroupOp.Movement}
+CONSTRUCTORS.update({key: Ops[key] for key in VARIADIC + CONVERSIONS + ACCESS + ORDERING})
+CONSTRUCTORS.update(choose=Ops.WHERE, gated_load=Ops.LOAD)
+
+def apply(key: str, *args: UOp) -> UOp:
+    kind = active.get().signatures[key][1]
+    if key in ("product", "rank", "itemsize") and kind != "Int":
+        raise ValueError(f"{key} must return Int")
+    if key in CONSTRUCTORS:
+        return UOp(CONSTRUCTORS[key], args, arg=kind)
+    return UOp.native((key, kind)).call(*args)
+
+def symbol(x: UOp) -> str:
+    if x.op is Ops.PYLITERAL: return x.arg[0]
+    if x.op is Ops.CONST: return str(x.arg)
+    if x.op is Ops.CALL: return x.body.arg.code[0]
+    return x.op.name
+
+def sort_of(x: UOp) -> str:
+    if x.op is Ops.PYLITERAL: return x.arg[1]
+    if x.op is Ops.CONST: return "Int"
+    if x.op is Ops.CALL: return x.body.arg.code[1]
+    if x.op is Ops.CMPEQ: return "Bool"
+    return x.arg
+
+
+def pattern_source(p: UPat) -> str:
+    """Serialize only ordered structural patterns. Fail closed for richer predicates."""
+    if p.arg is not None or p.match_dtype or p.is_any or p.custom_early_reject is not None or (p.op is not None and len(p.op) != 1):
+        raise ValueError("unsupported structural pattern")
+    args = [f"Ops.{p.op[0].name}"] if p.op else []
+    if p.src is not None:
+        if len(p.src) != 1 or not isinstance(p.src[0], tuple):
+            raise ValueError("expected ordered pattern sources")
+        children = ", ".join(map(pattern_source, p.src[0]))
+        # Keep the existing access emitter's trailing commas for byte comparisons.
+        comma = "," if p.required_len == 1 or (children and p.op in ((Ops.LOAD,), (Ops.STORE,), (Ops.WHERE,))) else ""
+        args.append(f"src=({children}{comma})")
+        if not p.strict_length:
+            args.append("allow_any_len=True")
+    if p.name is not None:
+        args.append(f'name="{p.name}"')
+    return "UPat(" + ", ".join(args) + ")"

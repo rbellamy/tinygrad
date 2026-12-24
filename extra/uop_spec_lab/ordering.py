@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import json
 
-from generate import Expr, check, expr, guard_terms, identifier, items, parameters, predicate_args, type_name
+from generate import atom, check, expr, identifier, items, parameters, predicate_args, type_name
 from grammar import Node
-from typed import apply, module, rewrite
-from verification import atom
-from vocabulary import active
+from tinygrad.uop.ops import Ops, UOp, UPat
+from typed import module, rewrite
+from vocabulary import active, apply, field, sort_of, variables
 
 
 def definition(n: Node) -> str:
@@ -16,10 +16,10 @@ def definition(n: Node) -> str:
     kinds = ("Node", "Node*") if after else ("Node*",)
     check((tuple(env.values()), type_name(n[2][1])) == active.get().signatures[op] == (kinds, "Node") and result not in env,
           n, f"incorrect {op} signature or result")
-    operands = tuple(Expr(k, v) for k, v in env.items())
+    operands = variables(env)
     value, deps = operands[0], operands[-1]
-    expected = {"shape": Expr("shape", "MaybeShape", (value,)) if after else apply("no_shape"),
-                "dtype": Expr("dtype", "DType", (value,)) if after else apply("void_type"),
+    expected = {"shape": field(value, "shape") if after else apply("no_shape"),
+                "dtype": field(value, "dtype") if after else apply("void_type"),
                 "ended_ranges": apply("ended", deps)}
     uses: dict[str, str] = {}
     scopes: dict[str, str] = {}
@@ -33,7 +33,7 @@ def definition(n: Node) -> str:
             uses[key] = c[1].text
         elif c.tag == "derive":
             key, attr = c[0][1].text, expr(c[1], env)
-            check(c[0][0].text == result and active.get().fields["Node"].get(key) == attr.kind and expected.pop(key, None) == attr,
+            check(c[0][0].text == result and active.get().fields["Node"].get(key) == sort_of(attr) and expected.pop(key, None) == attr,
                   c, f"incorrect {op} attribute {key}")
         elif c.tag == "require":
             req, _, rhs = predicate_args(c[0], env)
@@ -80,17 +80,14 @@ def structure(root: UOp) -> bool:
     return {verify}''', support="ordering_ops")
 
 
-def law(n: Node, op: str) -> tuple[str, str, str]:
-    env = parameters(n[1])
-    params = tuple(Expr(k, v) for k, v in env.items())
-    lhs, rhs = (expr(t, env) for t in n.children[-2:])
-    guards = guard_terms(n, env)
-    dispatch = "AFTER"
+def law(n: Node, op: str, env: dict[str, str], lhs: UOp, rhs: UOp, guards: list[UOp]) -> tuple[str, Ops, str]:
+    params = variables(env)
+    dispatch = Ops.AFTER
     match op, tuple(env.values()):
         case "AFTER", ("Node", "Node*"):
             x, deps = params
             left, right = apply("AFTER", x, deps), apply("AFTER", x, apply("normalize", deps))
-            needed: set[Expr] = set()
+            needed: set[UOp] = set()
             target, tests, answer = "symbolic", ["bool(root.src)"], "types.normalize(root, KEEP)"
         case "AFTER", ("Node", "Node", "Node*"):
             x, call, tail = params
@@ -110,34 +107,13 @@ def law(n: Node, op: str) -> tuple[str, str, str]:
             left, = params
             right = apply("with_body", left, apply("BARRIER", apply("single", apply("body", left))))
             needed = {apply("unprotected_loop", left), apply("local_reuse", left)}
-            dispatch, target = "END", "implicit_barriers"
+            dispatch, target = Ops.END, "implicit_barriers"
             tests = ["not synchronized(root.src[0])", "types.local_reuse(root)"]
             answer = "root.replace(src=(root.src[0].barrier(),) + root.src[1:])"
         case _:
             raise n.fail(f"unsupported {op} law")
-    check(lhs == left and rhs == right and lhs.kind == rhs.kind, n, f"unsafe {op} equation")
+    # Both sides of a BARRIER law can be AFTER nodes from the same import.
+    check(sort_of(lhs) == ("LoopEnd" if dispatch is Ops.END else "Node"), n, "wrong ordering result sort")
+    check(lhs is left and rhs is right, n, f"unsafe {op} equation")
     check(len(guards) == len(needed) and set(guards) == needed, n, f"missing or unsupported {op} proof")
-    return target, dispatch, rewrite(n, f'UPat(Ops.{dispatch}, name="root")', "root: UOp", [atom(t) for t in tests], answer)
-
-
-def emit(tree: Node) -> str:
-    op = tree[0][0].text
-    output = definition(tree[0])
-    laws: dict[str, tuple[str, str, str]] = {}
-    tables: dict[str, list[str]] = {"symbolic": [], "inline_calls": []} if op == "AFTER" else {"implicit_barriers": []}
-    for n in tree.children[1:]:
-        name = identifier(n[0])
-        if n.tag == "law":
-            check(name not in laws, n, "duplicate ordering law")
-            laws[name] = law(n, op)
-        else:
-            check(len(n.children) == 2 and name in laws and n[1].text == laws[name][0], n, "wrong ordering pass or guard")
-            target, dispatch, code = laws.pop(name)
-            output += code
-            tables[target].append(f"(pattern_{name}, rewrite_{name})")
-            if dispatch == "END":
-                tables[target].append(f'(UPat(Ops.BACKEDGE, name="root"), rewrite_{name})')
-    for key, entries in tables.items():
-        output += f"\n{key.upper()}_RULES: list[tuple[UPat, Callable]] = [\n"
-        output += "".join(f"    {entry},\n" for entry in entries) + "]\n"
-    return output
+    return target, dispatch, rewrite(n, UPat(dispatch, name="root"), "root: UOp", [atom(t) for t in tests], answer)

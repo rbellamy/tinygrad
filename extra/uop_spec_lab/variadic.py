@@ -1,18 +1,18 @@
 """Lower the two verified variadic laws to the existing host-side UOp backend."""
 from __future__ import annotations
 
-from generate import Expr, check, expr, parameters, validity
+from generate import atom, call, check, parameters, validity
 from grammar import Node
-from tinygrad.uop import Ops
-from tinygrad.uop.ops import UOp
-from typed import apply, conjunction, contract, module, returning, rewrite
-from verification import atom, call, render
+from vocabulary import apply, field, symbol, variables
+from tinygrad.uop.ops import Ops, UOp, UPat
+from typed import conjunction, contract, module, returning, rewrite
+from verification import render
 
 
-def emit_operation(n: Node) -> str:
+def definition(n: Node) -> str:
     op, env = n[0].text, parameters(n[1])
-    args = tuple(Expr(k, v) for k, v in env.items())
-    x, seq = args[0], args[-1]
+    params = variables(env)
+    x, seq = params[0], params[-1]
     stack = op == "STACK"
     # Each intrinsic has one typed domain. Check operand identity in addition to type.
     if stack:
@@ -21,7 +21,7 @@ def emit_operation(n: Node) -> str:
         values = apply("promoted_concat", seq)
     else:
         required = {apply("index_types", seq), apply("in_bounds", x, seq)}
-        attrs = {"shape": apply("index_shape", Expr("shape", "Shape", (x,)), seq), "dtype": apply("access_dtype", x)}
+        attrs = {"shape": apply("index_shape", field(x, "shape"), seq), "dtype": apply("access_dtype", x)}
         values = apply("gather", x, seq)
     xs, ii = atom("root.src"), atom("root.src[1:]")
     checks = {
@@ -35,7 +35,7 @@ def emit_operation(n: Node) -> str:
     tests = [] if stack else [atom("bool(root.src)")]
     proof = [atom(f"root.op is Ops.{op}"), atom("structure(root) is True")]
     for req in contract(n, required, attrs["shape"], attrs["dtype"], values):
-        (proof if req.name == "in_bounds" else tests).append(checks[req.name])
+        (proof if symbol(req) == "in_bounds" else tests).append(checks[symbol(req)])
     imports = "from tinygrad.dtype import weak_dtype\nfrom tinygrad.helpers import all_same" if stack else "from tinygrad.dtype import dtypes"
     structure = conjunction(tests)
     if stack:
@@ -60,20 +60,18 @@ def defined(root: UOp) -> bool:
 {shape}{returning(conjunction(proof))}''', support="type_ops" if stack else None)
 
 
-def emit_law(n: Node, op: str) -> str:
-    env = parameters(n[1])
-    lhs, rhs = (expr(t, env) for t in n.children[-2:])
+def law(n: Node, op: str, env: dict[str, str], lhs: UOp, rhs: UOp, guards: list[UOp]) -> tuple[str, Ops, str]:
     check(n[2].tag == "guard", n, "missing validity premises")
-    guards = validity(n, env)
-    variables = tuple(Expr(k, v) for k, v in env.items())
+    guards = validity(n, guards)
+    params = variables(env)
     imports = ""
     if op == "STACK":
         check(tuple(env.values()) == ("Tensor",), n, "expected one tensor")
-        x, = variables
+        x, = params
         inner = apply("each_index", x, apply("leading", x))
         expected, replacement = apply("STACK", inner), x
         # Match the first index, then check enumeration and dtype in the callback.
-        pattern = 'UPat(Ops.STACK, src=(UPat(Ops.INDEX, src=(UPat(name="source"), UPat())),), allow_any_len=True, name="root")'
+        pattern = UPat(Ops.STACK, src=(UPat(Ops.INDEX, src=(UPat(name="source"), UPat())),), allow_any_len=True, name="root")
         args = "root: UOp, source: UOp"
         tests = [atom("bool(source.shape)"), atom("len(root.src) == source.shape[0]"),
                  atom("root.src[0].dtype == source.dtype"),
@@ -82,10 +80,10 @@ def emit_law(n: Node, op: str) -> str:
         answer = "source"
     else:
         check(tuple(env.values()) == ("Tensor*", "Tensor"), n, "expected operands and scalar index")
-        xs, i = variables
+        xs, i = params
         inner = apply("STACK", xs)
         expected, replacement = apply("INDEX", inner, apply("one", i)), apply("promoted_at", xs, i)
-        pattern = 'UPat(Ops.INDEX, src=(UPat(Ops.STACK), UPat(Ops.CONST, src=())), name="root")'
+        pattern = UPat(Ops.INDEX, src=(UPat(Ops.STACK), UPat(Ops.CONST, src=())), name="root")
         imports = ("if TYPE_CHECKING or __package__ == \"tinygrad.uop\":\n"
                    "    from tinygrad.uop.stack_generated import defined as stack_defined, promoted_at\n"
                    "else:\n    from generated.stack_verified import defined as stack_defined, promoted_at\n")
@@ -96,4 +94,4 @@ def emit_law(n: Node, op: str) -> str:
         answer = "promoted_at(root.src[0], root.src[1].arg)"
     check(lhs == expected and rhs == replacement, n, f"unsupported {op} law or incorrect replacement")
     check(len(guards) == 2 and set(guards) == {inner, lhs}, n, "both matched operations must be valid")
-    return rewrite(n, pattern, args, tests, answer, imports)
+    return "movement_cleanup", lhs.op, rewrite(n, pattern, args, tests, answer, imports)
