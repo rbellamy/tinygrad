@@ -1,0 +1,724 @@
+{
+  "baseline": "3340b36aaf005667c0da14aa2c3e2e6fa78fa5af",
+  "python": "3.11.18",
+  "rounds": 3,
+  "settings": {
+    "PARALLEL": "0",
+    "CCACHE": "0",
+    "SCACHE": "0",
+    "CACHELEVEL": "0",
+    "SPEC": "1",
+    "CHECK_OOB": "0",
+    "BEAM": "0",
+    "OMP_NUM_THREADS": "1",
+    "PYTHONHASHSEED": "0",
+    "UPAT_COMPILE": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "comparison": [
+    {
+      "device": "CPU:LLVM",
+      "seed": 23,
+      "frozen_fields_match": true,
+      "unchanged_uir_files": 240,
+      "cases": 72,
+      "mismatches": {
+        "mask": 12,
+        "fused": 12,
+        "swapped": 12
+      },
+      "coverage": {
+        "changed_graphs": 0,
+        "opcodes": {
+          "CMPLT": {
+            "before": 60,
+            "after": 60
+          },
+          "CMPNE": {
+            "before": 0,
+            "after": 0
+          },
+          "CMPEQ": {
+            "before": 90,
+            "after": 90
+          },
+          "WHERE": {
+            "before": 72,
+            "after": 72
+          }
+        }
+      },
+      "spec": {
+        "lanes": 576,
+        "recipe_vs_reference": 18,
+        "mask_vs_recipe": 0,
+        "mask_vs_reference": 18,
+        "selection_vs_mask": 0
+      },
+      "classification": {
+        "agree": 1674,
+        "shared_discrepancy": 54
+      },
+      "directed": {
+        "initial": [
+          "CMPEQ",
+          "CMPLT",
+          "WHERE"
+        ],
+        "requested": [
+          "CMPNE"
+        ],
+        "combined": [
+          "CMPEQ",
+          "CMPLT",
+          "CMPNE",
+          "WHERE"
+        ],
+        "unobserved": [],
+        "verified_lanes": 258,
+        "attempts": 12,
+        "checked": 12,
+        "missing": 0,
+        "mismatches": 0,
+        "errors": []
+      },
+      "types": [
+        "bool",
+        "i8",
+        "u8",
+        "i16",
+        "u16",
+        "i32",
+        "u32",
+        "i64",
+        "u64",
+        "f16",
+        "f32",
+        "f64"
+      ]
+    },
+    {
+      "device": "CPU:LLVM",
+      "seed": 71,
+      "frozen_fields_match": true,
+      "unchanged_uir_files": 240,
+      "cases": 72,
+      "mismatches": {
+        "mask": 12,
+        "fused": 12,
+        "swapped": 12
+      },
+      "coverage": {
+        "changed_graphs": 0,
+        "opcodes": {
+          "CMPLT": {
+            "before": 60,
+            "after": 60
+          },
+          "CMPNE": {
+            "before": 0,
+            "after": 0
+          },
+          "CMPEQ": {
+            "before": 90,
+            "after": 90
+          },
+          "WHERE": {
+            "before": 72,
+            "after": 72
+          }
+        }
+      },
+      "spec": {
+        "lanes": 576,
+        "recipe_vs_reference": 14,
+        "mask_vs_recipe": 0,
+        "mask_vs_reference": 14,
+        "selection_vs_mask": 0
+      },
+      "classification": {
+        "agree": 1686,
+        "shared_discrepancy": 42
+      },
+      "directed": {
+        "initial": [
+          "CMPEQ",
+          "CMPLT",
+          "WHERE"
+        ],
+        "requested": [
+          "CMPNE"
+        ],
+        "combined": [
+          "CMPEQ",
+          "CMPLT",
+          "CMPNE",
+          "WHERE"
+        ],
+        "unobserved": [],
+        "verified_lanes": 258,
+        "attempts": 12,
+        "checked": 12,
+        "missing": 0,
+        "mismatches": 0,
+        "errors": []
+      },
+      "types": [
+        "bool",
+        "i8",
+        "u8",
+        "i16",
+        "u16",
+        "i32",
+        "u32",
+        "i64",
+        "u64",
+        "f16",
+        "f32",
+        "f64"
+      ]
+    },
+    {
+      "device": "PYTHON",
+      "seed": 23,
+      "frozen_fields_match": true,
+      "unchanged_uir_files": 240,
+      "cases": 72,
+      "mismatches": {
+        "mask": 12,
+        "fused": 12,
+        "swapped": 12
+      },
+      "coverage": {
+        "changed_graphs": 0,
+        "opcodes": {
+          "CMPLT": {
+            "before": 60,
+            "after": 60
+          },
+          "CMPNE": {
+            "before": 0,
+            "after": 0
+          },
+          "CMPEQ": {
+            "before": 90,
+            "after": 90
+          },
+          "WHERE": {
+            "before": 72,
+            "after": 72
+          }
+        }
+      },
+      "spec": {
+        "lanes": 576,
+        "recipe_vs_reference": 18,
+        "mask_vs_recipe": 0,
+        "mask_vs_reference": 18,
+        "selection_vs_mask": 0
+      },
+      "classification": {
+        "agree": 1674,
+        "shared_discrepancy": 54
+      },
+      "directed": {
+        "initial": [
+          "CMPEQ",
+          "CMPLT",
+          "WHERE"
+        ],
+        "requested": [
+          "CMPNE"
+        ],
+        "combined": [
+          "CMPEQ",
+          "CMPLT",
+          "CMPNE",
+          "WHERE"
+        ],
+        "unobserved": [],
+        "verified_lanes": 222,
+        "attempts": 11,
+        "checked": 11,
+        "missing": 0,
+        "mismatches": 0,
+        "errors": []
+      },
+      "types": [
+        "bool",
+        "i8",
+        "u8",
+        "i16",
+        "u16",
+        "i32",
+        "u32",
+        "i64",
+        "u64",
+        "f32",
+        "f64"
+      ]
+    },
+    {
+      "device": "PYTHON",
+      "seed": 71,
+      "frozen_fields_match": true,
+      "unchanged_uir_files": 240,
+      "cases": 72,
+      "mismatches": {
+        "mask": 12,
+        "fused": 12,
+        "swapped": 12
+      },
+      "coverage": {
+        "changed_graphs": 0,
+        "opcodes": {
+          "CMPLT": {
+            "before": 60,
+            "after": 60
+          },
+          "CMPNE": {
+            "before": 0,
+            "after": 0
+          },
+          "CMPEQ": {
+            "before": 90,
+            "after": 90
+          },
+          "WHERE": {
+            "before": 72,
+            "after": 72
+          }
+        }
+      },
+      "spec": {
+        "lanes": 576,
+        "recipe_vs_reference": 14,
+        "mask_vs_recipe": 0,
+        "mask_vs_reference": 14,
+        "selection_vs_mask": 0
+      },
+      "classification": {
+        "agree": 1686,
+        "shared_discrepancy": 42
+      },
+      "directed": {
+        "initial": [
+          "CMPEQ",
+          "CMPLT",
+          "WHERE"
+        ],
+        "requested": [
+          "CMPNE"
+        ],
+        "combined": [
+          "CMPEQ",
+          "CMPLT",
+          "CMPNE",
+          "WHERE"
+        ],
+        "unobserved": [],
+        "verified_lanes": 222,
+        "attempts": 11,
+        "checked": 11,
+        "missing": 0,
+        "mismatches": 0,
+        "errors": []
+      },
+      "types": [
+        "bool",
+        "i8",
+        "u8",
+        "i16",
+        "u16",
+        "i32",
+        "u32",
+        "i64",
+        "u64",
+        "f32",
+        "f64"
+      ]
+    }
+  ],
+  "primitives": [
+    {
+      "device": "CPU",
+      "seed": 23,
+      "initial": [],
+      "requested": [
+        "CMPLT",
+        "CMPNE",
+        "CMPEQ",
+        "XOR",
+        "OR",
+        "AND",
+        "WHERE"
+      ],
+      "combined": [
+        "AND",
+        "CMPEQ",
+        "CMPLT",
+        "CMPNE",
+        "OR",
+        "WHERE",
+        "XOR"
+      ],
+      "unobserved": [],
+      "verified_lanes": 1482,
+      "attempts": 75,
+      "checked": 75,
+      "missing": 0,
+      "mismatches": 0,
+      "errors": [],
+      "by_operation": {
+        "CMPLT": 12,
+        "CMPNE": 12,
+        "CMPEQ": 12,
+        "XOR": 9,
+        "OR": 9,
+        "AND": 9,
+        "WHERE": 12
+      }
+    },
+    {
+      "device": "PYTHON",
+      "seed": 23,
+      "initial": [],
+      "requested": [
+        "CMPLT",
+        "CMPNE",
+        "CMPEQ",
+        "XOR",
+        "OR",
+        "AND",
+        "WHERE"
+      ],
+      "combined": [
+        "AND",
+        "CMPEQ",
+        "CMPLT",
+        "CMPNE",
+        "OR",
+        "WHERE",
+        "XOR"
+      ],
+      "unobserved": [],
+      "verified_lanes": 1338,
+      "attempts": 71,
+      "checked": 71,
+      "missing": 0,
+      "mismatches": 0,
+      "errors": [],
+      "by_operation": {
+        "CMPLT": 11,
+        "CMPNE": 11,
+        "CMPEQ": 11,
+        "XOR": 9,
+        "OR": 9,
+        "AND": 9,
+        "WHERE": 11
+      }
+    }
+  ],
+  "arity": [
+    {
+      "op": "CMPLT",
+      "arity": 1,
+      "expected": 2,
+      "error": null
+    },
+    {
+      "op": "CMPLT",
+      "arity": 2,
+      "expected": 2,
+      "error": null
+    },
+    {
+      "op": "CMPLT",
+      "arity": 3,
+      "expected": 2,
+      "error": null
+    },
+    {
+      "op": "CMPLT",
+      "arity": 4,
+      "expected": 2,
+      "error": null
+    },
+    {
+      "op": "CMPNE",
+      "arity": 1,
+      "expected": 2,
+      "error": null
+    },
+    {
+      "op": "CMPNE",
+      "arity": 2,
+      "expected": 2,
+      "error": null
+    },
+    {
+      "op": "CMPNE",
+      "arity": 3,
+      "expected": 2,
+      "error": null
+    },
+    {
+      "op": "CMPNE",
+      "arity": 4,
+      "expected": 2,
+      "error": null
+    },
+    {
+      "op": "CMPEQ",
+      "arity": 1,
+      "expected": 2,
+      "error": null
+    },
+    {
+      "op": "CMPEQ",
+      "arity": 2,
+      "expected": 2,
+      "error": null
+    },
+    {
+      "op": "CMPEQ",
+      "arity": 3,
+      "expected": 2,
+      "error": null
+    },
+    {
+      "op": "CMPEQ",
+      "arity": 4,
+      "expected": 2,
+      "error": null
+    },
+    {
+      "op": "WHERE",
+      "arity": 1,
+      "expected": 3,
+      "error": "IndexError"
+    },
+    {
+      "op": "WHERE",
+      "arity": 2,
+      "expected": 3,
+      "error": null
+    },
+    {
+      "op": "WHERE",
+      "arity": 3,
+      "expected": 3,
+      "error": null
+    },
+    {
+      "op": "WHERE",
+      "arity": 4,
+      "expected": 3,
+      "error": null
+    }
+  ],
+  "example": {
+    "op": "CMPNE",
+    "dtype": "f32",
+    "src": [
+      "f32",
+      "f32"
+    ],
+    "output": "bool",
+    "lanes": 36,
+    "inputs": [
+      [
+        "nan",
+        "-inf",
+        "inf",
+        "-0.0",
+        0.0,
+        -748.0,
+        -342.0,
+        3.4028234663852886e+38,
+        -3.4028234663852886e+38,
+        16777216.0,
+        1.0,
+        -1.0,
+        "nan",
+        "-inf",
+        "inf",
+        "-0.0",
+        0.0,
+        -748.0,
+        -342.0,
+        3.4028234663852886e+38,
+        -3.4028234663852886e+38,
+        16777216.0,
+        1.0,
+        -1.0,
+        "nan",
+        "-inf",
+        "inf",
+        "-0.0",
+        0.0,
+        -748.0,
+        -342.0,
+        3.4028234663852886e+38,
+        -3.4028234663852886e+38,
+        16777216.0,
+        1.0,
+        -1.0
+      ],
+      [
+        "nan",
+        "-inf",
+        "inf",
+        "-0.0",
+        0.0,
+        -748.0,
+        -342.0,
+        3.4028234663852886e+38,
+        -3.4028234663852886e+38,
+        16777216.0,
+        1.0,
+        -1.0,
+        "-inf",
+        "inf",
+        "-0.0",
+        0.0,
+        -748.0,
+        -342.0,
+        3.4028234663852886e+38,
+        -3.4028234663852886e+38,
+        16777216.0,
+        1.0,
+        -1.0,
+        "nan",
+        -1.0,
+        "nan",
+        "-inf",
+        "inf",
+        "-0.0",
+        0.0,
+        -748.0,
+        -342.0,
+        3.4028234663852886e+38,
+        -3.4028234663852886e+38,
+        16777216.0,
+        1.0
+      ]
+    ],
+    "expected": [
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "actual": [
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "wrong": [],
+    "stages": [
+      {
+        "stage": "earliest rewrites",
+        "graph": "CMPNE-f32-0",
+        "retained": true
+      }
+    ],
+    "before": [
+      "%0 = extern 36 slot=0 dtype=bool device=CPU",
+      "%1 = extern 36 slot=1 dtype=f32 device=CPU",
+      "%2 = extern 36 slot=2 dtype=f32 device=CPU",
+      "%3 = cmpne %1 %2",
+      "%4 = store %0 %3",
+      "%5 = after %0 %4",
+      "%6 = sink %5"
+    ],
+    "after": [
+      "%0 = extern 36 slot=0 dtype=bool device=CPU",
+      "%1 = extern 36 slot=1 dtype=f32 device=CPU",
+      "%2 = extern 36 slot=2 dtype=f32 device=CPU",
+      "%3 = cmpne %1 %2",
+      "%4 = store %0 %3",
+      "%5 = after %0 %4",
+      "%6 = sink %5"
+    ],
+    "seed": 23,
+    "device": "CPU:LLVM"
+  },
+  "counterexample": {
+    "case": 14,
+    "lane": 3,
+    "operands": [
+      "-0.0",
+      "nan"
+    ],
+    "reference": -3,
+    "recipe": 7,
+    "observed": 7
+  }
+}

@@ -40,6 +40,12 @@ The status describes the strongest evidence anywhere in the selection. For a bro
 
 ## Run a property campaign
 
+The [coverage-guided follow-up](guidance.md) checks the specification, execution and external reference separately. It uses native signatures and dtype limits to generate directed probes for missing comparison opcodes. The same generator can run on its own.
+
+```bash
+DEV=CPU:LLVM python3.11 -m extra.uop_spec_lab.investigate.primitives CMPNE WHERE --seed 23
+```
+
 The [shared runner](fuzz.py) drives both the [partition](partition.py) and [comparison](comparisons.py) adapters. The [masked comparison study](blind_comparisons/README.md) records the before-and-after results, scope and missed checks.
 
 ```bash
