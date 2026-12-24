@@ -66,8 +66,8 @@ def examples() -> Iterator[Case]:
     for op in sorted(GroupOp.ALU):
         for v in (1, 2):
             dtype = dtypes.float if op in GroupOp.Unary | {Ops.FDIV, Ops.POW} else dtypes.uint64 if op is Ops.THREEFRY else dtypes.int
-            values = cycle((v,1))
-            args = tuple(UOp.const(v==1) if dt==dtypes.bool else UOp.const(next(values),dt) for dt in signature(op,dtype))
+            literals = cycle((v,1))
+            args = tuple(UOp.const(v==1) if dt==dtypes.bool else UOp.const(next(literals),dt) for dt in signature(op,dtype))
             yield Case(f"alu/{op.name}/{v}", UOp(op,args), ("simple",))
     gate = UOp.variable("g", 0, 1).ne(0)
     alt = UOp.const(7, dtypes.int)
