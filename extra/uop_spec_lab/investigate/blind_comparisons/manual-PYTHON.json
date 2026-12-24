@@ -1,0 +1,885 @@
+{
+  "device": "PYTHON",
+  "python": "3.11.18",
+  "numpy": "2.4.6",
+  "comparisons": [
+    {
+      "dtype": "float32",
+      "mode": "cross",
+      "op": "lt",
+      "lanes": 49,
+      "unordered": 13,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float32",
+      "mode": "cross",
+      "op": "gt",
+      "lanes": 49,
+      "unordered": 13,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float32",
+      "mode": "cross",
+      "op": "eq",
+      "lanes": 49,
+      "unordered": 13,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float32",
+      "mode": "cross",
+      "op": "ne",
+      "lanes": 49,
+      "unordered": 13,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float32",
+      "mode": "cross",
+      "op": "le",
+      "lanes": 49,
+      "unordered": 13,
+      "wrong": 13,
+      "wrong_ordered": 0,
+      "wrong_selected": 13
+    },
+    {
+      "dtype": "float32",
+      "mode": "cross",
+      "op": "ge",
+      "lanes": 49,
+      "unordered": 13,
+      "wrong": 13,
+      "wrong_ordered": 0,
+      "wrong_selected": 13
+    },
+    {
+      "dtype": "float32",
+      "mode": "same",
+      "op": "lt",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float32",
+      "mode": "same",
+      "op": "gt",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float32",
+      "mode": "same",
+      "op": "eq",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float32",
+      "mode": "same",
+      "op": "ne",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float32",
+      "mode": "same",
+      "op": "le",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 1,
+      "wrong_ordered": 0,
+      "wrong_selected": 1
+    },
+    {
+      "dtype": "float32",
+      "mode": "same",
+      "op": "ge",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 1,
+      "wrong_ordered": 0,
+      "wrong_selected": 1
+    },
+    {
+      "dtype": "float32",
+      "mode": "equal_copy",
+      "op": "lt",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float32",
+      "mode": "equal_copy",
+      "op": "gt",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float32",
+      "mode": "equal_copy",
+      "op": "eq",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float32",
+      "mode": "equal_copy",
+      "op": "ne",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float32",
+      "mode": "equal_copy",
+      "op": "le",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 1,
+      "wrong_ordered": 0,
+      "wrong_selected": 1
+    },
+    {
+      "dtype": "float32",
+      "mode": "equal_copy",
+      "op": "ge",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 1,
+      "wrong_ordered": 0,
+      "wrong_selected": 1
+    },
+    {
+      "dtype": "float32",
+      "mode": "scalar",
+      "op": "lt",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float32",
+      "mode": "scalar",
+      "op": "gt",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float32",
+      "mode": "scalar",
+      "op": "eq",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float32",
+      "mode": "scalar",
+      "op": "ne",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float32",
+      "mode": "scalar",
+      "op": "le",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 1,
+      "wrong_ordered": 0,
+      "wrong_selected": 1
+    },
+    {
+      "dtype": "float32",
+      "mode": "scalar",
+      "op": "ge",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 1,
+      "wrong_ordered": 0,
+      "wrong_selected": 1
+    },
+    {
+      "dtype": "float16",
+      "mode": "cross",
+      "op": "lt",
+      "lanes": 49,
+      "unordered": 13,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float16",
+      "mode": "cross",
+      "op": "gt",
+      "lanes": 49,
+      "unordered": 13,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float16",
+      "mode": "cross",
+      "op": "eq",
+      "lanes": 49,
+      "unordered": 13,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float16",
+      "mode": "cross",
+      "op": "ne",
+      "lanes": 49,
+      "unordered": 13,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float16",
+      "mode": "cross",
+      "op": "le",
+      "lanes": 49,
+      "unordered": 13,
+      "wrong": 13,
+      "wrong_ordered": 0,
+      "wrong_selected": 13
+    },
+    {
+      "dtype": "float16",
+      "mode": "cross",
+      "op": "ge",
+      "lanes": 49,
+      "unordered": 13,
+      "wrong": 13,
+      "wrong_ordered": 0,
+      "wrong_selected": 13
+    },
+    {
+      "dtype": "float16",
+      "mode": "same",
+      "op": "lt",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float16",
+      "mode": "same",
+      "op": "gt",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float16",
+      "mode": "same",
+      "op": "eq",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float16",
+      "mode": "same",
+      "op": "ne",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float16",
+      "mode": "same",
+      "op": "le",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 1,
+      "wrong_ordered": 0,
+      "wrong_selected": 1
+    },
+    {
+      "dtype": "float16",
+      "mode": "same",
+      "op": "ge",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 1,
+      "wrong_ordered": 0,
+      "wrong_selected": 1
+    },
+    {
+      "dtype": "float16",
+      "mode": "equal_copy",
+      "op": "lt",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float16",
+      "mode": "equal_copy",
+      "op": "gt",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float16",
+      "mode": "equal_copy",
+      "op": "eq",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float16",
+      "mode": "equal_copy",
+      "op": "ne",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float16",
+      "mode": "equal_copy",
+      "op": "le",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 1,
+      "wrong_ordered": 0,
+      "wrong_selected": 1
+    },
+    {
+      "dtype": "float16",
+      "mode": "equal_copy",
+      "op": "ge",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 1,
+      "wrong_ordered": 0,
+      "wrong_selected": 1
+    },
+    {
+      "dtype": "float16",
+      "mode": "scalar",
+      "op": "lt",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float16",
+      "mode": "scalar",
+      "op": "gt",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float16",
+      "mode": "scalar",
+      "op": "eq",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float16",
+      "mode": "scalar",
+      "op": "ne",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "float16",
+      "mode": "scalar",
+      "op": "le",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 1,
+      "wrong_ordered": 0,
+      "wrong_selected": 1
+    },
+    {
+      "dtype": "float16",
+      "mode": "scalar",
+      "op": "ge",
+      "lanes": 7,
+      "unordered": 1,
+      "wrong": 1,
+      "wrong_ordered": 0,
+      "wrong_selected": 1
+    },
+    {
+      "dtype": "int32",
+      "mode": "cross",
+      "op": "lt",
+      "lanes": 25,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "cross",
+      "op": "gt",
+      "lanes": 25,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "cross",
+      "op": "eq",
+      "lanes": 25,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "cross",
+      "op": "ne",
+      "lanes": 25,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "cross",
+      "op": "le",
+      "lanes": 25,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "cross",
+      "op": "ge",
+      "lanes": 25,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "same",
+      "op": "lt",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "same",
+      "op": "gt",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "same",
+      "op": "eq",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "same",
+      "op": "ne",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "same",
+      "op": "le",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "same",
+      "op": "ge",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "equal_copy",
+      "op": "lt",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "equal_copy",
+      "op": "gt",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "equal_copy",
+      "op": "eq",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "equal_copy",
+      "op": "ne",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "equal_copy",
+      "op": "le",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "equal_copy",
+      "op": "ge",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "scalar",
+      "op": "lt",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "scalar",
+      "op": "gt",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "scalar",
+      "op": "eq",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "scalar",
+      "op": "ne",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "scalar",
+      "op": "le",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    },
+    {
+      "dtype": "int32",
+      "mode": "scalar",
+      "op": "ge",
+      "lanes": 5,
+      "unordered": 0,
+      "wrong": 0,
+      "wrong_ordered": 0,
+      "wrong_selected": 0
+    }
+  ],
+  "selection": {
+    "zero_branches": {
+      "lanes": 4,
+      "wrong": 0
+    },
+    "special_values": {
+      "lanes": 4,
+      "wrong": 0
+    },
+    "inverted": {
+      "lanes": 4,
+      "wrong": 0
+    },
+    "broadcast": {
+      "lanes": 16,
+      "wrong": 0
+    },
+    "same_branch": {
+      "lanes": 4,
+      "wrong": 0
+    }
+  },
+  "arity": [
+    {
+      "op": "CMPLT",
+      "arity": 1,
+      "verify": "ok",
+      "evaluate": "TypeError"
+    },
+    {
+      "op": "CMPLT",
+      "arity": 2,
+      "verify": "ok",
+      "evaluate": "ok"
+    },
+    {
+      "op": "CMPLT",
+      "arity": 3,
+      "verify": "ok",
+      "evaluate": "TypeError"
+    },
+    {
+      "op": "CMPLT",
+      "arity": 4,
+      "verify": "ok",
+      "evaluate": "TypeError"
+    },
+    {
+      "op": "CMPEQ",
+      "arity": 1,
+      "verify": "ok",
+      "evaluate": "TypeError"
+    },
+    {
+      "op": "CMPEQ",
+      "arity": 2,
+      "verify": "ok",
+      "evaluate": "ok"
+    },
+    {
+      "op": "CMPEQ",
+      "arity": 3,
+      "verify": "ok",
+      "evaluate": "TypeError"
+    },
+    {
+      "op": "CMPEQ",
+      "arity": 4,
+      "verify": "ok",
+      "evaluate": "TypeError"
+    },
+    {
+      "op": "CMPNE",
+      "arity": 1,
+      "verify": "ok",
+      "evaluate": "TypeError"
+    },
+    {
+      "op": "CMPNE",
+      "arity": 2,
+      "verify": "ok",
+      "evaluate": "ok"
+    },
+    {
+      "op": "CMPNE",
+      "arity": 3,
+      "verify": "ok",
+      "evaluate": "TypeError"
+    },
+    {
+      "op": "CMPNE",
+      "arity": 4,
+      "verify": "ok",
+      "evaluate": "TypeError"
+    },
+    {
+      "op": "WHERE",
+      "arity": 1,
+      "verify": "IndexError",
+      "evaluate": "TypeError"
+    },
+    {
+      "op": "WHERE",
+      "arity": 2,
+      "verify": "ok",
+      "evaluate": "TypeError"
+    },
+    {
+      "op": "WHERE",
+      "arity": 3,
+      "verify": "ok",
+      "evaluate": "ok"
+    },
+    {
+      "op": "WHERE",
+      "arity": 4,
+      "verify": "ok",
+      "evaluate": "TypeError"
+    }
+  ],
+  "cmpne": {
+    "expected": [
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true
+    ],
+    "public_ops": [
+      "CONST",
+      "BUFFER",
+      "BUFFER",
+      "CMPEQ",
+      "CONST",
+      "CMPEQ"
+    ],
+    "raw_op": "CMPNE",
+    "ordinary": [
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true
+    ],
+    "raw": [
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      true
+    ]
+  }
+}
