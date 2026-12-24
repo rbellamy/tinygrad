@@ -2,11 +2,12 @@
 from __future__ import annotations
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from itertools import product
+from itertools import cycle, product
 
 from tinygrad import UOp, dtypes
 from tinygrad.dtype import AddrSpace
 from tinygrad.uop.ops import GroupOp, Ops, ParamArg, AxisType, shape_to_shape_arg
+from .domains import signature
 
 
 @dataclass(frozen=True)
@@ -65,9 +66,8 @@ def examples() -> Iterator[Case]:
     for op in sorted(GroupOp.ALU):
         for v in (1, 2):
             dtype = dtypes.float if op in GroupOp.Unary | {Ops.FDIV, Ops.POW} else dtypes.uint64 if op is Ops.THREEFRY else dtypes.int
-            a, b = UOp.const(v, dtype), UOp.const(1, dtype)
-            args = (a,) if op in GroupOp.Unary else (a,b) if op in GroupOp.Binary else (a,b,a)
-            if op is Ops.WHERE: args = (UOp.const(v == 1),a,b)
+            values = cycle((v,1))
+            args = tuple(UOp.const(v==1) if dt==dtypes.bool else UOp.const(next(values),dt) for dt in signature(op,dtype))
             yield Case(f"alu/{op.name}/{v}", UOp(op,args), ("simple",))
     gate = UOp.variable("g", 0, 1).ne(0)
     alt = UOp.const(7, dtypes.int)

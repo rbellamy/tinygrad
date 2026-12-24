@@ -28,7 +28,8 @@ def draw(rng: random.Random, i: int) -> Iterator[Sample]:
     n = (4,2,8)[i%3]
     # Inputs are exact in both dtypes. Bound every possible partial product.
     limit = {2:180,4:15,8:3}[n]
-    add = tuple(rng.randint(-2048,2048) for _ in range(n))
+    bound = 1<<(dtypes.finfo(dtypes.half)[1]+1)
+    add = tuple(rng.randint(-bound,bound) for _ in range(n))
     mul = tuple(rng.choice((-1,1))*rng.randint(1,limit) for _ in range(n))
     for dtype in ("f16","f32"):
         yield Sample("sum",dtype,add)
