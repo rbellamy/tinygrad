@@ -38,7 +38,23 @@ The CLI and `Report.coverage()` separate matching fixtures, completed trials, fo
 
 The status describes the strongest evidence anywhere in the selection. For a broad scan inspect individual subjects before drawing conclusions. `unexercised` means no trials or matched boundaries. `observed-only` means the trace saw the selection. `trial-only` means a trial completed without a focused rewrite. `rewrite-observed` means a focused rewrite ran. `value-compared` counts completed focused trials with an oracle or scalar comparison on the enclosing graph. The comparison can fail. Inspect the flags and incomplete count independently.
 
-## Fuzz partition invariance
+## Run a property campaign
+
+The [shared runner](fuzz.py) drives both the [partition](partition.py) and [comparison](comparisons.py) adapters. The [masked comparison study](blind_comparisons/README.md) records the before-and-after results, scope and missed checks.
+
+```bash
+DEV=CPU:LLVM python3.11 -m extra.uop_spec_lab.investigate.comparisons --seed 23 --rounds 3
+```
+
+To add another family, define these parts in a small adapter.
+
+1. Subclass `Input` with typed values. Supply `draw(rng, round_index)` to choose valid inputs and controls. Use the supplied RNG.
+2. Subclass `Outcome` with one field per comparable path. Compute `expected` independently. Compare an externally observable value, with appropriate normalization for the domain.
+3. Bind a `Probe` to an actual preparation matcher, traversal order, UPat and required paths. Use `probe.observe(path, call, capture)` around each selected execution under its real settings. A missing capture counts separately from a value mismatch. For multi-op patterns inspect the individual opcode counts too.
+4. Supply a validity-preserving minimizer. The built-in shrinker deletes groups of elements and tries replacements in order. Preserve the operation and source labels. The runner keeps the first witness per operation, source and set of failing paths.
+5. Pass the adapter functions to `fuzz.campaign` and `fuzz.main`. Keep the historical outcomes outside the adapter. Verify controls, saved UIR, and the reduced witness in a fresh process.
+
+### Partition invariance
 
 [Results and replay instructions](partition.md) · [Seeded campaign](partition.py) · [Isolated regression and guard](../upstream/upstream-allreduce.diff)
 

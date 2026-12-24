@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Generic, TypeVar
 
 from tinygrad import Device, UOp
-from tinygrad.uop.ops import PatternMatcher, UPat, graph_rewrite
+from tinygrad.uop.ops import Ops, PatternMatcher, UPat, graph_rewrite
 from tinygrad.uop.uir import render_uir
 from . import read_uir
 from .pipeline import harvest
@@ -79,6 +79,17 @@ class Probe(Generic[K]):
         return value
 
 
+def opcode_coverage(ops: Iterable[Ops], pairs: Iterable[tuple[UOp,UOp]]) -> dict[str,Any]:
+    """A match for one member of a family does not establish coverage for its siblings."""
+    counts = {op.name:dict(before=0,after=0) for op in ops}
+    changed = 0
+    for src,dst in pairs:
+        changed += src is not dst
+        for stage,root in (("before",src),("after",dst)):
+            for name in {u.op.name for u in root.toposort()} & counts.keys(): counts[name][stage] += 1
+    return dict(changed_graphs=changed,opcodes=counts)
+
+
 def campaign(seed: int, rounds: int, save: Path | None, *, draw: Callable[[random.Random,int],Iterable[S]],
              check: Callable[[S,Capture[K] | None],Outcome[Any]], probe: Probe[K],
              minimize: Callable[[S,Callable[[S],bool]],S]) -> dict[str,Any]:
@@ -119,8 +130,11 @@ def campaign(seed: int, rounds: int, save: Path | None, *, draw: Callable[[rando
             if actual.failures()!=failures: raise RuntimeError(f"Unstable failure at case {i}")
             witnesses.append(dict(case=i,**asdict(reduced),**asdict(actual),failures=failures))
     if not cases: raise ValueError("Empty campaign")
-    return dict(seed=seed,rounds=rounds,device=Device.DEFAULT,cases=cases,mismatches=dict(counts),witnesses=witnesses,
-                captures=[{"id":n,probe.label:k[0],"stage":k[1]} for k,n in graphs.items()],missing=missing)
+    report = dict(seed=seed,rounds=rounds,device=Device.DEFAULT,cases=cases,mismatches=dict(counts),witnesses=witnesses,
+                  captures=[{"id":n,probe.label:k[0],"stage":k[1]} for k,n in graphs.items()],missing=missing)
+    if probe.focus.op and len(probe.focus.op)>1:
+        report["coverage"] = opcode_coverage(probe.focus.op,((src,dst) for _,_,src,dst in graphs))
+    return report
 
 
 def main(run: Callable[[int,int,Path | None],dict[str,Any]], description: str | None) -> None:
@@ -134,5 +148,6 @@ def main(run: Callable[[int,int,Path | None],dict[str,Any]], description: str | 
     if args.save: (args.save/"report.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
     print(f"{report['device']} seed={args.seed} cases={len(report['cases'])} mismatches={report['mismatches']}")
     print(f"Unique pass replays={len(report['captures'])} missing observations={report['missing']}")
+    if "coverage" in report: print(json.dumps(report["coverage"]))
     for witness in report["witnesses"]: print(json.dumps(witness))
     raise SystemExit(2 if report["missing"] else int(bool(report["witnesses"])))
