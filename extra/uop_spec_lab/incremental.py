@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 import shutil
 
+from integrate import change
 from composition import swap
 from generate import HERE, generate
 from reuse import prepare as prepare_reuse
@@ -30,18 +31,8 @@ def incremental_driver(src: str) -> str:
 def stage_permute(tree: Path, generated: str) -> None:
     out = tree / "tinygrad/uop"
     (out / "permute_generated.py").write_text(generated)
-    for name in ("ops.py", "upat.py"):
-        path = out / name
-        src = swap(path.read_text(), "  _Predicate: TypeAlias = _R | _E",
-                   "  from tinygrad.uop.permute_generated import _Predicate as _P\n  _Predicate: TypeAlias = _R | _E | _P")
-        if name == "ops.py":
-            start = src.index("        case Ops.PERMUTE:\n")
-            end = src.index("        case Ops.", start+1)
-            if "invalid permutation" not in src[start:end] or end-start > 400:
-                raise ValueError("unrecognized PERMUTE inference")
-            src = swap(src, src[start:end], "        case Ops.PERMUTE:\n          return _infer_permute(self, ps)\n")
-            src += "\nfrom tinygrad.uop.permute_generated import infer_node as _infer_permute\n"
-        path.write_text(src)
+    path = out / "ops.py"
+    path.write_text(change("ops.py", path.read_text(), op="PERMUTE", reuse_shape=True))
     for name, first, last, rule in (
         ("movement.py", "  # merge PERMUTEs", "  # STACK on INDEX CONST", "*permute_generated.MOVEMENT_RULES"),
         ("spec.py", "  (UPat(Ops.PERMUTE, name=", "  # REDUCE has arg", "permute_generated.TENSOR_RULE")):

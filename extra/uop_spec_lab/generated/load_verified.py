@@ -1,8 +1,6 @@
 """Generated from load.tspec. Use generate.py --strategy transitive --backend verified."""
 from typing import Callable, TYPE_CHECKING
-from tinygrad.dtype import DType, dtypes
-from tinygrad.uop.ops import Ops, UOp, sint
-
+from tinygrad.uop.ops import Ops, UOp, UPat
 if TYPE_CHECKING or __package__ == "tinygrad.uop":
     from tinygrad.uop import access_ops as types
 else:
@@ -19,14 +17,6 @@ def uses(root: UOp) -> tuple[tuple[int, str, UOp], ...]:
     return tuple((i, ROLES[i], src) for i, src in enumerate(root.src))
 
 
-def infer_dtype(src: tuple[UOp, ...]) -> DType:
-    return src[ADDRESS].dtype
-
-
-def infer_shape(src: tuple[UOp, ...]) -> tuple[sint, ...] | None:
-    return src[ADDRESS]._shape
-
-
 def structure(root: UOp) -> bool | None:
     if len(root.src) not in (1, 3):
         return None
@@ -39,27 +29,7 @@ def structure(root: UOp) -> bool | None:
             return False
     return types.check_address(addr, gate, WRITES)
 
-class _Predicate:
-    def __init__(self, op: Ops, early: set[Ops], lower: Callable[[UOp], UOp]):
-        self.op, self.early_reject, self.lower_predicate = (op,), early, lower
-        self.location = (lower.__code__.co_filename, lower.__code__.co_firstlineno)
-
-    def match(self, *_):
-        raise RuntimeError("direct predicates require compiled matching (UPAT_COMPILE=1)")
-
-def _node(value: UOp, op: Ops, arity: int) -> tuple[UOp, UOp]:
-    return (UOp.native("{0}.op is {1}", fmt=True).call(value, UOp(Ops.PYLITERAL, arg=op)),
-            UOp.native("len({0}.src) == " + str(arity), fmt=True).call(value))
-
-def _bind(name: str, value: UOp) -> UOp:
-    return UOp(Ops.STORE, src=(UOp.native(name, fmt=True).call(inline=True), value))
-
-def _lower_structure_pattern(uop: UOp) -> UOp:
-    return UOp(Ops.AND, src=(
-        _bind("root", uop),
-    ))
-
-structure_pattern = _Predicate(Ops.LOAD, set(), _lower_structure_pattern)
+structure_pattern = UPat(Ops.LOAD, name="root")
 
 TENSOR_RULE = (structure_pattern, structure)
 
@@ -70,13 +40,7 @@ def rewrite_masked_zero(root: UOp) -> UOp | None:
         return None
     return root.const_like(0)
 
-def _lower_pattern_masked_zero(uop: UOp) -> UOp:
-    return UOp(Ops.AND, src=(
-        *_node(uop, Ops.LOAD, 1),
-        _bind("root", uop),
-    ))
-
-pattern_masked_zero = _Predicate(Ops.LOAD, set(), _lower_pattern_masked_zero)
+pattern_masked_zero = UPat(Ops.LOAD, src=(UPat(),), name="root")
 
 
 # masked_fallback (line 20)
@@ -85,18 +49,12 @@ def rewrite_masked_fallback(root: UOp) -> UOp | None:
         return None
     return root.src[1]
 
-def _lower_pattern_masked_fallback(uop: UOp) -> UOp:
-    return UOp(Ops.AND, src=(
-        *_node(uop, Ops.LOAD, 3),
-        _bind("root", uop),
-    ))
+pattern_masked_fallback = UPat(Ops.LOAD, src=(UPat(), UPat(), UPat(),), name="root")
 
-pattern_masked_fallback = _Predicate(Ops.LOAD, set(), _lower_pattern_masked_fallback)
-
-DATA_INVALID_RULES: list[tuple[_Predicate, Callable]] = [
+DATA_INVALID_RULES: list[tuple[UPat, Callable]] = [
     (pattern_masked_zero, rewrite_masked_zero),
     (pattern_masked_fallback, rewrite_masked_fallback),
 ]
 
-SYMBOLIC_RULES: list[tuple[_Predicate, Callable]] = [
+SYMBOLIC_RULES: list[tuple[UPat, Callable]] = [
 ]

@@ -152,7 +152,7 @@ def graph_cases(key: str) -> dict[str, Any]:
     matchers = []
     if generated:
         for p, f in (mod.TENSOR_RULE, *mod.MOVEMENT_RULES):
-            assert hasattr(p, "lower_predicate") == (key != "upat")
+            assert hasattr(p, "lower_predicate") == (key == "uop")
             matchers.append(_get_code(p, False)[0].split("\n", 1)[1])
     return {"cases": sum(results.values()), **results, "matcher_sources": matchers, "shared_consumer": True,
             "dynamic_shape": True, "negative_policy": "accepted" if stock else "rejected"}

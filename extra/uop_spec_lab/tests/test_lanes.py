@@ -15,7 +15,7 @@ from generated import stack_verified as stack
 from tinygrad import UOp, dtypes
 from tinygrad.uop import Ops
 from tinygrad.uop.spec import spec_shared
-from tinygrad.uop.ops import ParamArg
+from tinygrad.uop.ops import ParamArg, promo_dtype
 
 
 def emit(text: str) -> str:
@@ -50,8 +50,8 @@ class TestLanes(unittest.TestCase):
         for n in range(4):
             for xs in product(pool, repeat=n):
                 s = UOp(Ops.STACK, xs)
-                self.assertEqual(stack.infer_shape(xs), s.shape)
-                self.assertEqual(stack.infer_dtype(xs), s.dtype)
+                self.assertEqual(s.shape, (n, *xs[0].shape) if xs else ())
+                self.assertEqual(s.dtype, promo_dtype(xs) if xs else dtypes.void)
                 self.assertIs(stack.defined(s), spec_shared.rewrite(s))
                 if not stack.defined(s):
                     self.assertNotIn("_stack_valid", s.__dict__)
@@ -60,8 +60,8 @@ class TestLanes(unittest.TestCase):
             for n in range(3):
                 for ii in product(pool, repeat=n):
                     node = UOp(Ops.INDEX, (src, *ii))
-                    self.assertEqual(index.infer_shape(node.src), node.shape)
-                    self.assertEqual(index.infer_dtype(node.src), node.dtype)
+                    self.assertEqual(node.shape, sum((i.shape for i in ii), ()) + shape[n:])
+                    self.assertEqual(node.dtype, dtypes.int)
                     self.assertIs(index.structure(node), spec_shared.rewrite(node))
                     legal = n <= len(shape) and all(i.op is Ops.CONST and type(i.arg) is int and 0 <= i.arg < d
                                                     for i, d in zip(ii, shape))
@@ -86,7 +86,7 @@ class TestLanes(unittest.TestCase):
         self.assertTrue(stack.defined(UOp(Ops.STACK, (a, expr))))
         image = UOp(Ops.PARAM, (size,), ParamArg(88, dtypes.int, image=(1, 2)))
         lanes = (image.index(0),)
-        self.assertEqual(index.infer_dtype(lanes[0].src), dtypes.float)
+        self.assertEqual(lanes[0].dtype, dtypes.float)
         self.assertIsNone(stack.rewrite_rebuild(UOp(Ops.STACK, lanes), image))
 
     def test_weak_expressions_and_invalid(self) -> None:

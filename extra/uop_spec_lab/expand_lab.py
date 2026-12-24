@@ -25,12 +25,12 @@ def prepare_expand(repo: Path, base: Path) -> dict[str, Path]:
     for k, tree in trees.items():
         if k == "handwritten":
             continue
-        out = HERE / "generated" / f"expand_{k}.py"
+        out = HERE / "expand_control.py" if k == "control" else HERE / "generated" / f"expand_{k}.py"
         if k != "control":
             build(SPEC, out, verify=True, strategy="transitive", backend=k)
         patches[k] = install(repo, tree, out)
-    assert patches["verified"] == patches["uop"] == (HERE / "integration" / "integration-expand.diff").read_text()
-    assert patches["upat"] == patches["control"]
+    assert patches["uop"] == (HERE / "integration" / "integration-expand.diff").read_text()
+    assert patches["verified"] == patches["upat"] == patches["control"]
     return trees
 
 def worker(batch_size: int) -> None:

@@ -87,14 +87,6 @@ def uses(root: UOp) -> tuple[tuple[int, str, UOp], ...]:
     return tuple((i, ROLES[i], src) for i, src in enumerate(root.src))
 
 
-def infer_dtype(src: tuple[UOp, ...]) -> DType:
-    return {"src[ADDRESS].dtype" if read else "dtypes.void"}
-
-
-def infer_shape(src: tuple[UOp, ...]) -> tuple[sint, ...] | None:
-    return src[ADDRESS]._shape
-
-
 def structure(root: UOp) -> bool | None:
 {verify}    return types.check_address(addr, gate, WRITES)''', support="access_ops")
     if not read:
@@ -114,11 +106,9 @@ def law(n: Node, op: str) -> tuple[str, str]:
     guards = guard_terms(n, env)
     # Map pattern variables to source paths, testing repeated variables by node identity.
     refs: dict[Expr, str] = {}
-    terms: list[str] = []
-    early: list[str] = []
     tests: list[str] = []
 
-    def visit(e: Expr, path: str, uop: str, depth: int) -> None:
+    def visit(e: Expr, path: str) -> str:
         if not e.args:
             if e == apply("invalid"):
                 tests.append(path + ".is_invalid")
@@ -127,17 +117,14 @@ def law(n: Node, op: str) -> tuple[str, str]:
             else:
                 check(e.name in env, n, "unbound access operand")
                 refs[e] = path
-            return
+            return "UPat(Ops.CONST)" if any(g.name == "invalid_value" and g.args == (e,) for g in guards) else "UPat()"
         name = {"choose": "WHERE", "gated_load": "LOAD"}.get(e.name, e.name)
         check(name in ("LOAD", "STORE", "WHERE"), n, "unsupported access pattern")
-        terms.append(f"*_node({uop}, Ops.{name}, {len(e.args)})")
-        if depth == 1:
-            early.append("Ops." + name)
-        for i, arg in enumerate(e.args):
-            visit(arg, f"{path}.src[{i}]", f"{uop}.index({i})", depth+1)
+        children = ", ".join(visit(arg, f"{path}.src[{i}]") for i, arg in enumerate(e.args))
+        binding = ', name="root"' if path == "root" else ""
+        return f"UPat(Ops.{name}, src=({children},){binding})"
 
-    visit(lhs, "root", "uop", 0)
-    terms.append('_bind("root", uop)')
+    pattern = visit(lhs, "root")
     check(len(refs) == len(env) and all(a.kind == "Tensor" for a in refs), n, "unused access binding")
     addr = lhs.args[0]
     check(addr in refs, n, "expected a bound address")
@@ -163,7 +150,6 @@ def law(n: Node, op: str) -> tuple[str, str]:
             check(addr != data and rhs == apply("after_operands", addr, data), n, "must keep both dependencies")
             if apply("invalid_value", data) in guards:
                 need[apply("invalid_value", data)] = f"{refs[data]}.is_invalid"
-                early.append("Ops.CONST")
             else:
                 need[apply("invalid_index", addr)] = f"types.invalid_index({a})"
             answer = "UOp(Ops.NOOP).after(*root.src)"
@@ -189,7 +175,7 @@ def law(n: Node, op: str) -> tuple[str, str]:
                 need[apply("nonvolatile", addr)] = f"types.nonvolatile({a})"
     check(len(guards) == len(need) and set(guards) == need.keys(), n, f"missing or unsupported {op} proof")
     tests.extend(dict.fromkeys(need.values()))  # a single primitive can establish multiple premises
-    return target, rewrite(n, op, terms, early, "root: UOp", [atom(t) for t in tests], answer)
+    return target, rewrite(n, pattern, "root: UOp", [atom(t) for t in tests], answer)
 
 
 def emit(tree: Node) -> str:
@@ -209,6 +195,6 @@ def emit(tree: Node) -> str:
             chosen.append(name)
             output += laws[name][1]
     for key, names in enabled.items():
-        output += f"\n{key.upper()}_RULES: list[tuple[_Predicate, Callable]] = [\n"
+        output += f"\n{key.upper()}_RULES: list[tuple[UPat, Callable]] = [\n"
         output += "".join(f"    (pattern_{name}, rewrite_{name}),\n" for name in names) + "]\n"
     return output

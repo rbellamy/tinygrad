@@ -2,7 +2,7 @@
 from typing import Callable
 from tinygrad.dtype import dtypes
 from math import prod
-from tinygrad.uop.ops import GroupOp, Ops, UOp, sint
+from tinygrad.uop.ops import GroupOp, Ops, UOp, UPat, sint
 
 Shape = tuple[sint, ...]
 # The existing dtype dispatcher already implements y.dtype = x.dtype.
@@ -15,29 +15,7 @@ def _constant_axes(axes: UOp) -> bool:
 def structure(axes: UOp) -> bool:
     return _constant_axes(axes) and sorted(v.arg for v in axes.src) == list(range(len(axes.src)))
 
-class _Predicate:
-    def __init__(self, op: Ops, early: set[Ops], lower: Callable[[UOp], UOp]):
-        self.op, self.early_reject, self.lower_predicate = (op,), early, lower
-        self.location = (lower.__code__.co_filename, lower.__code__.co_firstlineno)
-
-    def match(self, *_):
-        raise RuntimeError("direct predicates require compiled matching (UPAT_COMPILE=1)")
-
-def _node(value: UOp, op: Ops, arity: int) -> tuple[UOp, UOp]:
-    return (UOp.native("{0}.op is {1}", fmt=True).call(value, UOp(Ops.PYLITERAL, arg=op)),
-            UOp.native("len({0}.src) == " + str(arity), fmt=True).call(value))
-
-def _bind(name: str, value: UOp) -> UOp:
-    return UOp(Ops.STORE, src=(UOp.native(name, fmt=True).call(inline=True), value))
-
-def _lower_structure_pattern(uop: UOp) -> UOp:
-    return UOp(Ops.AND, src=(
-        *_node(uop, Ops.PERMUTE, 2),
-        _bind("axes", uop.index(1)),
-    ))
-
-structure_pattern = _Predicate(Ops.PERMUTE, set(), _lower_structure_pattern)
-TENSOR_RULE = (structure_pattern, structure)
+TENSOR_RULE = (UPat(Ops.PERMUTE, src=(UPat(), UPat(name="axes"))), structure)
 
 # The tokens belong to this loaded specification. They carry no graph references.
 _PROVED, _UNKNOWN = object(), object()
@@ -106,17 +84,8 @@ def rewrite_compose(root: UOp, inner1: UOp, v_x: UOp) -> UOp | None:
         cache["_permute_valid"] = _PROVED
     return result
 
-def _lower_pattern_compose(uop: UOp) -> UOp:
-    return UOp(Ops.AND, src=(
-        *_node(uop, Ops.PERMUTE, 2),
-        _bind("root", uop),
-        *_node(uop.index(0), Ops.PERMUTE, 2),
-        _bind("inner1", uop.index(0)),
-        _bind("v_x", uop.index(0).index(0)),
-    ))
+pattern_compose = UPat(Ops.PERMUTE, src=(UPat(Ops.PERMUTE, src=(UPat(name="v_x"), UPat()), name="inner1"), UPat()), name="root")
 
-pattern_compose = _Predicate(Ops.PERMUTE, {Ops.PERMUTE}, _lower_pattern_compose)
-
-MOVEMENT_RULES: list[tuple[_Predicate, Callable]] = [
+MOVEMENT_RULES: list[tuple[UPat, Callable]] = [
     (pattern_compose, rewrite_compose),
 ]

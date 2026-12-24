@@ -141,7 +141,7 @@ def checks(strategy: Strategy, backend: Backend = "upat") -> dict[str, Any]:
     return result
 
 def inspect_backends(backend: Backend = "uop") -> dict[str, Any]:
-    """Use the staged direct adapter for both frontends. Forbid any silent UPat fallback."""
+    """Compare generated matchers with UPat. Only the historical direct control bypasses _get_clause."""
     from collections import Counter
     import dis
     from unittest.mock import patch
@@ -160,13 +160,15 @@ def inspect_backends(backend: Backend = "uop") -> dict[str, Any]:
     for label, (p, f), (q, g) in zip(("structure", "compose", "identity"),
                                      [generated.TENSOR_RULE, *generated.MOVEMENT_RULES],
                                      [direct.TENSOR_RULE, *direct.MOVEMENT_RULES], strict=True):
-        assert isinstance(p, UPat) and not isinstance(q, UPat)
+        assert isinstance(p, UPat) and isinstance(q, UPat) == (backend == "verified")
         assert (p.op, p.early_reject) == (q.op, q.early_reject)
         a = upat._get_clause(p, root)
         ref = upat.upat_compile(p, f)
         ref_src, ref_literals = upat._get_code(p, False)
-        with patch.object(upat, "_get_clause", side_effect=AssertionError("UPat fallback")):
-            b = q.lower_predicate(root)
+        from contextlib import nullcontext
+        direct_only = patch.object(upat, "_get_clause", side_effect=AssertionError("UPat fallback"))
+        with direct_only if backend == "uop" else nullcontext():
+            b = q.lower_predicate(root) if backend == "uop" else upat._get_clause(q, root)
             assert b.op is Ops.AND
             other = upat.upat_compile(q, g)
             src, literals = upat._get_code(q, False)
@@ -270,7 +272,7 @@ def main() -> None:
                         def outcomes(r):
                             return {name:v for name,v in r["graphs"].items() if name != "matcher"}
                         assert outcomes(record) == outcomes(records["upat"])
-                        if key in ("uop", "verified", "original_hook"):
+                        if key == "uop":
                             for name in ("structure_pattern", "pattern_identity", "pattern_compose"):
                                 assert record["tensor"]["calls"][f"compile._lower_{name}"] == 1
                     else:

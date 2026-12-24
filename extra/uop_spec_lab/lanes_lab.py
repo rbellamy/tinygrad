@@ -6,12 +6,11 @@ import subprocess
 
 from composition import swap
 from generate import HERE, VARIADIC, build
-from integrate import change
 
 CONFIGS = ("handwritten", "fixed", "generated")
 
 
-def stage_pair(tree: Path, ops: tuple[str, str], prior: str = "") -> None:
+def stage_pair(tree: Path, ops: tuple[str, str]) -> None:
     out = tree / "tinygrad/uop"
     shutil.copyfile(HERE / "type_ops.py", out / "type_ops.py")
     for op in ops:
@@ -19,37 +18,15 @@ def stage_pair(tree: Path, ops: tuple[str, str], prior: str = "") -> None:
         module = HERE / "generated" / f"{stem}_verified.py"
         build(HERE / "spec" / f"{stem}.tspec", module, True, backend="verified", strategy="transitive")
         shutil.copyfile(module, out / f"{stem}_generated.py")
-    for name in ("ops.py", "upat.py"):
-        p = out / name
-        src = p.read_text()
-        aliases = " | ".join("_" + op.title() for op in ops)
-        if prior:
-            anchor = "  _Predicate: TypeAlias = " + prior
-            alias = anchor + " | " + aliases
-        else:
-            src = change(name, src, op=ops[0], direct=True)
-            anchor = f"  from tinygrad.uop.{ops[0].lower()}_generated import _Predicate"
-            if name == "upat.py":
-                src = swap(src, "if TYPE_CHECKING:" + anchor[1:], "if TYPE_CHECKING:\n" + anchor)
-            alias = "  from typing import TypeAlias\n  _Predicate: TypeAlias = " + aliases
-        imports = "".join(f"  from tinygrad.uop.{op.lower()}_generated import _Predicate as _{op.title()}\n" for op in ops)
-        p.write_text(swap(src, anchor, imports + alias))
 
 
 def stage(tree: Path) -> None:
     out = tree / "tinygrad/uop"
-    stage_pair(tree, VARIADIC, "_R | _E | _P | _Pad | _Shrink" if (out / "shrink_generated.py").is_file() else "")
+    stage_pair(tree, VARIADIC)
     p = out / "ops.py"
     src = p.read_text()
-    for op in VARIADIC:
-        for indent, func, args in ((4, "infer_dtype", "src"), (6, "infer_shape", "self.src")):
-            start = src.index("\n" + " "*indent + f"case Ops.{op}:\n") + 1
-            end = src.index(" "*indent + "case Ops.", start+1)
-            if end-start > 400:
-                raise ValueError(f"unexpected {op} implementation")
-            src = swap(src, src[start:end], " "*indent + f"case Ops.{op}: return {op.lower()}_generated.{func}({args})\n")
     src = swap(src, "return self.src[new_srcs[0].val]", "return stack_generated.promoted_at(self, new_srcs[0].val)")
-    src += "\nfrom tinygrad.uop import stack_generated, index_generated\n"
+    src += "\nfrom tinygrad.uop import stack_generated\n"
     p.write_text(src)
     header = "from tinygrad.uop import stack_generated, index_generated\n"
     p = out / "spec.py"

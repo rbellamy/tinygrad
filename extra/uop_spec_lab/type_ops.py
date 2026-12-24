@@ -1,6 +1,5 @@
 """Host primitives for generated contracts. These depend only on tinygrad."""
 from tinygrad.dtype import DType, dtypes
-from tinygrad.helpers import is_image_shape
 from tinygrad.uop.ops import Ops, ParamArg, UOp, resolve, sint, ssimplify
 
 _DECLARED = {Ops.PARAM, Ops.REFPARAM, Ops.ALLOC, Ops.BUFFER, Ops.EXTERN}
@@ -10,10 +9,6 @@ CONCRETE = frozenset(dtypes.all)
 
 def dtype_of(x: UOp) -> DType:
     return x.arg.dtype if x.op in _DECLARED else x.dtype
-
-
-def access_dtype(x: UOp) -> DType:
-    return dtypes.float if x.op is Ops.PARAM and is_image_shape(x.shape) else dtype_of(x)
 
 
 def same_declaration(xs: tuple[UOp, ...]) -> bool:

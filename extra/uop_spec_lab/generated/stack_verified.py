@@ -1,20 +1,12 @@
 """Generated from stack.tspec. Use generate.py --strategy transitive --backend verified."""
 from typing import Callable, TYPE_CHECKING
-from tinygrad.dtype import DType, dtypes
-from tinygrad.uop.ops import Ops, UOp, sint
+from tinygrad.uop.ops import Ops, UOp, UPat
 from tinygrad.dtype import weak_dtype
 from tinygrad.helpers import all_same
-from tinygrad.uop.ops import promo_dtype
 if TYPE_CHECKING or __package__ == "tinygrad.uop":
     from tinygrad.uop import type_ops as types
 else:
     import type_ops as types
-
-def infer_shape(src: tuple[UOp, ...]) -> tuple[sint, ...]:
-    return (len(src),) + src[0].shape if src else ()
-
-def infer_dtype(src: tuple[UOp, ...]) -> DType:
-    return promo_dtype(src) if src else dtypes.void
 
 _PROVED = object()
 same_declaration = types.same_declaration
@@ -34,27 +26,7 @@ def structure(root: UOp) -> bool | None:
 def defined(root: UOp) -> bool:
     return (root.op is Ops.STACK and structure(root) is True)
 
-class _Predicate:
-    def __init__(self, op: Ops, early: set[Ops], lower: Callable[[UOp], UOp]):
-        self.op, self.early_reject, self.lower_predicate = (op,), early, lower
-        self.location = (lower.__code__.co_filename, lower.__code__.co_firstlineno)
-
-    def match(self, *_):
-        raise RuntimeError("direct predicates require compiled matching (UPAT_COMPILE=1)")
-
-def _node(value: UOp, op: Ops, arity: int) -> tuple[UOp, UOp]:
-    return (UOp.native("{0}.op is {1}", fmt=True).call(value, UOp(Ops.PYLITERAL, arg=op)),
-            UOp.native("len({0}.src) == " + str(arity), fmt=True).call(value))
-
-def _bind(name: str, value: UOp) -> UOp:
-    return UOp(Ops.STORE, src=(UOp.native(name, fmt=True).call(inline=True), value))
-
-def _lower_structure_pattern(uop: UOp) -> UOp:
-    return UOp(Ops.AND, src=(
-        _bind("root", uop),
-    ))
-
-structure_pattern = _Predicate(Ops.STACK, set(), _lower_structure_pattern)
+structure_pattern = UPat(Ops.STACK, name="root")
 
 TENSOR_RULE = (structure_pattern, structure)
 
@@ -65,16 +37,8 @@ def rewrite_rebuild(root: UOp, source: UOp) -> UOp | None:
         return None
     return source
 
-def _lower_pattern_rebuild(uop: UOp) -> UOp:
-    return UOp(Ops.AND, src=(
-        _bind("root", uop),
-        UOp.native("bool({0}.src)", fmt=True).call(uop),
-        *_node(uop.index(0), Ops.INDEX, 2),
-        _bind("source", uop.index(0).index(0)),
-    ))
+pattern_rebuild = UPat(Ops.STACK, src=(UPat(Ops.INDEX, src=(UPat(name="source"), UPat())),), allow_any_len=True, name="root")
 
-pattern_rebuild = _Predicate(Ops.STACK, {Ops.INDEX}, _lower_pattern_rebuild)
-
-MOVEMENT_RULES: list[tuple[_Predicate, Callable]] = [
+MOVEMENT_RULES: list[tuple[UPat, Callable]] = [
     (pattern_rebuild, rewrite_rebuild),
 ]

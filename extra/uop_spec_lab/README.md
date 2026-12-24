@@ -1,10 +1,16 @@
 # UOp specification lab
 
-Generate shape and dtype inference, structural checks and rewrites for all five members of [GroupOp.Movement](../../tinygrad/uop/__init__.py), plus [STACK](spec/stack.tspec), [INDEX](spec/index.tspec), [CAST](spec/cast.tspec), [BITCAST](spec/bitcast.tspec), [LOAD](spec/load.tspec), [STORE](spec/store.tspec), [AFTER](spec/after.tspec) and [BARRIER](spec/barrier.tspec). The [RESHAPE](spec/reshape.tspec), [EXPAND](spec/expand.tspec), [PERMUTE](spec/permute.tspec), [PAD](spec/pad.tspec) and [SHRINK](spec/shrink.tspec) specifications share a parser and generator. [Read the original RESHAPE measurements and proof limits](results/reshape-transitivity.md).
+Check shape and dtype contracts and generate structural checks and rewrites for all five members of [GroupOp.Movement](../../tinygrad/uop/__init__.py), plus [STACK](spec/stack.tspec), [INDEX](spec/index.tspec), [CAST](spec/cast.tspec), [BITCAST](spec/bitcast.tspec), [LOAD](spec/load.tspec), [STORE](spec/store.tspec), [AFTER](spec/after.tspec) and [BARRIER](spec/barrier.tspec). The [RESHAPE](spec/reshape.tspec), [EXPAND](spec/expand.tspec), [PERMUTE](spec/permute.tspec), [PAD](spec/pad.tspec) and [SHRINK](spec/shrink.tspec) specifications share a parser and generator. [Read the original RESHAPE measurements and proof limits](results/reshape-transitivity.md).
 
 This directory is an opt-in lab. The installer stages copies of the tinygrad package in temporary directories. The default compiler in the checkout stays unchanged.
 
 For each UOp, [review findings against stock tinygrad](upstream/README.md). Record reproducible fixes, test opportunities, open questions and measurements separately from changes to the generator.
+
+## Native matcher reduction
+
+[Architecture, exact counts and reproduction](results/architecture-reduction.md) · [Small equation experiment](seed.py) · [Cold build and stock dispatch tests](tests/test_reduction.py)
+
+All 13 verified modules now emit native UPat patterns. Tinygrad supplies eight dtype cases, seven shape cases and both ended-range cases. The earlier reports and timings describe historical snapshots. The explicit direct UOp control for RESHAPE and EXPAND still stages a matcher patch for comparison.
 
 ## Directory guide
 

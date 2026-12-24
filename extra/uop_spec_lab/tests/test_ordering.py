@@ -12,13 +12,12 @@ from ordering_lab import prepare
 from run import run
 from tinygrad import UOp, dtypes
 from tinygrad.dtype import AddrSpace
-from tinygrad.uop.ops import AxisType, Ops, PatternMatcher, UPat, graph_rewrite
+from tinygrad.uop.ops import AxisType, Ops, PatternMatcher, graph_rewrite
 from tinygrad.uop.spec import spec_shared
 from tinygrad.uop.symbolic import symbolic
 
-# Use stock dispatch for unit tests. test_staged runs the generated predicates in the patched matcher compiler.
-implicit = PatternMatcher([(UPat(p.op, name="root"), fn) for p, fn in barrier.IMPLICIT_BARRIERS_RULES])
-cleanup = PatternMatcher([(UPat(p.op, name="root"), fn) for p, fn in after.SYMBOLIC_RULES])
+implicit = PatternMatcher(barrier.IMPLICIT_BARRIERS_RULES)
+cleanup = PatternMatcher(after.SYMBOLIC_RULES)
 
 
 def emit(src: str) -> str:
@@ -59,11 +58,12 @@ class TestOrdering(unittest.TestCase):
         root = x.after(b).after(wait)
         self.assertEqual(after.uses(root), ((0, "value", root.src[0]), (1, "dependency", wait)))
         self.assertEqual(barrier.uses(wait), tuple((k, "dependency", node) for k, node in enumerate((a, b, a))))
-        for module, node in ((after, root), (barrier, wait)):
-            self.assertEqual(module.ended_ranges(node.src), (i, j, i))
-            self.assertEqual(module.ended_ranges(node.src), node.ended_ranges)
-            self.assertEqual(module.infer_shape(node.src), node._shape)
-            self.assertIs(module.infer_dtype(node.src), node.dtype)
+        for node in (wait, root):
+            self.assertEqual(node.ended_ranges, (i, j, i))
+        self.assertIsNone(wait._shape)
+        self.assertIs(wait.dtype, dtypes.void)
+        self.assertEqual(root.shape, x.shape)
+        self.assertIs(root.dtype, x.dtype)
         self.assertTrue(barrier.structure(UOp(Ops.BARRIER)))
         self.assertFalse(barrier.structure(wait.replace(arg="unknown")))
         self.assertFalse(after.structure(UOp(Ops.AFTER)))

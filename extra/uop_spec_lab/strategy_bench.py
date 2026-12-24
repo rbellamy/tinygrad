@@ -47,8 +47,10 @@ def prepare(repo: Path, base: Path, backends: bool = False, verification: bool =
         build(SPEC, output, verify=True, strategy=mode, backend=backend)
         patch = install(repo, trees[k], output, original_hook=k == "original_hook")
         diff = "integration-facts.diff" if mode in ("facts", "transitive") else "integration.diff"
-        if backend != "upat":
-            diff = "integration-verified.diff" if k == "verified" else "integration-uop.diff"
+        if k == "verified":
+            diff = "integration-verified.diff"
+        elif backend == "uop":
+            diff = "integration-uop.diff"
         assert patch == (HERE / "integration" / diff).read_text()
     for tree in trees.values():
         assert not any(tree.rglob("*.pyc"))
@@ -98,7 +100,7 @@ def worker(key: str, seed: int, backends: bool = False) -> dict[str, Any]:
     if backends:
         from tinygrad.uop.upat import upat_compile
         rules = [(p, f) for group in (pm, spec_tensor) for p, f in group.patterns if Ops.RESHAPE in p.op]
-        assert len(rules) == 3 and all(hasattr(p, "lower_predicate") == (key in VERIFICATION[2:]) for p, _ in rules)
+        assert len(rules) == 3 and all(hasattr(p, "lower_predicate") == (key == "uop") for p, _ in rules)
         before = upat_compile.cache_info().misses
         start = perf_counter_ns()
         matchers = [upat_compile(p, f) for p, f in rules]

@@ -1,8 +1,8 @@
-"""Shared contract checker and direct matcher emitter for typed tensor operations."""
+"""Shared contract checker and native UPat emitter for typed tensor operations."""
 from __future__ import annotations
 
 from vocabulary import active
-from generate import UOP_HELPERS, Expr, check, expr, identifier, parameters, predicate, predicate_args
+from generate import Expr, check, expr, identifier, parameters, predicate_args
 from grammar import Node
 from tinygrad.uop import Ops
 from tinygrad.uop.ops import UOp
@@ -50,36 +50,35 @@ def contract(n: Node, required: set[Expr], shape: Expr, dtype: Expr, values: Exp
     return tests
 
 
-def module(op: str, imports: str, body: str, support: str = "type_ops") -> str:
-    pattern = predicate("structure_pattern", op, ['_bind("root", uop)'], [])
-    return f'''"""Generated from {op.lower()}.tspec. Use generate.py --strategy transitive --backend verified."""
-from typing import Callable, TYPE_CHECKING
-from tinygrad.dtype import DType, dtypes
-from tinygrad.uop.ops import Ops, UOp, sint
-{imports}
+def module(op: str, imports: str, body: str, support: str | None = "type_ops") -> str:
+    if support:
+        imports += f"""
 if TYPE_CHECKING or __package__ == "tinygrad.uop":
     from tinygrad.uop import {support} as types
 else:
-    import {support} as types
+    import {support} as types"""
+    return f'''"""Generated from {op.lower()}.tspec. Use generate.py --strategy transitive --backend verified."""
+from typing import Callable, TYPE_CHECKING
+from tinygrad.uop.ops import Ops, UOp, UPat
+{imports.strip()}
 
 {body}
 
-{UOP_HELPERS}{pattern}
+structure_pattern = UPat(Ops.{op}, name="root")
 
 TENSOR_RULE = (structure_pattern, structure)
 '''
 
 
-def rewrite(n: Node, op: str, terms: list[str], early: list[str], args: str, tests: list[UOp], answer: str, imports: str = "") -> str:
+def rewrite(n: Node, pattern: str, args: str, tests: list[UOp], answer: str, imports: str = "") -> str:
     name = identifier(n[0])
     guard = UOp(Ops.IF, (call("not {0}", conjunction(tests)),))
     action = render(UOp(Ops.LINEAR, (guard, atom("return None"), UOp(Ops.ENDIF, (guard,)), atom(f"return {answer}"))))
-    pattern = predicate("pattern_" + name, op, terms, early)
     return f"""
 {imports}
 # {name} (line {n.line})
 def rewrite_{name}({args}) -> UOp | None:
 {action}
 
-{pattern}
+pattern_{name} = {pattern}
 """

@@ -65,27 +65,15 @@ def synchronized(node: UOp) -> bool:
     return node.op is Ops.BARRIER and SCOPES.get(node.arg) == "workgroup"
 '''
         verify = "root.arg in SCOPES and root.dtype is dtypes.void"
-    imports = "from tinygrad.uop.ops import GroupOp" if after else "from tinygrad.dtype import AddrSpace"
+    imports = "from tinygrad.uop.ops import GroupOp" if after else "from tinygrad.dtype import AddrSpace, dtypes"
     return module(op, imports, f'''DEPENDENCIES = {start}
-{constants}
+{constants.rstrip()}
 
 
 def uses(root: UOp) -> tuple[tuple[int, str, UOp], ...]:
     if root.op is not Ops.{op} or len(root.src) < DEPENDENCIES:
         raise ValueError("wrong {op} form")
     return tuple((i, "dependency" if i >= DEPENDENCIES else "value", x) for i, x in enumerate(root.src))
-
-
-def infer_dtype(src: tuple[UOp, ...]) -> DType:
-    return {"src[0].dtype" if after else "dtypes.void"}
-
-
-def infer_shape(src: tuple[UOp, ...]) -> tuple[sint, ...] | None:
-    return {"src[0]._shape" if after else "None"}
-
-
-def ended_ranges(src: tuple[UOp, ...]) -> tuple[UOp, ...]:
-    return tuple(r for dep in src[DEPENDENCIES:] for r in dep.ended_ranges)
 
 
 def structure(root: UOp) -> bool:
@@ -129,7 +117,7 @@ def law(n: Node, op: str) -> tuple[str, str, str]:
             raise n.fail(f"unsupported {op} law")
     check(lhs == left and rhs == right and lhs.kind == rhs.kind, n, f"unsafe {op} equation")
     check(len(guards) == len(needed) and set(guards) == needed, n, f"missing or unsupported {op} proof")
-    return target, dispatch, rewrite(n, dispatch, ['_bind("root", uop)'], [], "root: UOp", [atom(t) for t in tests], answer)
+    return target, dispatch, rewrite(n, f'UPat(Ops.{dispatch}, name="root")', "root: UOp", [atom(t) for t in tests], answer)
 
 
 def emit(tree: Node) -> str:
@@ -148,8 +136,8 @@ def emit(tree: Node) -> str:
             output += code
             tables[target].append(f"(pattern_{name}, rewrite_{name})")
             if dispatch == "END":
-                tables[target].append(f"(_Predicate(Ops.BACKEDGE, set(), _lower_pattern_{name}), rewrite_{name})")
+                tables[target].append(f'(UPat(Ops.BACKEDGE, name="root"), rewrite_{name})')
     for key, entries in tables.items():
-        output += f"\n{key.upper()}_RULES: list[tuple[_Predicate, Callable]] = [\n"
+        output += f"\n{key.upper()}_RULES: list[tuple[UPat, Callable]] = [\n"
         output += "".join(f"    {entry},\n" for entry in entries) + "]\n"
     return output

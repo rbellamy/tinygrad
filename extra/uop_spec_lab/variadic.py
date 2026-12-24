@@ -23,12 +23,6 @@ def emit_operation(n: Node) -> str:
         required = {apply("index_types", seq), apply("in_bounds", x, seq)}
         attrs = {"shape": apply("index_shape", Expr("shape", "Shape", (x,)), seq), "dtype": apply("access_dtype", x)}
         values = apply("gather", x, seq)
-    equations = {
-        "stack_shape": "(len(src),) + src[0].shape if src else ()",
-        "promote": "promo_dtype(src) if src else dtypes.void",
-        "index_shape": "tuple(d for i in src[1:] for d in i.shape) + src[0].shape[len(src)-1:]",
-        "access_dtype": "types.access_dtype(src[0])",
-    }
     xs, ii = atom("root.src"), atom("root.src[1:]")
     checks = {
         "same_shape": call("all_same([x.shape for x in {0}])", xs),
@@ -42,9 +36,7 @@ def emit_operation(n: Node) -> str:
     proof = [atom(f"root.op is Ops.{op}"), atom("structure(root) is True")]
     for req in contract(n, required, attrs["shape"], attrs["dtype"], values):
         (proof if req.name == "in_bounds" else tests).append(checks[req.name])
-    derived = {k: returning(atom(equations[v.name])) for k, v in attrs.items()}
-    imports = ("from tinygrad.dtype import weak_dtype\nfrom tinygrad.helpers import all_same\nfrom tinygrad.uop.ops import promo_dtype"
-               if stack else "")
+    imports = "from tinygrad.dtype import weak_dtype\nfrom tinygrad.helpers import all_same" if stack else "from tinygrad.dtype import dtypes"
     structure = conjunction(tests)
     if stack:
         # Verified by spec_shared or on demand. Only a successful scan can publish this local fact.
@@ -61,17 +53,11 @@ def emit_operation(n: Node) -> str:
         structure_code = returning(call("{0} or None", structure))
     shape = "" if stack else "    if not root.src:\n        return False\n    shape = root.src[0].shape\n"
     lane = "_PROVED = object()\nsame_declaration = types.same_declaration\npromoted_at = types.promoted_at\n\n" if stack else ""
-    return module(op, imports, f'''def infer_shape(src: tuple[UOp, ...]) -> tuple[sint, ...]:
-{derived["shape"]}
-
-def infer_dtype(src: tuple[UOp, ...]) -> DType:
-{derived["dtype"]}
-
-{lane}def structure(root: UOp) -> bool | None:
+    return module(op, imports, f'''{lane}def structure(root: UOp) -> bool | None:
 {structure_code}
 
 def defined(root: UOp) -> bool:
-{shape}{returning(conjunction(proof))}''')
+{shape}{returning(conjunction(proof))}''', support="type_ops" if stack else None)
 
 
 def emit_law(n: Node, op: str) -> str:
@@ -80,17 +66,14 @@ def emit_law(n: Node, op: str) -> str:
     check(n[2].tag == "guard", n, "missing validity premises")
     guards = validity(n, env)
     variables = tuple(Expr(k, v) for k, v in env.items())
-    terms, imports = ['_bind("root", uop)'], ""
+    imports = ""
     if op == "STACK":
         check(tuple(env.values()) == ("Tensor",), n, "expected one tensor")
         x, = variables
         inner = apply("each_index", x, apply("leading", x))
         expected, replacement = apply("STACK", inner), x
-        early = ["Ops.INDEX"]
-        terms.append('UOp.native("bool({0}.src)", fmt=True).call(uop)')
-        # One common source and complete enumeration prove equal slice shapes, bounds and order.
-        # An image PARAM can have a different access dtype even when the shapes match.
-        terms.extend(['*_node(uop.index(0), Ops.INDEX, 2)', '_bind("source", uop.index(0).index(0))'])
+        # Match the first index, then check enumeration and dtype in the callback.
+        pattern = 'UPat(Ops.STACK, src=(UPat(Ops.INDEX, src=(UPat(name="source"), UPat())),), allow_any_len=True, name="root")'
         args = "root: UOp, source: UOp"
         tests = [atom("bool(source.shape)"), atom("len(root.src) == source.shape[0]"),
                  atom("root.src[0].dtype == source.dtype"),
@@ -102,11 +85,9 @@ def emit_law(n: Node, op: str) -> str:
         xs, i = variables
         inner = apply("STACK", xs)
         expected, replacement = apply("INDEX", inner, apply("one", i)), apply("promoted_at", xs, i)
-        early = ["Ops.STACK", "Ops.CONST"]
-        terms.extend(['*_node(uop, Ops.INDEX, 2)',
-                      'UOp.native("{0}.op is {1}", fmt=True).call(uop.index(0), UOp(Ops.PYLITERAL, arg=Ops.STACK))',
-                      '*_node(uop.index(1), Ops.CONST, 0)'])
-        imports = ("from typing import TYPE_CHECKING\nif TYPE_CHECKING or __package__ == \"tinygrad.uop\":\n    from tinygrad.uop.stack_generated import defined as stack_defined, promoted_at\n"
+        pattern = 'UPat(Ops.INDEX, src=(UPat(Ops.STACK), UPat(Ops.CONST, src=())), name="root")'
+        imports = ("if TYPE_CHECKING or __package__ == \"tinygrad.uop\":\n"
+                   "    from tinygrad.uop.stack_generated import defined as stack_defined, promoted_at\n"
                    "else:\n    from generated.stack_verified import defined as stack_defined, promoted_at\n")
         args = "root: UOp"
         # Specialize in_bounds for a single CONST. The leading extent is exactly the variadic arity.
@@ -115,4 +96,4 @@ def emit_law(n: Node, op: str) -> str:
         answer = "promoted_at(root.src[0], root.src[1].arg)"
     check(lhs == expected and rhs == replacement, n, f"unsupported {op} law or incorrect replacement")
     check(len(guards) == 2 and set(guards) == {inner, lhs}, n, "both matched operations must be valid")
-    return rewrite(n, op, terms, early, args, tests, answer, imports)
+    return rewrite(n, pattern, args, tests, answer, imports)

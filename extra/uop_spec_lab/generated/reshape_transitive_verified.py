@@ -2,7 +2,7 @@
 from typing import Callable
 from tinygrad.dtype import dtypes
 from math import prod
-from tinygrad.uop.ops import GroupOp, Ops, UOp, resolve, sint
+from tinygrad.uop.ops import GroupOp, Ops, UOp, UPat, resolve, sint
 
 Shape = tuple[sint, ...]
 # The existing dtype dispatcher already implements y.dtype = x.dtype.
@@ -11,29 +11,7 @@ assert Ops.RESHAPE in GroupOp.PassthroughDType
 def structure() -> bool:
     return True
 
-class _Predicate:
-    def __init__(self, op: Ops, early: set[Ops], lower: Callable[[UOp], UOp]):
-        self.op, self.early_reject, self.lower_predicate = (op,), early, lower
-        self.location = (lower.__code__.co_filename, lower.__code__.co_firstlineno)
-
-    def match(self, *_):
-        raise RuntimeError("direct predicates require compiled matching (UPAT_COMPILE=1)")
-
-def _node(value: UOp, op: Ops, arity: int) -> tuple[UOp, UOp]:
-    return (UOp.native("{0}.op is {1}", fmt=True).call(value, UOp(Ops.PYLITERAL, arg=op)),
-            UOp.native("len({0}.src) == " + str(arity), fmt=True).call(value))
-
-def _bind(name: str, value: UOp) -> UOp:
-    return UOp(Ops.STORE, src=(UOp.native(name, fmt=True).call(inline=True), value))
-
-def _lower_structure_pattern(uop: UOp) -> UOp:
-    return UOp(Ops.AND, src=(
-        *_node(uop, Ops.RESHAPE, 2),
-        UOp.native("{0}.dtype in {1}", fmt=True).call(uop.index(1), UOp(Ops.PYLITERAL, arg=frozenset(dtypes.ints + (dtypes.weakint, dtypes.void)))),
-    ))
-
-structure_pattern = _Predicate(Ops.RESHAPE, set(), _lower_structure_pattern)
-TENSOR_RULE = (structure_pattern, structure)
+TENSOR_RULE = (UPat(Ops.RESHAPE, src=(UPat(), UPat(dtype=dtypes.ints + (dtypes.weakint, dtypes.void)))), structure)
 
 # The tokens belong to this loaded specification. They carry no graph references.
 _PROVED, _UNKNOWN = object(), object()
@@ -102,17 +80,7 @@ def rewrite_compose(root: UOp, inner1: UOp, v_x: UOp, v_b: UOp) -> UOp | None:
         cache["_reshape_valid"] = _PROVED
     return result
 
-def _lower_pattern_compose(uop: UOp) -> UOp:
-    return UOp(Ops.AND, src=(
-        *_node(uop, Ops.RESHAPE, 2),
-        _bind("root", uop),
-        *_node(uop.index(0), Ops.RESHAPE, 2),
-        _bind("inner1", uop.index(0)),
-        _bind("v_x", uop.index(0).index(0)),
-        _bind("v_b", uop.index(1)),
-    ))
-
-pattern_compose = _Predicate(Ops.RESHAPE, {Ops.RESHAPE}, _lower_pattern_compose)
+pattern_compose = UPat(Ops.RESHAPE, src=(UPat(Ops.RESHAPE, src=(UPat(name="v_x"), UPat()), name="inner1"), UPat(name="v_b")), name="root")
 
 # identity (line 10)
 def rewrite_identity(root: UOp, v_x: UOp) -> UOp | None:
@@ -120,16 +88,9 @@ def rewrite_identity(root: UOp, v_x: UOp) -> UOp | None:
         return None
     return v_x
 
-def _lower_pattern_identity(uop: UOp) -> UOp:
-    return UOp(Ops.AND, src=(
-        *_node(uop, Ops.RESHAPE, 2),
-        _bind("root", uop),
-        _bind("v_x", uop.index(0)),
-    ))
+pattern_identity = UPat(Ops.RESHAPE, src=(UPat(name="v_x"), UPat()), name="root")
 
-pattern_identity = _Predicate(Ops.RESHAPE, set(), _lower_pattern_identity)
-
-MOVEMENT_RULES: list[tuple[_Predicate, Callable]] = [
+MOVEMENT_RULES: list[tuple[UPat, Callable]] = [
     (pattern_compose, rewrite_compose),
     (pattern_identity, rewrite_identity),
 ]

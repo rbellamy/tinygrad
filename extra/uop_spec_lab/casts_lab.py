@@ -8,23 +8,14 @@ from lanes_lab import CONFIGS as CONFIGS, prepare_versions, stage_pair
 
 def stage(tree: Path) -> None:
     out = tree / "tinygrad/uop"
-    prior = "_R | _E | _P | _Pad | _Shrink | _Stack | _Index" if (out / "stack_generated.py").exists() else ""
-    stage_pair(tree, CONVERSIONS, prior)
+    stage_pair(tree, CONVERSIONS)
     header = "from tinygrad.uop import cast_generated, bitcast_generated\n"
     p = out / "ops.py"
     src = p.read_text()
-    old = src[src.index("    case Ops.CAST | Ops.BITCAST:"):src.index("    case Ops.CONST:", src.index("    case Ops.CAST | Ops.BITCAST:"))]
-    src = swap(src, old, """    case Ops.CAST: return cast_generated.infer_dtype(arg)
-    case Ops.BITCAST: return bitcast_generated.infer_dtype(arg)
-""")
-    anchor = "    if self.op in GroupOp.UnaryElementwise:"
-    src = swap(src, anchor, """    if self.op is Ops.CAST:
-      assert len(self.src) == 1, "unary ops must have 1 src"
-      return cast_generated.infer_shape(self.src[0], self.arg)
-""" + anchor)
+    # Retain the concrete-type check beyond stock BITCAST shape inference.
     old = src[src.index("      case Ops.BITCAST:\n"):src.index("    # movement ops change the shape")]
     src = swap(src, old, "      case Ops.BITCAST: return bitcast_generated.infer_shape(self.src[0], self.arg)\n\n")
-    p.write_text(src + "\n" + header)
+    p.write_text(src + "\nfrom tinygrad.uop import bitcast_generated\n")
     p = out / "spec.py"
     old = '  (UPat((Ops.BITCAST, Ops.CAST), src=(UPat(),), name="x"), lambda x: isinstance(x.arg, DType)),'
     p.write_text(header + swap(p.read_text(), old, "  cast_generated.TENSOR_RULE,\n  bitcast_generated.TENSOR_RULE,"))

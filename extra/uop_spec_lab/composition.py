@@ -38,17 +38,11 @@ def staged(name: str, src: str, guarded: bool) -> str:
                    "from tinygrad.uop.uir import render_uir\nfrom tinygrad.uop import reshape_generated, expand_generated")
         return swap(src, "  (UPat((Ops.RESHAPE, Ops.EXPAND), src=(UPat(), UPat(dtype=dtypes.ints+(dtypes.weakint, dtypes.void)))), lambda: True),",
                     "  reshape_generated.TENSOR_RULE,\n  expand_generated.TENSOR_RULE,")
-    src = change(name, src, direct=True, reuse_shape=True)
+    src = change(name, src, reuse_shape=True)
     if name == "movement.py":
         src = swap(src, "from tinygrad.uop.reshape_generated import MOVEMENT_RULES",
                    "from tinygrad.uop import reshape_generated, expand_generated")
         return swap(src, "  *MOVEMENT_RULES,", "  *reshape_generated.MOVEMENT_RULES,\n  *expand_generated.MOVEMENT_RULES,")
-    src = swap(src, "from tinygrad.uop.reshape_generated import _Predicate",
-               "from tinygrad.uop.reshape_generated import _Predicate as _R\n"
-               "  from tinygrad.uop.expand_generated import _Predicate as _E\n"
-               "  from typing import TypeAlias\n  _Predicate: TypeAlias = _R | _E")
-    if name == "upat.py":
-        return swap(src, "if TYPE_CHECKING: from tinygrad.uop.reshape_generated", "if TYPE_CHECKING:\n  from tinygrad.uop.reshape_generated")
     src = change(name, src, reuse_shape=True, op="EXPAND")
     if guarded:
         src = swap(src, "class PatternMatcher:", "from tinygrad.uop.consumer import active, Consumers\n\nclass PatternMatcher:")
@@ -77,7 +71,7 @@ def prepare(repo: Path, base: Path, *, policies: tuple[str, ...] = POLICIES) -> 
             (out / f"{op}_generated.py").write_text(source)
         if policy == "single":
             shutil.copyfile(HERE / "consumer.py", out / "consumer.py")
-        for name in ("ops.py", "spec.py", "movement.py", "upat.py"):
+        for name in ("ops.py", "spec.py", "movement.py"):
             path = out / name
             path.write_text(staged(name, path.read_text(), policy == "single"))
     return trees

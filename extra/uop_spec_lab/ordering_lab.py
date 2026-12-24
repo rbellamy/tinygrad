@@ -9,29 +9,9 @@ from lanes_lab import CONFIGS as CONFIGS, prepare_versions, stage_pair
 
 def stage(tree: Path) -> None:
     out = tree / "tinygrad/uop"
-    prior = "_R | _E | _P | _Pad | _Shrink | _Stack | _Index | _Cast | _Bitcast | _Load | _Store" if (out / "store_generated.py").exists() else ""
-    stage_pair(tree, ORDERING, prior)
+    stage_pair(tree, ORDERING)
     shutil.copyfile(HERE / "ordering_ops.py", out / "ordering_ops.py")
     header = "from tinygrad.uop import after_generated, barrier_generated\n"
-    p = out / "ops.py"
-    src = p.read_text()
-    for anchor, body in [
-        ("  if op in GroupOp.PassthroughDType:", """  if op is Ops.AFTER: return after_generated.infer_dtype(src)
-  if op is Ops.BARRIER: return barrier_generated.infer_dtype(src)
-"""),
-        ("      # late ops don't have shape", """      case Ops.AFTER: return after_generated.infer_shape(self.src)
-      case Ops.BARRIER: return barrier_generated.infer_shape(self.src)
-""")]:
-        src = swap(src, anchor, body + anchor)
-    for before, after in (("Ops.BACKEDGE | Ops.BARRIER | Ops.IF", "Ops.BACKEDGE | Ops.IF"),
-                          ("Ops.IF | Ops.BARRIER | Ops.SINK", "Ops.IF | Ops.SINK"),
-                          ("Ops.CONTIGUOUS_BACKWARD | Ops.AFTER |", "Ops.CONTIGUOUS_BACKWARD |")):
-        src = swap(src, before, after)
-    i = src.index("    if self.op is Ops.AFTER: return tuple(flatten(")
-    src = swap(src, src[i:src.index("    # UNSHARD ends", i)], """    if self.op is Ops.AFTER: return after_generated.ended_ranges(self.src)
-    if self.op is Ops.BARRIER: return barrier_generated.ended_ranges(self.src)
-""")
-    p.write_text(src + "\n" + header)
     p = out / "spec.py"
     src = p.read_text()
     src = swap(src, src[src.index("  # AFTER on Movement"):src.index("  # a NATIVE")], "  after_generated.TENSOR_RULE,\n\n")

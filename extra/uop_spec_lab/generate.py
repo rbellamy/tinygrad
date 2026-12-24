@@ -235,7 +235,8 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
         check(backend == "verified", n, f"{key} requires the verified backend")
         return emit_operation(n)
     window = key in WINDOWS
-    check(key in ("RESHAPE", "EXPAND", "PERMUTE", *WINDOWS) and tuple(env.values()) == active.get().signatures[key][0], n, "unsupported movement signature")
+    check(key in ("RESHAPE", "EXPAND", "PERMUTE", *WINDOWS) and tuple(env.values()) == active.get().signatures[key][0],
+          n, "unsupported movement signature")
     check(not window or backend == "verified", n, f"{key} requires the verified backend")
     permute = key == "PERMUTE"
     check(not permute or backend == "verified", n, "PERMUTE requires the verified backend")
@@ -310,20 +311,14 @@ def operation(n: Node, strategy: Strategy, backend: Backend) -> str:
     check(len(observations) == 1, n, "expected one observable sequence equation")
     check(bool(checks or clauses), n, "missing constraints")
     shape_types = "dtypes.ints + (dtypes.weakint, dtypes.void)"
-    if backend != "upat":
+    if backend == "uop":  # Historical direct-lowering control for RESHAPE and EXPAND.
         terms = [f"*_node(uop, Ops.{key}, {len(env)})"]
-        for i, kind in enumerate(env.values()):
-            if kind == "Shape" and window:
-                terms.append(f'_bind("arg{i}", uop.index({i}))')
-            elif kind == "Shape":
-                terms.append('UOp.native("{0}.dtype in {1}", fmt=True).call('
-                             f'uop.index({i}), UOp(Ops.PYLITERAL, arg=frozenset({shape_types})))')
-            if kind == "Axes":
-                terms.append(f'_bind("axes", uop.index({i}))')
+        terms.append('UOp.native("{0}.dtype in {1}", fmt=True).call('
+                     f'uop.index(1), UOp(Ops.PYLITERAL, arg=frozenset({shape_types})))')
         tensor_rule = UOP_HELPERS + predicate("structure_pattern", key, terms, []) + "\nTENSOR_RULE = (structure_pattern, structure)"
     else:
-        patterns = {"Tensor": "UPat()", "Shape": f"UPat(dtype={shape_types})"}
-        sources = ", ".join(patterns[k] for k in env.values())
+        patterns = {"Tensor": "UPat()", "Shape": f"UPat(dtype={shape_types})", "Axes": 'UPat(name="axes")'}
+        sources = ", ".join(f'UPat(name="arg{i}")' if window and k == "Shape" else patterns[k] for i, k in enumerate(env.values()))
         tensor_rule = f"TENSOR_RULE = (UPat(Ops.{key}, src=({sources})), structure)"
     if strategy in ("facts", "transitive"):
         if backend == "verified":
@@ -455,10 +450,11 @@ def structure(arg1: UOp, arg2: UOp) -> bool:
             if x[flat] != value:
                 return False
     return True'''
+    native = "UPat, " if backend != "uop" else ""
     return f'''"""Generated from {key.lower()}.tspec. Regenerate with python3 generate.py{flag}."""
 {"from typing import Callable" + chr(10) if backend != "upat" else ""}from tinygrad.dtype import dtypes
 from {"math" if backend == "verified" else "tinygrad.helpers"} import {imports}
-from tinygrad.uop.ops import GroupOp, Ops, UOp, {"UPat, " if backend == "upat" else ""}{"resolve, " if not permute else ""}{"shape_to_shape_arg, " if window else ""}sint
+from tinygrad.uop.ops import GroupOp, Ops, UOp, {native}{"resolve, " if not permute else ""}{"shape_to_shape_arg, " if window else ""}sint
 
 Shape = tuple[sint, ...]
 # The existing dtype dispatcher already implements y.dtype = x.dtype.
@@ -749,7 +745,7 @@ def law(n: Node, *, eliminate_dead: bool = True, strategy: Strategy = "independe
         children = ", ".join(pattern(arg) for arg in e.args)
         return f'UPat(Ops.{e.name}, src=({children}), name="{captures[e]}")'
 
-    match = lower_law(name, lhs, captures, retained) if backend != "upat" else f"pattern_{name} = {pattern(lhs)}"
+    match = lower_law(name, lhs, captures, retained) if backend == "uop" else f"pattern_{name} = {pattern(lhs)}"
     args = ", ".join(f"{v}: UOp" for v in (*captures.values(), *retained.values()))
     action = f"    return {output}"
     if strategy == "transitive" and rhs.args:
@@ -775,7 +771,8 @@ def rewrite_{name}({args}) -> UOp | None:
 '''
     return name, code
 
-def generate(text: str, *, base: Path = SPEC.parent, eliminate_dead: bool = True, strategy: Strategy = "independent", backend: Backend = "upat") -> str:
+def generate(text: str, *, base: Path = SPEC.parent, eliminate_dead: bool = True,
+             strategy: Strategy = "independent", backend: Backend = "upat") -> str:
     if backend not in ("upat", "uop", "verified"):
         raise ValueError(f"unknown backend {backend}")
     if backend == "verified" and strategy != "transitive":
@@ -824,7 +821,8 @@ def emit_module(tree: Node, eliminate_dead: bool, strategy: Strategy, backend: B
             check(name in laws and name not in enabled, n, f"unknown or duplicate orientation {name}")
             enabled.append(name)
     output += "".join(laws[name] for name in enabled)
-    annotation = ": list[tuple[_Predicate, Callable]]" if backend != "upat" else ""
+    matcher = "_Predicate" if backend == "uop" else "UPat"
+    annotation = f": list[tuple[{matcher}, Callable]]" if backend != "upat" else ""
     table = "SYMBOLIC_RULES" if tree[0][0].text in CONVERSIONS else "MOVEMENT_RULES"
     output += f"\n{table}{annotation} = [\n"
     output += "".join(f"    (pattern_{name}, rewrite_{name}),\n" for name in enabled)
