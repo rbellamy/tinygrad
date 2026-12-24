@@ -1,0 +1,138 @@
+"""Deterministic property campaigns for the UOp investigator. Run one compiler worker per process."""
+from __future__ import annotations
+import argparse, json, random
+from collections import Counter
+from collections.abc import Callable, Iterable, Iterator
+from dataclasses import asdict, dataclass, fields, replace
+from itertools import combinations
+from pathlib import Path
+from typing import Any, Generic, TypeVar
+
+from tinygrad import Device, UOp
+from tinygrad.uop.ops import PatternMatcher, UPat, graph_rewrite
+from tinygrad.uop.uir import render_uir
+from . import read_uir
+from .pipeline import harvest
+
+K = TypeVar("K",int,str)
+V = TypeVar("V")
+Capture = Callable[[K,str,UOp,UOp],None]
+
+
+@dataclass(frozen=True)
+class Input:
+    op: str
+    source: str
+    values: tuple[Any,...]
+
+
+S = TypeVar("S", bound=Input)
+
+
+@dataclass(frozen=True)
+class Outcome(Generic[V]):
+    """Subclasses add one field per execution path, all in the same units as expected."""
+    expected: V
+
+    def failures(self) -> tuple[str,...]:
+        return tuple(f.name for f in fields(self) if f.name!="expected" and getattr(self,f.name)!=self.expected)
+
+
+def samples(seed: int, rounds: int, draw: Callable[[random.Random,int],Iterable[S]]) -> Iterator[S]:
+    if rounds < 1: raise ValueError("Expected at least one round")
+    rng = random.Random(seed)
+    for i in range(rounds): yield from draw(rng,i)
+
+
+def shrink(sample: S, fails: Callable[[S],bool], *, chunk: int, simpler: Callable[[Any],Iterable[Any]]) -> S:
+    """Delete complete groups, then try domain-preserving replacements for each surviving element."""
+    if chunk < 1 or not sample.values or len(sample.values)%chunk: raise ValueError("Expected complete groups")
+    while len(sample.values)>chunk:
+        shorter = (replace(sample,values=tuple(x for i,x in enumerate(sample.values) if i not in indices))
+                   for indices in combinations(range(len(sample.values)),chunk))
+        found = next((s for s in shorter if fails(s)),None)
+        if found is None: break
+        sample = found
+    for i,x in enumerate(sample.values):
+        for value in simpler(x):
+            candidate = replace(sample,values=sample.values[:i]+(value,)+sample.values[i+1:])
+            if fails(candidate):
+                sample = candidate
+                break
+    return sample
+
+
+@dataclass(frozen=True)
+class Probe(Generic[K]):
+    label: str
+    paths: tuple[K,...]
+    focus: UPat
+    matcher: PatternMatcher
+    bottom_up: bool = False
+    accepts: Callable[[UOp,UOp],bool] = lambda src,dst: True
+
+    def observe(self, path: K, call: Callable[[],V], capture: Capture[K] | None) -> V:
+        if capture is None: return call()
+        with harvest(self.focus,self.matcher) as graphs: value = call()
+        for stage,src,dst in graphs:
+            if self.accepts(src,dst): capture(path,stage,src,dst)
+        return value
+
+
+def campaign(seed: int, rounds: int, save: Path | None, *, draw: Callable[[random.Random,int],Iterable[S]],
+             check: Callable[[S,Capture[K] | None],Outcome[Any]], probe: Probe[K],
+             minimize: Callable[[S,Callable[[S],bool]],S]) -> dict[str,Any]:
+    if save: save.mkdir()
+    cases, witnesses = [], []
+    counts: Counter[str] = Counter()
+    seen: set[tuple[str,str,tuple[str,...]]] = set()
+    graphs: dict[tuple[K,str,UOp,UOp],int] = {}
+    missing = 0
+    for i,sample in enumerate(samples(seed,rounds,draw)):
+        hits: dict[K,list[int]] = {path:[] for path in probe.paths}
+        def record(path: K, stage: str, src: UOp, dst: UOp) -> None:
+            key = path,stage,src,dst
+            if key not in graphs:
+                before,after = render_uir(src,False),render_uir(dst,False)
+                parsed = read_uir(before)
+                out = graph_rewrite(parsed,probe.matcher,bottom_up=probe.bottom_up)
+                if parsed is not src or out is not dst or read_uir(after) is not dst:
+                    raise RuntimeError(f"Cannot replay {stage} for case {i}")
+                number = graphs[key] = len(graphs)
+                if save:
+                    (save/f"{number}.before.uir").write_text(before+"\n")
+                    (save/f"{number}.after.uir").write_text(after+"\n")
+            hits[path].append(graphs[key])
+        try: result = check(sample,record)
+        except Exception as exc: raise RuntimeError(f"seed={seed} case={i} {sample}") from exc
+        missing += sum(not indices for indices in hits.values())
+        cases.append(dict(case=i,**asdict(sample),**asdict(result),graphs=hits))
+        failures = result.failures()
+        for f in fields(result):
+            if f.name!="expected": counts[f.name] += int(f.name in failures)
+        key = sample.op,sample.source,failures
+        if failures and key not in seen:
+            seen.add(key)
+            if check(sample,None)!=result: raise RuntimeError(f"Unstable or instrumentation-dependent result at case {i}")
+            reduced = minimize(sample,lambda s:check(s,None).failures()==failures)
+            actual = check(reduced,None)
+            if actual.failures()!=failures: raise RuntimeError(f"Unstable failure at case {i}")
+            witnesses.append(dict(case=i,**asdict(reduced),**asdict(actual),failures=failures))
+    if not cases: raise ValueError("Empty campaign")
+    return dict(seed=seed,rounds=rounds,device=Device.DEFAULT,cases=cases,mismatches=dict(counts),witnesses=witnesses,
+                captures=[{"id":n,probe.label:k[0],"stage":k[1]} for k,n in graphs.items()],missing=missing)
+
+
+def main(run: Callable[[int,int,Path | None],dict[str,Any]], description: str | None) -> None:
+    parser = argparse.ArgumentParser(description=description)
+    parser.add_argument("--seed",type=int,default=0)
+    parser.add_argument("--rounds",type=int,default=6)
+    parser.add_argument("--save",type=Path,help="New directory for report.json and replayable before/after UIR")
+    args = parser.parse_args()
+    if args.rounds<1: parser.error("--rounds must be positive")
+    report = run(args.seed,args.rounds,args.save)
+    if args.save: (args.save/"report.json").write_text(json.dumps(report,indent=2,allow_nan=False)+"\n")
+    print(f"{report['device']} seed={args.seed} cases={len(report['cases'])} mismatches={report['mismatches']}")
+    print(f"Unique pass replays={len(report['captures'])} missing observations={report['missing']}")
+    for witness in report["witnesses"]: print(json.dumps(witness))
+    raise SystemExit(2 if report["missing"] else int(bool(report["witnesses"])))
