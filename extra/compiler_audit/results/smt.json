@@ -1,0 +1,10 @@
+{
+  "z3": "4.13.3.0",
+  "results": [
+    "unsat",
+    "unsat",
+    "sat",
+    "sat",
+    "sat"
+  ]
+}

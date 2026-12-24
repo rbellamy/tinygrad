@@ -1,0 +1,50 @@
+{
+  "spec_fresh": {
+    "tensor": 2,
+    "kernel_graph": 1,
+    "index": 10,
+    "program": 1
+  },
+  "spec_schedule_hit": {
+    "tensor": 2,
+    "kernel_graph": 1,
+    "index": 10,
+    "program": 1
+  },
+  "spec_program_only": {
+    "tensor": 2,
+    "kernel_graph": 1,
+    "index": 10,
+    "program": 1
+  },
+  "spec_schedule_only": {
+    "tensor": 2,
+    "kernel_graph": 1,
+    "index": 10,
+    "program": 1
+  },
+  "bounds_fresh": {
+    "tensor": 2,
+    "kernel_graph": 1,
+    "index": 10,
+    "program": 1
+  },
+  "bounds_schedule_hit": {
+    "tensor": 2,
+    "kernel_graph": 1,
+    "index": 10,
+    "program": 1
+  },
+  "bounds_program_only": {
+    "tensor": 2,
+    "kernel_graph": 1,
+    "index": 10,
+    "program": 1
+  },
+  "bounds_schedule_only": {
+    "tensor": 2,
+    "kernel_graph": 1,
+    "index": 10,
+    "program": 1
+  }
+}

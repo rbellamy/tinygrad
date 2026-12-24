@@ -1,0 +1,46 @@
+{
+  "stock": {
+    "CUDA": [
+      "ld.global.f32\t%val_f32_0, [%bidx_u64_0+0];",
+      "ld.global.f32\t%val_f32_1, [%bidx_u64_1+0];",
+      "ld.global.f32\t%val_f32_2, [%bidx_u64_2+0];",
+      "ld.global.f32\t%val_f32_3, [%bidx_u64_3+0];"
+    ],
+    "AMD": [
+      "%v8 = load float, float* %v7, align 4",
+      "%v11 = load float, float* %v10, align 4",
+      "%v14 = load float, float* %v13, align 4",
+      "%v16 = load float, float* %v15, align 4"
+    ]
+  },
+  "proof": {
+    "CUDA": [
+      "ld.global.v4.f32\t{%val_f32_0, %val_f32_1, %val_f32_2, %val_f32_3}, [%bidx_u64_0+0];"
+    ],
+    "AMD": [
+      "%v7 = load <4 x float>, <4 x float>* %v6, align 4"
+    ]
+  },
+  "changed_per_kernel": {
+    "map": [
+      false
+    ],
+    "window": [
+      false
+    ],
+    "softmax": [
+      false,
+      false,
+      false
+    ],
+    "matmul": [
+      false
+    ],
+    "symbolic": [
+      false
+    ],
+    "conv": [
+      false
+    ]
+  }
+}

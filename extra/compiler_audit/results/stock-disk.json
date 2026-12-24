@@ -1,0 +1,21 @@
+{
+  "spec_cold": {},
+  "spec_upgrade": {
+    "linear_disk_hits": 1
+  },
+  "spec_repeat": {
+    "linear_disk_hits": 1
+  },
+  "bounds_cold": {
+    "tensor": 2,
+    "kernel_graph": 1,
+    "index": 10,
+    "program": 1
+  },
+  "bounds_upgrade": {
+    "linear_disk_hits": 1
+  },
+  "bounds_repeat": {
+    "linear_disk_hits": 1
+  }
+}

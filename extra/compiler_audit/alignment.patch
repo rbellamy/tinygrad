@@ -1,0 +1,42 @@
+--- a/tinygrad/codegen/late/coalesce.py
++++ b/tinygrad/codegen/late/coalesce.py
+@@ -1,4 +1,4 @@
+-import itertools, functools
++import itertools, functools, math
+ from collections import defaultdict
+ from dataclasses import replace
+ from tinygrad.dtype import dtypes, AddrSpace, Invalid, DType
+@@ -134,7 +134,7 @@
+
+   # build replacements
+   replacements = {}
+-  for (op,buf,_,_,ld_arg,_),offsets in memory.items():
++  for (op,buf,root,gate,ld_arg,_),offsets in memory.items():
+     # allowed lengths (copied in)
+     lengths = []
+     must_divide = True
+@@ -145,13 +145,22 @@
+       # TODO: a better way to get this than ctx
+       lengths = [8,4,2] if buf.dtype == dtypes.half and getenv("ALLOW_HALF8") else [4,2]
+     lengths.append(1)  # worst case, it's not folded
++    # A select of two multiples of k is a multiple of k. Prove it once per ungated load group.
++    factor = 1
++    if must_divide and op is Ops.LOAD and len(offsets) > 1 and gate is UOp.const(True) and root is not None and \
++       root.op is Ops.WHERE and root.dtype is dtypes.weakint and not any(x.is_invalid for x in root.backward_slice) and \
++       0 <= min(offsets) and 0 <= root.vmin <= root.vmax <= dtypes.int.max - max(offsets):
++      factor = math.gcd(root.src[1].const_factor(), root.src[2].const_factor())
+     # do the grouping
+     for _,group in itertools.groupby(enumerate(sorted(offsets.keys())), lambda x: x[1]-x[0]):
+-      full_grp = [offsets[x] for _,x in group]
++      positions = [x for _,x in group]
++      full_grp = [offsets[x] for x in positions]
+       while len(full_grp):
+         # the group starts at its first access's index, valid included
+         offset = full_grp[0][0].src[0].src[1]
+-        length = [l for l in lengths if l <= len(full_grp) and (not must_divide or offset.get_idx().divides(l) is not None)][0]
++        # For a width l, both the base and this group's displacement must be multiples of l.
++        known = math.gcd(factor, positions[-len(full_grp)]) if factor != 1 else 1
++        length = [l for l in lengths if l <= len(full_grp) and (not must_divide or known%l == 0 or offset.get_idx().divides(l) is not None)][0]
+         grp, full_grp = full_grp[:length], full_grp[length:]
+         assert op is not Ops.STORE or all(len(g) == 1 for g in grp), "attempting multiple stores"
+         if length == 1: continue

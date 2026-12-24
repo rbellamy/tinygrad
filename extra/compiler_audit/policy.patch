@@ -1,0 +1,23 @@
+--- a/tinygrad/codegen/__init__.py
++++ b/tinygrad/codegen/__init__.py
+@@ -528,9 +528,9 @@
+   return prg
+
+ # config affects generated programs and cache keys; context also carries compile-only behavior to workers
+-to_program_config = (NOOPT, EMULATED_DTYPES, USE_TC, IMAGE, DISABLE_FAST_IDIV, TRANSCENDENTAL, ALLOW_TF32,
++to_program_config = (SPEC, CHECK_OOB, NOOPT, EMULATED_DTYPES, USE_TC, IMAGE, DISABLE_FAST_IDIV, TRANSCENDENTAL, ALLOW_TF32,
+                      DEFAULT_FLOAT, DEFAULT_INT, TC_SELECT, TC_OPT, TC_MIN_GLOBALS)
+-to_program_context = (*to_program_config, SPEC, CHECK_OOB, DEBUG)
++to_program_context = (*to_program_config, DEBUG)
+ def to_program_key(ast:UOp, renderer:Renderer) -> tuple:
+   return (ast.key, type(renderer), renderer.target, *[x.value for x in to_program_config])
+
+@@ -623,7 +623,7 @@
+   (UPat(Ops.CALL, src=(UPat(Ops.LINEAR),), name="linear_call", allow_any_len=True), resolve_linear_call),
+ ])+pm_flatten_linear
+
+-schedule_config = (SPLIT_REDUCEOP, OPENPILOT_HACKS, FLOAT16, IMAGE, DEFAULT_FLOAT, DEFAULT_INT, RING, ALL2ALL, ALLREDUCE_CAST, NODE_NDEVS,
++schedule_config = (SPEC, CHECK_OOB, SPLIT_REDUCEOP, OPENPILOT_HACKS, FLOAT16, IMAGE, DEFAULT_FLOAT, DEFAULT_INT, RING, ALL2ALL, ALLREDUCE_CAST, NODE_NDEVS,
+                    MAX_KERNEL_BUFFERS, REDUCEOP_SPLIT_THRESHOLD, REDUCEOP_SPLIT_SIZE, RING_ALLREDUCE_THRESHOLD, LATE_ALLREDUCE)
+ # (body hash, schedule config) keys cache schedules; (what compiles, config) keys cache compiled LINEARs.
+ schedule_cache: dict[bytes|tuple, UOp] = {}
