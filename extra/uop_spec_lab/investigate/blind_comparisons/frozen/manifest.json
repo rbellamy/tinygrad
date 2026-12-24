@@ -1,0 +1,18 @@
+{
+  "python": "3.11.18",
+  "settings": {
+    "PARALLEL": "0",
+    "CCACHE": "0",
+    "SCACHE": "0",
+    "CACHELEVEL": "0",
+    "SPEC": "1",
+    "CHECK_OOB": "0",
+    "BEAM": "0",
+    "OMP_NUM_THREADS": "1",
+    "PYTHONHASHSEED": "0",
+    "UPAT_COMPILE": "1",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "sha256": "8837b990a9f5036801f8da5a7ebd95482c06fe648feaf4666f25b288037068e5"
+}
