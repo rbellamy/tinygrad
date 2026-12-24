@@ -1,0 +1,273 @@
+{
+  "supplied": {
+    "axes/-1": {
+      "trials": 12,
+      "tensor_error": null,
+      "shape_error": "ValueError invalid type for axis: -1",
+      "flags": [],
+      "errors": []
+    },
+    "axes/0": {
+      "trials": 12,
+      "tensor_error": null,
+      "shape_error": null,
+      "flags": [],
+      "errors": []
+    },
+    "axes/1": {
+      "trials": 12,
+      "tensor_error": null,
+      "shape_error": null,
+      "flags": [],
+      "errors": []
+    },
+    "axes/2": {
+      "trials": 12,
+      "tensor_error": null,
+      "shape_error": "ValueError invalid type for axis: 2",
+      "flags": [],
+      "errors": []
+    },
+    "invalid-op": {
+      "trials": 12,
+      "tensor_error": "RuntimeError UOp verification failed at 2 on Ops.REDUCE dtypes.i32 1 [(Ops.PARAM, dtypes.i32, ParamArg(0, dtypes.i32))] (Ops.SUB, 1)",
+      "shape_error": null,
+      "flags": [],
+      "errors": []
+    },
+    "source/single": {
+      "trials": 12,
+      "tensor_error": null,
+      "shape_error": null,
+      "flags": [],
+      "errors": []
+    },
+    "source/tuple": {
+      "trials": 12,
+      "tensor_error": null,
+      "shape_error": null,
+      "flags": [],
+      "errors": []
+    },
+    "pre-multi": {
+      "trials": 12,
+      "tensor_error": null,
+      "shape_error": null,
+      "flags": [],
+      "errors": []
+    },
+    "post-multi/0": {
+      "trials": 12,
+      "tensor_error": null,
+      "shape_error": null,
+      "flags": [],
+      "errors": []
+    },
+    "post-multi/1": {
+      "trials": 12,
+      "tensor_error": null,
+      "shape_error": null,
+      "flags": [],
+      "errors": []
+    }
+  },
+  "input": "%0 = param 1 slot=0 dtype=f16 device=[CPU CPU:1]\n%1 = range 2 slot=0 axis=DEVICE\n%2 = unshard %0 %1 axes=[0]\n%3 = cast %2 dtype=i32\n%4 = reduce %3 op=add pop=1",
+  "explicit_matcher": [
+    {
+      "cast": 0,
+      "with_reference": false,
+      "trials": [
+        {
+          "bottom_up": false,
+          "fired": [
+            "CAST -> UNSHARD at tinygrad/codegen/multi.py:227",
+            "REDUCE -> ALLREDUCE at tinygrad/codegen/multi.py:208"
+          ],
+          "flags": [],
+          "root_dtype": [
+            "dtypes.i32",
+            "dtypes.i32"
+          ],
+          "shape": [
+            "()",
+            "()"
+          ],
+          "reference": [
+            null,
+            null
+          ],
+          "result": "%0 = param 1 slot=0 dtype=f16 device=[CPU CPU:1]\n%1 = cast %0 dtype=i32\n%2 = reshape %1 []\n%3 = allreduce %2 op=add device=[CPU CPU:1]"
+        },
+        {
+          "bottom_up": true,
+          "fired": [
+            "CAST -> UNSHARD at tinygrad/codegen/multi.py:227",
+            "REDUCE -> ALLREDUCE at tinygrad/codegen/multi.py:208"
+          ],
+          "flags": [],
+          "root_dtype": [
+            "dtypes.i32",
+            "dtypes.i32"
+          ],
+          "shape": [
+            "()",
+            "()"
+          ],
+          "reference": [
+            null,
+            null
+          ],
+          "result": "%0 = param 1 slot=0 dtype=f16 device=[CPU CPU:1]\n%1 = cast %0 dtype=i32\n%2 = reshape %1 []\n%3 = allreduce %2 op=add device=[CPU CPU:1]"
+        }
+      ]
+    },
+    {
+      "cast": 0,
+      "with_reference": true,
+      "trials": [
+        {
+          "bottom_up": false,
+          "fired": [
+            "CAST -> UNSHARD at tinygrad/codegen/multi.py:227",
+            "REDUCE -> ALLREDUCE at tinygrad/codegen/multi.py:208"
+          ],
+          "flags": [],
+          "root_dtype": [
+            "dtypes.i32",
+            "dtypes.i32"
+          ],
+          "shape": [
+            "()",
+            "()"
+          ],
+          "reference": [
+            "2049",
+            "2049"
+          ],
+          "result": "%0 = param 1 slot=0 dtype=f16 device=[CPU CPU:1]\n%1 = cast %0 dtype=i32\n%2 = reshape %1 []\n%3 = allreduce %2 op=add device=[CPU CPU:1]"
+        },
+        {
+          "bottom_up": true,
+          "fired": [
+            "CAST -> UNSHARD at tinygrad/codegen/multi.py:227",
+            "REDUCE -> ALLREDUCE at tinygrad/codegen/multi.py:208"
+          ],
+          "flags": [],
+          "root_dtype": [
+            "dtypes.i32",
+            "dtypes.i32"
+          ],
+          "shape": [
+            "()",
+            "()"
+          ],
+          "reference": [
+            "2049",
+            "2049"
+          ],
+          "result": "%0 = param 1 slot=0 dtype=f16 device=[CPU CPU:1]\n%1 = cast %0 dtype=i32\n%2 = reshape %1 []\n%3 = allreduce %2 op=add device=[CPU CPU:1]"
+        }
+      ]
+    },
+    {
+      "cast": 1,
+      "with_reference": false,
+      "trials": [
+        {
+          "bottom_up": false,
+          "fired": [
+            "CAST -> UNSHARD at tinygrad/codegen/multi.py:227",
+            "REDUCE -> CAST at tinygrad/codegen/multi.py:208"
+          ],
+          "flags": [],
+          "root_dtype": [
+            "dtypes.i32",
+            "dtypes.i32"
+          ],
+          "shape": [
+            "()",
+            "()"
+          ],
+          "reference": [
+            null,
+            null
+          ],
+          "result": "%0 = param 1 slot=0 dtype=f16 device=[CPU CPU:1]\n%1 = cast %0 dtype=i32\n%2 = reshape %1 []\n%3 = cast %2 dtype=f16\n%4 = allreduce %3 op=add device=[CPU CPU:1]\n%5 = cast %4 dtype=i32"
+        },
+        {
+          "bottom_up": true,
+          "fired": [
+            "CAST -> UNSHARD at tinygrad/codegen/multi.py:227",
+            "REDUCE -> CAST at tinygrad/codegen/multi.py:208"
+          ],
+          "flags": [],
+          "root_dtype": [
+            "dtypes.i32",
+            "dtypes.i32"
+          ],
+          "shape": [
+            "()",
+            "()"
+          ],
+          "reference": [
+            null,
+            null
+          ],
+          "result": "%0 = param 1 slot=0 dtype=f16 device=[CPU CPU:1]\n%1 = cast %0 dtype=i32\n%2 = reshape %1 []\n%3 = cast %2 dtype=f16\n%4 = allreduce %3 op=add device=[CPU CPU:1]\n%5 = cast %4 dtype=i32"
+        }
+      ]
+    },
+    {
+      "cast": 1,
+      "with_reference": true,
+      "trials": [
+        {
+          "bottom_up": false,
+          "fired": [
+            "CAST -> UNSHARD at tinygrad/codegen/multi.py:227",
+            "REDUCE -> CAST at tinygrad/codegen/multi.py:208"
+          ],
+          "flags": [
+            "oracle-changed"
+          ],
+          "root_dtype": [
+            "dtypes.i32",
+            "dtypes.i32"
+          ],
+          "shape": [
+            "()",
+            "()"
+          ],
+          "reference": [
+            "2049",
+            "2048"
+          ],
+          "result": "%0 = param 1 slot=0 dtype=f16 device=[CPU CPU:1]\n%1 = cast %0 dtype=i32\n%2 = reshape %1 []\n%3 = cast %2 dtype=f16\n%4 = allreduce %3 op=add device=[CPU CPU:1]\n%5 = cast %4 dtype=i32"
+        },
+        {
+          "bottom_up": true,
+          "fired": [
+            "CAST -> UNSHARD at tinygrad/codegen/multi.py:227",
+            "REDUCE -> CAST at tinygrad/codegen/multi.py:208"
+          ],
+          "flags": [
+            "oracle-changed"
+          ],
+          "root_dtype": [
+            "dtypes.i32",
+            "dtypes.i32"
+          ],
+          "shape": [
+            "()",
+            "()"
+          ],
+          "reference": [
+            "2049",
+            "2048"
+          ],
+          "result": "%0 = param 1 slot=0 dtype=f16 device=[CPU CPU:1]\n%1 = cast %0 dtype=i32\n%2 = reshape %1 []\n%3 = cast %2 dtype=f16\n%4 = allreduce %3 op=add device=[CPU CPU:1]\n%5 = cast %4 dtype=i32"
+        }
+      ]
+    }
+  ]
+}
