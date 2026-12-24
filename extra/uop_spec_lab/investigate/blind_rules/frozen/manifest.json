@@ -1,0 +1,13 @@
+{
+  "python": "3.11.18",
+  "base": "7c9795785753af57f778c4aa66b2d4fd1a04f532",
+  "sha256": {
+    "plan.json": "eab5892bd52bf4e11b481858e549bf9148ec14ce20fb49dfb7352196e4f2e552",
+    "mode1.json": "0fd63ed23bce01e9a24365971c8362d3b2d597c7e6cf3a56f222201bea8fb19f",
+    "mode0.json": "0fd63ed23bce01e9a24365971c8362d3b2d597c7e6cf3a56f222201bea8fb19f"
+  },
+  "exit_codes": {
+    "0": 0,
+    "1": 0
+  }
+}
