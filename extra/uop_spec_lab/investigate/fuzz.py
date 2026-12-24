@@ -90,6 +90,17 @@ def opcode_coverage(ops: Iterable[Ops], pairs: Iterable[tuple[UOp,UOp]]) -> dict
     return dict(changed_graphs=changed,opcodes=counts)
 
 
+def replay(probe: Probe[Any], src: UOp, dst: UOp, save: Path | None, name: str) -> None:
+    before,after = render_uir(src,False),render_uir(dst,False)
+    parsed = read_uir(before)
+    out = graph_rewrite(parsed,probe.matcher,bottom_up=probe.bottom_up)
+    if parsed is not src or out is not dst or read_uir(after) is not dst:
+        raise RuntimeError(f"Cannot replay graph {name}")
+    if save:
+        (save/f"{name}.before.uir").write_text(before+"\n")
+        (save/f"{name}.after.uir").write_text(after+"\n")
+
+
 def campaign(seed: int, rounds: int, save: Path | None, *, draw: Callable[[random.Random,int],Iterable[S]],
              check: Callable[[S,Capture[K] | None],Outcome[Any]], probe: Probe[K],
              minimize: Callable[[S,Callable[[S],bool]],S]) -> dict[str,Any]:
@@ -104,15 +115,8 @@ def campaign(seed: int, rounds: int, save: Path | None, *, draw: Callable[[rando
         def record(path: K, stage: str, src: UOp, dst: UOp) -> None:
             key = path,stage,src,dst
             if key not in graphs:
-                before,after = render_uir(src,False),render_uir(dst,False)
-                parsed = read_uir(before)
-                out = graph_rewrite(parsed,probe.matcher,bottom_up=probe.bottom_up)
-                if parsed is not src or out is not dst or read_uir(after) is not dst:
-                    raise RuntimeError(f"Cannot replay {stage} for case {i}")
-                number = graphs[key] = len(graphs)
-                if save:
-                    (save/f"{number}.before.uir").write_text(before+"\n")
-                    (save/f"{number}.after.uir").write_text(after+"\n")
+                replay(probe,src,dst,save,str(len(graphs)))
+                graphs[key] = len(graphs)
             hits[path].append(graphs[key])
         try: result = check(sample,record)
         except Exception as exc: raise RuntimeError(f"seed={seed} case={i} {sample}") from exc
@@ -137,7 +141,8 @@ def campaign(seed: int, rounds: int, save: Path | None, *, draw: Callable[[rando
     return report
 
 
-def main(run: Callable[[int,int,Path | None],dict[str,Any]], description: str | None) -> None:
+def main(run: Callable[[int,int,Path | None],dict[str,Any]], description: str | None,
+         review: Callable[[dict[str,Any]],int] | None = None) -> None:
     parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--seed",type=int,default=0)
     parser.add_argument("--rounds",type=int,default=6)
@@ -150,4 +155,5 @@ def main(run: Callable[[int,int,Path | None],dict[str,Any]], description: str | 
     print(f"Unique pass replays={len(report['captures'])} missing observations={report['missing']}")
     if "coverage" in report: print(json.dumps(report["coverage"]))
     for witness in report["witnesses"]: print(json.dumps(witness))
-    raise SystemExit(2 if report["missing"] else int(bool(report["witnesses"])))
+    status = 2 if report["missing"] else int(bool(report["witnesses"]))
+    raise SystemExit(max(status,review(report)) if review else status)

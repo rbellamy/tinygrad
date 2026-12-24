@@ -8,13 +8,13 @@ from typing import Any
 
 from tinygrad import Context, Tensor, dtypes
 from tinygrad.codegen import prepare
-from tinygrad.uop.ops import Ops, UPat
-from . import fuzz
+from tinygrad.uop.ops import GroupOp, Ops, UPat
+from . import contracts, domains, fuzz, primitives
 
 Pair = tuple[int | str,int | str]
 Vector = tuple[int,...]
 REVERSE = {"lt":"gt", "gt":"lt", "le":"ge", "ge":"le", "eq":"eq", "ne":"ne"}
-PROBE = fuzz.Probe("variant",("mask","fused","swapped"),UPat((Ops.CMPLT,Ops.CMPNE,Ops.CMPEQ,Ops.WHERE)),
+PROBE = fuzz.Probe("variant",("mask","fused","swapped"),UPat(tuple(sorted(GroupOp.Comparison | {Ops.WHERE}))),
                    prepare.pm_views+prepare.earliest_rewrites,bottom_up=True)
 
 
@@ -31,14 +31,13 @@ class Result(fuzz.Outcome[Vector]):
 
 
 def draw(rng: random.Random, i: int) -> Iterator[Sample]:
-    # Nonfinite tokens are strings on disk. All generated integers in the float pool are exactly representable.
-    for source in ("i32","f32"):
-        edges: list[int | str] = ([-2**31,-1,0,1,2**31-1] if source=="i32" else ["nan","-inf","inf","-0.0",0])
-        left = edges+[rng.randint(-1000,1000) for _ in range(1+2*(i%3))]
+    # Keep the original public cohort fixed. Directed primitives use the full renderer/host intersection.
+    for dt in (dtypes.int32,dtypes.float32):
+        left = domains.pool(dt,rng,1+2*(i%3))
         rng.shuffle(left)
         right = rng.sample(left,len(left))
         for kind,rhs in (("pair",right),("self",left)):
-            for op in REVERSE: yield Sample(op,source+"-"+kind,tuple(zip(left,rhs,strict=True)))
+            for op in REVERSE: yield Sample(op,dt.name+"-"+kind,tuple(zip(left,rhs,strict=True)))
 
 
 def check(sample: Sample, capture: fuzz.Capture[str] | None = None) -> Result:
@@ -80,7 +79,20 @@ def shrink(sample: Sample, fails: Callable[[Sample],bool]) -> Sample:
 
 
 def campaign(seed: int, rounds: int, save: Path | None = None) -> dict[str,Any]:
-    return fuzz.campaign(seed,rounds,save,draw=draw,check=check,probe=PROBE,minimize=shrink)
+    report = fuzz.campaign(seed,rounds,save,draw=draw,check=check,probe=PROBE,minimize=shrink)
+    report["specification"] = contracts.audit(report["cases"],REVERSE)
+    report["directed"] = primitives.fill_gaps(report["coverage"],seed,save)
+    report["arity"] = domains.check_arity(PROBE.focus.op or ())
+    return report
 
 
-if __name__ == "__main__": fuzz.main(campaign,__doc__)
+def review(report: dict[str,Any]) -> int:
+    audit,directed,arity = report["specification"],report["directed"],report["arity"]
+    print("Specification",audit.get("comparisons",audit.get("reason")))
+    print("Directed probes",{k:v for k,v in directed.items() if k!="rows"})
+    print(f"Raw verifier   {len(arity['accepted_invalid'])} invalid arities accepted, {len(arity['rejected_valid'])} valid rejected")
+    if audit["status"]!="scored" or directed["errors"] or directed["missing"] or directed["unobserved"]: return 2
+    return int(bool(audit["examples"] or directed["mismatches"] or arity["accepted_invalid"] or arity["rejected_valid"]))
+
+
+if __name__ == "__main__": fuzz.main(campaign,__doc__,review)
