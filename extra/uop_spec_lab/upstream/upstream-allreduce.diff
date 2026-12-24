@@ -1,0 +1,25 @@
+diff --git a/test/runtime/test_allreduce.py b/test/runtime/test_allreduce.py
+index 1be4702..81b2aac 100644
+--- a/test/runtime/test_allreduce.py
++++ b/test/runtime/test_allreduce.py
+@@ -6,4 +6,9 @@ from test.helpers import KernelCountException, run_schedule
+
+ class TestRingAllReduce(unittest.TestCase):
++  def test_int_accumulation(self):
++    with Context(ALLREDUCE_CAST=1, SCACHE=0):
++      x = Tensor([-25, 137], device="CPU", dtype=dtypes.half).shard(("CPU", "CPU:1"), axis=0).realize()
++      self.assertEqual(x.prod(dtype=dtypes.int32).item(), -3425)
++
+   def test_hierarchy(self):
+     ds = tuple(f"CPU:{i}" for i in range(4))
+diff --git a/tinygrad/codegen/multi.py b/tinygrad/codegen/multi.py
+index 3a9be49..10d141b 100644
+--- a/tinygrad/codegen/multi.py
++++ b/tinygrad/codegen/multi.py
+@@ -101,5 +101,5 @@ def reduce_multi(root:UOp, multi:UOp):
+     assert all(ax < num_axes for ax in multi.arg), f"partial allreduce not supported for multi-axis sharding {multi.arg}"
+     # all sharded axes are reduced: full allreduce
+-    if ALLREDUCE_CAST and multi.src[0].op is Ops.CAST and multi.src[0].src[0].dtype in (dtypes.bfloat16, dtypes.half):
++    if ALLREDUCE_CAST and dtypes.is_float(local.dtype) and multi.src[0].op is Ops.CAST and multi.src[0].src[0].dtype in (dtypes.bfloat16, dtypes.half):
+       orig_dtype = multi.src[0].src[0].dtype
+       return local.cast(orig_dtype).allreduce(op, multi.device).cast(local.dtype)

@@ -16,7 +16,7 @@ python3.11 -m "$lab" --rule inline:1 --case deps/1/1
 python3.11 -m "$lab" --rule inline:1 --case deps/1/1 --repro
 ```
 
-1. **Locate the contract.** The inventory lists native groups, direct mentions in [tinyspec.tex](../../../spec/tinyspec.tex), the optional lab contract and rule indices in six matchers and two verifiers. An index is local to this revision. Use `--json` for pattern locations. The inventory covers registered root patterns. It can miss nested uses or dynamically constructed matchers.
+1. **Locate the contract.** The inventory lists native groups, direct mentions in [tinyspec.tex](../../../spec/tinyspec.tex), the optional lab contract and rule indices in seven matchers and two verifiers. An index is local to this revision. Use `--json` for pattern locations. The inventory covers registered root patterns. It can miss nested uses or dynamically constructed matchers.
 2. **Narrow to a binding.** The second command selects the UPat at position 1 of [pm_inline_calls](../../../tinygrad/codegen/prepare.py#L177). It accepts extra dependencies but binds just the value and the first SINK. The graph still has its other operands. Node numbers for bindings and uses refer to topological positions, including constants. Compact UIR omits inline literals from its numbering.
 3. **Check both orders.** The input has two observable destination slots. The result retains only slot zero. The callback location is reported when a rule actually returns a new node. Compare `--case deps/1/0` with no tail or `AFTER --case deps/0/1` with a direct first write. The prior [runtime witness](../results/ordering-results.md) establishes that this can leave the second buffer stale.
 4. **Reproduce outside the lab.** The third command prints Python that imports only stock tinygrad. It verifies the input, runs the full selected matcher in both orders and prints the resulting UIR or exception. It checks the UIR round trip before export. It does not run arbitrary graphs on a device or package custom oracles.
@@ -30,7 +30,23 @@ python3.11 -m "$lab" FDIV --case alu/FDIV/2
 python3.11 -m "$lab" --uir my_graph.uir --pass simple
 ```
 
-Choose `--pass` from movement, simple, symbolic, invalid, inline or barriers. Without an override, each built-in case supplies its intended matcher. A concrete UIR graph tries each matcher independently. Plain UIR does not accept embedded Python literals. Use trusted local graphs. The CLI uses tinygrad's native parser and compiler, without a sandbox.
+Choose `--pass` from movement, simple, symbolic, invalid, inline, barriers or multi. Without an override, each built-in case supplies its intended matcher. A concrete UIR graph tries the first six matchers independently. Select multi explicitly for prepared multi-device graphs. Plain UIR does not accept embedded Python literals. Use trusted local graphs. The CLI uses tinygrad's native parser and compiler, without a sandbox.
+
+## Read coverage
+
+The CLI and `Report.coverage()` separate matching fixtures, completed trials, focused rewrites, before/after value comparisons and observed pipeline boundaries. A workload can pass its end-to-end NumPy check without exercising the selection. A null boundary count means no workload ran. Zero means the trace saw no match.
+
+The status describes the strongest evidence anywhere in the selection. For a broad scan inspect individual subjects before drawing conclusions. `unexercised` means no trials or matched boundaries. `observed-only` means the trace saw the selection. `trial-only` means a trial completed without a focused rewrite. `rewrite-observed` means a focused rewrite ran. `value-compared` counts completed focused trials with an oracle or scalar comparison on the enclosing graph. The comparison can fail. Inspect the flags and incomplete count independently.
+
+## Fuzz partition invariance
+
+[Results and replay instructions](partition.md) · [Seeded campaign](partition.py) · [Isolated regression and guard](../upstream/upstream-allreduce.diff)
+
+```bash
+DEV=CPU:LLVM python3.11 -m extra.uop_spec_lab.investigate.partition --seed 0 --rounds 6
+```
+
+The reduction campaign executes public Tensor programs and captures their real preparation graphs. It returns a failure status on the pinned compiler. Arbitrary UIR inputs remain rewrite-only.
 
 ## Work in Python
 

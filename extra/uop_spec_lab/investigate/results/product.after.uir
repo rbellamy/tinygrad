@@ -1,0 +1,13 @@
+%0 = extern 1 slot=0 dtype=i32 device=CPU
+%1 = reshape %0 []
+%2 = range 2 slot=0 axis=DEVICE
+%3 = extern 1 %2 slot=1 dtype=f16 device=[CPU CPU:1]
+%4 = cast %3 dtype=i32
+%5 = reshape %4 []
+%6 = cast %5 dtype=f16
+%7 = allreduce %6 op=mul device=[CPU CPU:1]
+%8 = cast %7 dtype=i32
+%9 = mselect %8 index=0
+%10 = store %1 %9
+%11 = after %1 %10
+%12 = sink %11
