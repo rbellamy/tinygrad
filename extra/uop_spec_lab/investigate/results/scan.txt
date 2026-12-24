@@ -1,0 +1,58 @@
+Scan covers 46 distinct opcodes. Use --json for the rule inventory.
+
+152 matching graphs, 304 trials, 252 graph changes, 323 rewrites on matching nodes
+  10 rewrite errors, 0 input tensor check failures
+
+Signals for review on these graphs. Other nodes can cause a change.
+  invalid-shape-erased   16 trials across 11 graphs
+  view/0/4   movement   bottom_up=True
+    Input shape   ValueError bad reshape: (0,) -> (4,)
+    shape   None -> (0, 1)
+    shape_error   ValueError bad reshape: (0,) -> (4,) -> None
+    Applied   RESHAPE -> RESHAPE at tinygrad/uop/movement.py:10
+    Next   Determine whether the pass requires validated input. Try to reach this graph from the Tensor API.
+  volatile-access-lost   12 trials across 6 graphs
+  access/1/1/copy   symbolic   bottom_up=False
+    op   STORE -> NOOP
+    shape   () -> None
+    accesses   {'volatile LOAD PARAM[0]': 1, 'volatile STORE PARAM[0]': 1} -> {}
+    Applied   STORE -> AFTER at tinygrad/uop/symbolic.py:476 | AFTER -> AFTER at tinygrad/uop/symbolic.py:341 | AFTER -> NOOP at tinygrad/uop/symbolic.py:346
+    Next   Inspect emitted loads and stores with volatility on and off.
+  shape-changed   10 trials across 5 graphs
+  fallback/0/0   invalid   bottom_up=False
+    op   LOAD -> PARAM
+    shape   () -> (4,)
+    accesses   {'LOAD PARAM[0]': 1} -> {}
+    Applied   LOAD -> PARAM at tinygrad/uop/symbolic.py:113
+    Next   Compare the address coordinates and fallback shape. Check a same-shape control.
+  scalar-changed   8 trials across 6 graphs
+  round/u8/256   simple   bottom_up=True
+    scalar   0 -> 256
+    Applied   CAST -> CAST at tinygrad/uop/symbolic.py:159
+    Next   Compare the two traversal orders and execute a typed consumer on both backends.
+  write-count-decreased   4 trials across 2 graphs
+  deps/1/1   inline   bottom_up=False
+    accesses   {'STORE PARAM[0]': 1, 'STORE PARAM[1]': 1} -> {'STORE PARAM[0]': 1}
+    Applied   AFTER -> AFTER at tinygrad/codegen/prepare.py:179
+    Next   Read every destination after execution. Compare direct and grouped dependencies.
+  dtype-changed   2 trials across 1 graphs
+  rows/f16/0   movement   bottom_up=False
+    op   STACK -> PARAM
+    dtype   dtypes.f32 -> dtypes.f16
+    Applied   STACK -> PARAM at tinygrad/uop/movement.py:17
+    Next   Test a downstream operation that exposes promotion or intermediate rounding.
+  unprotected-local-path   2 trials across 1 graphs
+  local/system   barriers   bottom_up=False
+    Next   Check the participating lanes and aliasing, then inspect emitted fence and workgroup instructions.
+
+Rewrite errors   {'ValueError': 6, 'KeyError': 4}
+  view/0/4   movement   bottom_up=False
+    Rewrite stopped with ValueError bad reshape: (0,) -> (4,)
+    RESHAPE rule at tinygrad/uop/movement.py:12 -> <lambda> at tinygrad/uop/movement.py:12 -> shape at tinygrad/uop/ops.py:424 -> __get__ at tinygrad/uop/ops.py:223 -> _shape at tinygrad/uop/ops.py:395
+    Input shape   ValueError bad reshape: (0,) -> (4,)
+  alu/FDIV/1   simple   bottom_up=False
+    Rewrite stopped with KeyError Ops.FDIV
+    FDIV rule at tinygrad/uop/symbolic.py:164 -> fold_const_alu at tinygrad/uop/symbolic.py:31 -> exec_alu at tinygrad/uop/ops.py:1428
+    Next   Reproduce outside the lab with the original matcher. Verify which pass admits this input.
+
+Repeat with --case NAME to see both orders, bindings and UIR. Use --json for every trial.

@@ -1,5 +1,7 @@
 # UOp specification lab
 
+**[Investigate a UOp or UPat](investigate/README.md)** with native tinygrad matchers, before and after graphs, standalone reproducers, workload traces and calibration against prior findings. From the repository root, start with `python3.11 -m extra.uop_spec_lab.investigate AFTER`.
+
 Check shape and dtype contracts and generate structural checks and rewrites for all five members of [GroupOp.Movement](../../tinygrad/uop/__init__.py), plus [STACK](spec/stack.tspec), [INDEX](spec/index.tspec), [CAST](spec/cast.tspec), [BITCAST](spec/bitcast.tspec), [LOAD](spec/load.tspec), [STORE](spec/store.tspec), [AFTER](spec/after.tspec) and [BARRIER](spec/barrier.tspec). The [RESHAPE](spec/reshape.tspec), [EXPAND](spec/expand.tspec), [PERMUTE](spec/permute.tspec), [PAD](spec/pad.tspec) and [SHRINK](spec/shrink.tspec) specifications share a parser and generator. [Read the original RESHAPE measurements and proof limits](results/reshape-transitivity.md).
 
 This directory is an opt-in lab. The installer stages copies of the tinygrad package in temporary directories. The default compiler in the checkout stays unchanged.

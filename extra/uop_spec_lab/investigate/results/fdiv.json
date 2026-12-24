@@ -1,0 +1,133 @@
+{
+  "operations": {
+    "FDIV": {
+      "groups": [
+        "ALU",
+        "All",
+        "Binary",
+        "Broadcastable",
+        "Elementwise"
+      ],
+      "tex": [
+        202
+      ],
+      "contract": null,
+      "rules": {
+        "simple": {
+          "3": "tinygrad/uop/symbolic.py:96",
+          "4": "tinygrad/uop/symbolic.py:97",
+          "5": "tinygrad/uop/symbolic.py:98",
+          "41": "tinygrad/uop/symbolic.py:163",
+          "42": "tinygrad/uop/symbolic.py:164",
+          "43": "tinygrad/uop/symbolic.py:165"
+        },
+        "symbolic": {
+          "3": "tinygrad/uop/symbolic.py:96",
+          "4": "tinygrad/uop/symbolic.py:97",
+          "5": "tinygrad/uop/symbolic.py:98",
+          "41": "tinygrad/uop/symbolic.py:163",
+          "42": "tinygrad/uop/symbolic.py:164",
+          "43": "tinygrad/uop/symbolic.py:165",
+          "96": "tinygrad/uop/symbolic.py:289",
+          "115": "tinygrad/uop/symbolic.py:334",
+          "124": "tinygrad/uop/weak.py:96"
+        },
+        "invalid": {
+          "3": "tinygrad/uop/symbolic.py:96",
+          "4": "tinygrad/uop/symbolic.py:97",
+          "5": "tinygrad/uop/symbolic.py:98"
+        },
+        "tensor": {
+          "31": "tinygrad/uop/spec.py:71"
+        },
+        "program": {
+          "0": "tinygrad/uop/spec.py:201",
+          "1": "tinygrad/uop/spec.py:203",
+          "2": "tinygrad/uop/spec.py:204",
+          "18": "tinygrad/uop/spec.py:71"
+        }
+      }
+    }
+  },
+  "settings": {
+    "SPEC": 1,
+    "CHECK_OOB": 0
+  },
+  "matches": {
+    "alu/FDIV/2": [
+      {
+        "node": 4,
+        "op": "FDIV",
+        "consumers": 0,
+        "uses": [],
+        "bindings": [
+          {}
+        ]
+      }
+    ]
+  },
+  "trials": [
+    {
+      "case": "alu/FDIV/2",
+      "stage": "simple",
+      "bottom_up": false,
+      "before": {
+        "op": "FDIV",
+        "dtype": "dtypes.f32",
+        "shape": "()",
+        "shape_error": null,
+        "tensor_error": null,
+        "program_error": null,
+        "scalar": null,
+        "oracle": null,
+        "accesses": {},
+        "barriers": [],
+        "uir": "%0 = cast 2.0 dtype=f32\n%1 = cast 1.0 dtype=f32\n%2 = fdiv %0 %1",
+        "errors": {}
+      },
+      "after": null,
+      "fired": [],
+      "focused": 0,
+      "failure_at": [
+        "FDIV rule at tinygrad/uop/symbolic.py:164",
+        "fold_const_alu at tinygrad/uop/symbolic.py:31",
+        "exec_alu at tinygrad/uop/ops.py:1428"
+      ],
+      "changed": false,
+      "flags": [],
+      "error": "KeyError Ops.FDIV"
+    },
+    {
+      "case": "alu/FDIV/2",
+      "stage": "simple",
+      "bottom_up": true,
+      "before": {
+        "op": "FDIV",
+        "dtype": "dtypes.f32",
+        "shape": "()",
+        "shape_error": null,
+        "tensor_error": null,
+        "program_error": null,
+        "scalar": null,
+        "oracle": null,
+        "accesses": {},
+        "barriers": [],
+        "uir": "%0 = cast 2.0 dtype=f32\n%1 = cast 1.0 dtype=f32\n%2 = fdiv %0 %1",
+        "errors": {}
+      },
+      "after": null,
+      "fired": [],
+      "focused": 0,
+      "failure_at": [
+        "FDIV rule at tinygrad/uop/symbolic.py:164",
+        "cached_bpm_rewrite at tinygrad/uop/ops.py:1779",
+        "fold_const_alu at tinygrad/uop/symbolic.py:31",
+        "exec_alu at tinygrad/uop/ops.py:1428"
+      ],
+      "changed": false,
+      "flags": [],
+      "error": "KeyError Ops.FDIV"
+    }
+  ],
+  "pipeline": null
+}

@@ -1,0 +1,240 @@
+{
+  "stock": {
+    "signatures": {
+      "deps/1/2": {
+        "expected": 1,
+        "observed": 1,
+        "flags": [
+          "write-count-decreased"
+        ],
+        "passed": true
+      },
+      "local/system": {
+        "expected": [
+          "system"
+        ],
+        "observed": [
+          "system"
+        ],
+        "flags": [
+          "unprotected-local-path"
+        ],
+        "passed": true
+      },
+      "rows/f16/0": {
+        "expected": "dtypes.f16",
+        "observed": "dtypes.f16",
+        "flags": [
+          "dtype-changed"
+        ],
+        "passed": true
+      },
+      "access/1/1/copy": {
+        "expected": false,
+        "observed": false,
+        "flags": [
+          "volatile-access-lost"
+        ],
+        "passed": true
+      },
+      "access/0/2/left": {
+        "expected": "(5,)",
+        "observed": "(5,)",
+        "flags": [
+          "shape-changed"
+        ],
+        "passed": true
+      },
+      "fallback/0/0": {
+        "expected": false,
+        "observed": false,
+        "flags": [
+          "shape-changed"
+        ],
+        "passed": true
+      },
+      "bytes/3/u32": {
+        "expected": false,
+        "observed": false,
+        "flags": [
+          "invalid-shape-erased"
+        ],
+        "passed": true
+      },
+      "lane/u8/raw/0": {
+        "expected": "256",
+        "observed": "256",
+        "flags": [
+          "scalar-changed"
+        ],
+        "passed": true
+      },
+      "lane/f16/raw/0": {
+        "expected": "2049",
+        "observed": "2049",
+        "flags": [
+          "scalar-changed"
+        ],
+        "passed": true
+      },
+      "round/u8/257": {
+        "expected": "257",
+        "observed": "257",
+        "flags": [
+          "scalar-changed"
+        ],
+        "passed": true
+      },
+      "round/f16/2049.0": {
+        "expected": "2049.0",
+        "observed": "2049.0",
+        "flags": [
+          "scalar-changed"
+        ],
+        "passed": true
+      },
+      "round/i32/1.5": {
+        "expected": "1.5",
+        "observed": "1.5",
+        "flags": [
+          "scalar-changed"
+        ],
+        "passed": true
+      }
+    },
+    "controls": {
+      "deps/0/2": true,
+      "deps/1/0": true,
+      "local/group": true,
+      "local/none": true,
+      "lane/u8/normal/0": true,
+      "lane/f16/normal/0": true,
+      "access/0/1/copy": true,
+      "access/0/1/left": true,
+      "access/1/1/write": true,
+      "fallback/0/1": true,
+      "rows/f32/0": true,
+      "bytes/4/u32": true,
+      "round/u8/255": true,
+      "round/f16/2048.0": true,
+      "round/i32/1.0": true,
+      "view/6/6": true,
+      "axes/210": true
+    },
+    "total_trials": 304,
+    "flagged_trials": 50,
+    "rewrite_errors": 10
+  },
+  "repaired": {
+    "signatures": {
+      "deps/1/2": {
+        "expected": 3,
+        "observed": 3,
+        "flags": [],
+        "passed": true
+      },
+      "local/system": {
+        "expected": [
+          "system",
+          "workgroup"
+        ],
+        "observed": [
+          "system",
+          "workgroup"
+        ],
+        "flags": [],
+        "passed": true
+      },
+      "rows/f16/0": {
+        "expected": "dtypes.f32",
+        "observed": "dtypes.f32",
+        "flags": [],
+        "passed": true
+      },
+      "access/1/1/copy": {
+        "expected": true,
+        "observed": true,
+        "flags": [],
+        "passed": true
+      },
+      "access/0/2/left": {
+        "expected": "()",
+        "observed": "()",
+        "flags": [],
+        "passed": true
+      },
+      "fallback/0/0": {
+        "expected": true,
+        "observed": true,
+        "flags": [],
+        "passed": true
+      },
+      "bytes/3/u32": {
+        "expected": true,
+        "observed": true,
+        "flags": [],
+        "passed": true
+      },
+      "lane/u8/raw/0": {
+        "expected": "0",
+        "observed": "0",
+        "flags": [],
+        "passed": true
+      },
+      "lane/f16/raw/0": {
+        "expected": "2048",
+        "observed": "2048",
+        "flags": [],
+        "passed": true
+      },
+      "round/u8/257": {
+        "expected": "1",
+        "observed": "1",
+        "flags": [],
+        "passed": true
+      },
+      "round/f16/2049.0": {
+        "expected": "2048.0",
+        "observed": "2048.0",
+        "flags": [],
+        "passed": true
+      },
+      "round/i32/1.5": {
+        "expected": "1.0",
+        "observed": "1.0",
+        "flags": [],
+        "passed": true
+      }
+    },
+    "controls": {
+      "deps/0/2": true,
+      "deps/1/0": true,
+      "local/group": true,
+      "local/none": true,
+      "lane/u8/normal/0": true,
+      "lane/f16/normal/0": true,
+      "access/0/1/copy": true,
+      "access/0/1/left": true,
+      "access/1/1/write": true,
+      "fallback/0/1": true,
+      "rows/f32/0": true,
+      "bytes/4/u32": true,
+      "round/u8/255": true,
+      "round/f16/2048.0": true,
+      "round/i32/1.0": true,
+      "view/6/6": true,
+      "axes/210": true
+    },
+    "total_trials": 304,
+    "flagged_trials": 6,
+    "rewrite_errors": 10
+  },
+  "outside_scope": [
+    "public EXPAND negative prefix",
+    "public RESHAPE zero-product inference",
+    "public PAD/SHRINK pair length",
+    "raw window rank truncation",
+    "loop-end barrier insertion",
+    "verification cache policy"
+  ]
+}
