@@ -1,0 +1,72 @@
+{
+  "modes": {
+    "1": {
+      "expanded-corpus.json": {
+        "file": "expanded-corpus.json",
+        "sha256": "846e3630176d896d988c955f3789909d21c02a212d6f77a2399484724a90efa3"
+      },
+      "expanded-train.json": {
+        "file": "expanded-train.json",
+        "sha256": "70ce1c4c8d130614144303c70fd47dbe0a78a2e53d03cf089859b78bca546346"
+      },
+      "expanded.json": {
+        "file": "expanded.json",
+        "sha256": "3e5a5b602bb213bb139df4e1d964bb0af0573e6af403b5dc998e9f59be4df8d8"
+      },
+      "learned.json": {
+        "file": "learned.json",
+        "sha256": "174ef810fa587014ad6e656c9e0871e47184a83698653b382c4c04aa4878df66"
+      },
+      "learned_expanded.json": {
+        "file": "learned_expanded.json",
+        "sha256": "6955d5aa3e735a2d84e2920de998ec18bb4f34f4e1eeb2f6110bfb8d08b23497"
+      },
+      "related-corpus.json": {
+        "file": "related-corpus.json",
+        "sha256": "638de2df2c6bc37d34c71ec2a070af22de40fe733fb7965d9c0a64282845f89f"
+      },
+      "related-train.json": {
+        "file": "related-train.json",
+        "sha256": "c2f54ef70ccf1ff0c0464f0f3f3eb8b4e8221882945a938648e2fab94bcba306"
+      },
+      "related.json": {
+        "file": "related.json",
+        "sha256": "3b18c4151d4e0bdbead72c6c93a1f20dcaf81c98ab3b6b8777de300b8799bb29"
+      }
+    },
+    "0": {
+      "expanded-corpus.json": {
+        "file": "expanded-corpus.json",
+        "sha256": "846e3630176d896d988c955f3789909d21c02a212d6f77a2399484724a90efa3"
+      },
+      "expanded-train.json": {
+        "file": "expanded-train.json",
+        "sha256": "70ce1c4c8d130614144303c70fd47dbe0a78a2e53d03cf089859b78bca546346"
+      },
+      "expanded.json": {
+        "file": "expanded.json",
+        "sha256": "3e5a5b602bb213bb139df4e1d964bb0af0573e6af403b5dc998e9f59be4df8d8"
+      },
+      "learned.json": {
+        "file": "learned.json",
+        "sha256": "174ef810fa587014ad6e656c9e0871e47184a83698653b382c4c04aa4878df66"
+      },
+      "learned_expanded.json": {
+        "file": "learned_expanded.json",
+        "sha256": "6955d5aa3e735a2d84e2920de998ec18bb4f34f4e1eeb2f6110bfb8d08b23497"
+      },
+      "related-corpus.json": {
+        "file": "related-corpus.json",
+        "sha256": "638de2df2c6bc37d34c71ec2a070af22de40fe733fb7965d9c0a64282845f89f"
+      },
+      "related-train.json": {
+        "file": "related-train.json",
+        "sha256": "c2f54ef70ccf1ff0c0464f0f3f3eb8b4e8221882945a938648e2fab94bcba306"
+      },
+      "related.json": {
+        "file": "related.json",
+        "sha256": "3b18c4151d4e0bdbead72c6c93a1f20dcaf81c98ab3b6b8777de300b8799bb29"
+      }
+    }
+  }
+}
