@@ -45,7 +45,7 @@ def test_followup_preserved_all_contrasts() -> None:
     manual = json.loads((HERE/"manual.json").read_text())
     reference = {f"{r['rule']}/{r['label']}" for r in manual if not r["expect"]}
     assert len(reference)==10
-    for name in ("frozen","followup","retained"):
+    for name in ("frozen","followup","retained","balanced"):
         folder = HERE/name
         manifest = json.loads((folder/"manifest.json").read_text())
         assert manifest["modes"]["0"]==manifest["modes"]["1"]
@@ -59,7 +59,7 @@ def test_followup_preserved_all_contrasts() -> None:
             assert set(score["features"])<=reference
             assert score["controls"]==21 and sum(score["sources"].values())==3456
             if name=="frozen": assert score["per_seed"]==[2,2,2]
-            if name=="retained":
+            if name in ("retained","balanced"):
                 assert set(score["features"])==reference
                 assert score["per_seed"]==[10,10,10] and score["attribution"]=={"prefix":30}
             for g in data["groups"].values():
@@ -77,7 +77,7 @@ def test_followup_preserved_all_contrasts() -> None:
                     assert a[2]=="replace" and a[3]==int(rule) and b[2]=="decline"
                     assert sum(x!=y for x,y in zip(a[0],b[0],strict=True))==1
                     assert v["first"]==max(v["yes"],v["no"])+1
-                    if name=="retained":
+                    if name in ("retained","balanced"):
                         assert v["first"]<=19 and r["sources"][v["yes"]]==r["sources"][v["no"]]=="replay"
 
 
@@ -94,3 +94,17 @@ def test_scored_inputs_never_enter_training() -> None:
                 for entries in db["targets"].values():
                     assert len({u for e in entries for u in e["graphs"]})<=32
                     assert all(e["source"].split("/")[1]=="11" for e in entries)
+
+
+def test_branch_feasibility_and_budget() -> None:
+    runs = json.loads((HERE/"branches.json").read_text())
+    for arm in ("balanced","balanced_expanded"):
+        training = json.loads((HERE/f"balanced/{arm}-train.json").read_text())
+        assert training["training"] and len(training["groups"])==9
+        for g in training["groups"].values():
+            assert list(g["runs"])==["11"] and not g["runs"]["11"]["errors"]
+            assert len(g["runs"]["11"]["probes"])==128
+        assert len(runs[arm])==10
+        for witnesses in runs[arm].values():
+            assert set(witnesses)=={"19","47","83","113","137","173"}
+            assert max(witnesses.values())<=19

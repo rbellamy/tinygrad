@@ -67,3 +67,11 @@ def test_cover_preserves_distinct_values_with_identical_topology() -> None:
              sources=["mutation"]*3+["search"])
     pairs = contrast_cover(s,r,"test")
     assert len(pairs)==2 and set(unique(pairs))=={validated(s.build(pt)) for pt in pts[:3]}
+
+
+def test_correlated_gate_is_actually_constant() -> None:
+    from extra.uop_spec_lab.investigate.integer import varies
+    v = UOp.variable("v",-1,1)
+    assert not varies(v<v)
+    assert varies(v<UOp.const(1))
+    assert not varies(v<UOp.const(-1))

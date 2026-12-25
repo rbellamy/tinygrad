@@ -24,6 +24,10 @@ The [sampler](sampling.py) can preserve useful examples, prioritize new graph st
 
 Run `PYTHONPATH=. python3.11 -m extra.uop_spec_lab.investigate.corpus_study.run` to exercise the four guarded CMPLT rules and both general DIV/MOD cases. The [persistent corpus](corpus.py) starts with [192 learned graphs](corpus_study/frozen/learned.json). It keeps pairs together, reruns both sides, reports changes, and saves a refreshed snapshot. Use `--save /tmp/trial` for the exact starting inputs and observations. See the [comparison and replay instructions](corpus_study/README.md).
 
+## Test transfer to a new UPat family
+
+The [WHERE study](blind_transfer/README.md) compares starting cold, transplanting compatible UOps from the previous 192 graphs and learning from a separate WHERE run. The [relation generator](relations.py) can reuse a condition in a branch and build two expressions from the same value. The [final corpus](blind_transfer/balanced/related-corpus.json) covers all ten manual contrasts with both branch choices feasible. Use a fresh process for the rerun.
+
 ## Walk through a finding
 
 Run these commands from the fork root with Python 3.11. Use the ordinary tinygrad checkout. The first steps need no generator or external parser.
