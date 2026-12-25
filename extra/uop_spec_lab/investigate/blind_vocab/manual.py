@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from tinygrad import UOp, dtypes
-from tinygrad.uop.ops import Ops, PatternMatcher
+from tinygrad.uop.ops import PatternMatcher
 from tinygrad.uop.spec import spec_tensor, type_verify
 from tinygrad.uop.symbolic import sym
 from tinygrad.uop.uir import render_uir

@@ -1,0 +1,130 @@
+[
+  {
+    "rule": 33,
+    "feature": "identity",
+    "expect": true,
+    "isolated": true,
+    "winner": 33,
+    "uir": "%0 = param [] slot=0 dtype=i8 vmin_vmax=[-80 80]\n%1 = cmplt %0 %0"
+  },
+  {
+    "rule": 103,
+    "feature": "upper limit",
+    "expect": true,
+    "isolated": true,
+    "winner": 103,
+    "uir": "%0 = param [] slot=0 dtype=i8 vmin_vmax=[-80 80]\n%1 = mul %0 -1\n%2 = add %0 %1\n%3 = add %2 -1\n%4 = cmplt %3 126"
+  },
+  {
+    "rule": 103,
+    "feature": "upper limit",
+    "expect": false,
+    "isolated": false,
+    "winner": null,
+    "uir": "%0 = param [] slot=0 dtype=i8 vmin_vmax=[-80 80]\n%1 = mul %0 -1\n%2 = add %0 %1\n%3 = add %2 -1\n%4 = cmplt %3 127"
+  },
+  {
+    "rule": 103,
+    "feature": "lower limit",
+    "expect": true,
+    "isolated": true,
+    "winner": 103,
+    "uir": "%0 = param [] slot=0 dtype=i8 vmin_vmax=[-80 80]\n%1 = mul %0 -1\n%2 = add %0 %1\n%3 = add %2 1\n%4 = cmplt %3 -127"
+  },
+  {
+    "rule": 103,
+    "feature": "lower limit",
+    "expect": false,
+    "isolated": false,
+    "winner": null,
+    "uir": "%0 = param [] slot=0 dtype=i8 vmin_vmax=[-80 80]\n%1 = mul %0 -1\n%2 = add %0 %1\n%3 = add %2 1\n%4 = cmplt %3 -128"
+  },
+  {
+    "rule": 104,
+    "feature": "divisor sign",
+    "expect": true,
+    "isolated": true,
+    "winner": 104,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-32 32] name=x addrspace=ALU\n%1 = div %0 2\n%2 = cmplt %1 0"
+  },
+  {
+    "rule": 104,
+    "feature": "divisor sign",
+    "expect": false,
+    "isolated": false,
+    "winner": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-32 32] name=x addrspace=ALU\n%1 = div %0 -2\n%2 = cmplt %1 0"
+  },
+  {
+    "rule": 107,
+    "feature": "coefficient",
+    "expect": true,
+    "isolated": true,
+    "winner": 107,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-32 32] name=x addrspace=ALU\n%1 = mul %0 2\n%2 = cmplt %1 7"
+  },
+  {
+    "rule": 107,
+    "feature": "coefficient",
+    "expect": false,
+    "isolated": false,
+    "winner": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-32 32] name=x addrspace=ALU\n%1 = mul %0 1\n%2 = cmplt %1 7"
+  },
+  {
+    "rule": 107,
+    "feature": "common factor",
+    "expect": true,
+    "isolated": true,
+    "winner": 107,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-32 32] name=x addrspace=ALU\n%1 = mul %0 2\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=y addrspace=ALU\n%3 = mul %2 4\n%4 = add %1 %3\n%5 = cmplt %4 6"
+  },
+  {
+    "rule": 107,
+    "feature": "common factor",
+    "expect": false,
+    "isolated": false,
+    "winner": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-32 32] name=x addrspace=ALU\n%1 = mul %0 2\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=y addrspace=ALU\n%3 = mul %2 3\n%4 = add %1 %3\n%5 = cmplt %4 6"
+  },
+  {
+    "rule": 107,
+    "feature": "residual interval",
+    "expect": true,
+    "isolated": true,
+    "winner": 107,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-32 32] name=x addrspace=ALU\n%1 = mul %0 4\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 1] name=r addrspace=ALU\n%3 = add %1 %2\n%4 = cmplt %3 4"
+  },
+  {
+    "rule": 107,
+    "feature": "residual interval",
+    "expect": false,
+    "isolated": false,
+    "winner": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-32 32] name=x addrspace=ALU\n%1 = mul %0 4\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 1] name=r addrspace=ALU\n%3 = add %1 %2\n%4 = cmplt %3 1"
+  },
+  {
+    "rule": 108,
+    "feature": "reverse",
+    "expect": true,
+    "isolated": true,
+    "winner": 108,
+    "uir": "%0 = param [] slot=0 dtype=i8 vmin_vmax=[-80 80]\n%1 = mul %0 -1\n%2 = param [] slot=1 dtype=i8 vmin_vmax=[-80 80]\n%3 = mul %2 -1\n%4 = cmplt %1 %3"
+  },
+  {
+    "rule": 109,
+    "feature": "negated limit",
+    "expect": true,
+    "isolated": true,
+    "winner": 109,
+    "uir": "%0 = param [] slot=0 dtype=i8 vmin_vmax=[-80 80]\n%1 = mul %0 -1\n%2 = add %0 %1\n%3 = mul %2 -1\n%4 = cmplt %3 -127"
+  },
+  {
+    "rule": 109,
+    "feature": "negated limit",
+    "expect": false,
+    "isolated": false,
+    "winner": null,
+    "uir": "%0 = param [] slot=0 dtype=i8 vmin_vmax=[-80 80]\n%1 = mul %0 -1\n%2 = add %0 %1\n%3 = mul %2 -1\n%4 = cmplt %3 -128"
+  }
+]
