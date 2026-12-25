@@ -5,7 +5,7 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
@@ -20,6 +20,12 @@ BITWISE = {Ops.AND, Ops.OR, Ops.XOR, Ops.SHL, Ops.SHR}
 PROFILES = ((0,1), (1,1), (2,1), (3,1), (3,0), (7,3), (15,2), (1,0))
 Row = dict[str, Any]
 Address = tuple[int, ...]
+Action = Literal["replace","decline","identity","skipped","error"]
+
+
+def action(trace: Row, index: int) -> Action:
+    statuses = {status for i,status in trace["calls"] if i==index}
+    return "replace" if "replace" in statuses else "identity" if "identity" in statuses else "decline" if "decline" in statuses else "skipped"
 
 
 def select(pm: PatternMatcher, ops: set[Ops]) -> list[int]:
@@ -37,6 +43,11 @@ def hint(p: UPat) -> DType | None:
 
 def param(i: int, dtype: DType) -> UOp:
     return UOp.variable(f"v{i}",0,15) if dtype == dtypes.weakint else UOp.param(i,dtype,())
+
+
+def at(root: UOp, path: Address) -> UOp:
+    for j in path: root = root.src[j]
+    return root
 
 
 def replace_at(node: UOp, path: Address, new: UOp) -> UOp:
@@ -183,6 +194,19 @@ class Trace:
         return dict(calls=calls,winner=self.calls[-1][0] if ret is not None else None)
 
 
+def dispatch_pair(root: UOp, index: int, alone: Trace, full: Trace) -> tuple[dict[str,Row],dict[str,str]]:
+    results: dict[str,Row] = {}
+    errors: dict[str,str] = {}
+    for phase,trace in (("isolated",alone),("ordered",full)):
+        try:
+            raw = trace.dispatch(root)
+            results[phase] = dict(action=action(raw,index),**raw)
+        except Exception as exc:
+            errors[phase] = f"{type(exc).__name__}: {str(exc)[:160]}"
+            results[phase] = dict(action="error",winner=None)
+    return results,errors
+
+
 def score(pm: PatternMatcher, inputs: dict[str,Row]) -> dict[str,list[Row]]:
     ordered = Trace(pm,range(len(pm.patterns)))
     results: dict[str,list[Row]] = {}
@@ -245,14 +269,12 @@ def explore(pm: PatternMatcher, inputs: dict[str,Row], results: dict[str,list[Ro
         p = pm.patterns[i][0]
         counts: Counter[str] = Counter()
         cache: dict[str,str] = {}
-        def decision(trace: Row, target: int=i) -> str:
-            calls = [action for rule,action in trace["calls"] if rule==target]
-            return calls[-1] if calls else "skipped"
+        status: str
         seeds = []
         for n,(c,r) in enumerate(zip(group["cases"],results[key],strict=True)):
             if "error" in r or not r["bindings"]: continue
-            cache[c["uir"]] = action = decision(r["ordered"])
-            if action in ("decline","replace"): seeds.append((n,c["uir"]))
+            cache[c["uir"]] = status = action(r["ordered"],i)
+            if status in ("decline","replace"): seeds.append((n,c["uir"]))
         report: Row = dict(counts=counts)
         output[key] = report
         for n,uir in seeds:
@@ -265,22 +287,22 @@ def explore(pm: PatternMatcher, inputs: dict[str,Row], results: dict[str,list[Ro
                 sides: dict[str,list[int]] = {"replace":[],"decline":[]}
                 for v in values:
                     if counts["attempts"]>=budget: break
-                    if v==old: action = cache[uir]
+                    if v==old: status = cache[uir]
                     else:
                         counts["attempts"] += 1
                         try:
                             new = replace_at(u,path,UOp.const(v))
                             text = validated(new)
                             if text not in cache:
-                                cache[text] = decision(ordered.dispatch(new)) if p.match(new,{}) else "miss"
+                                cache[text] = action(ordered.dispatch(new),i) if p.match(new,{}) else "miss"
                                 counts[cache[text]] += 1
                             else: counts["cached"] += 1
-                            action = cache[text]
+                            status = cache[text]
                         except Exception as exc:
                             counts["errors"] += 1
                             report.setdefault("error",f"{type(exc).__name__} {str(exc)[:120]}")
                             continue
-                    if action in sides: sides[action].append(v)
+                    if status in sides: sides[status].append(v)
                 if all(sides.values()):
                     _,yes,no = min((abs(y-x),y,x) for y in sides["replace"] for x in sides["decline"])
                     report.update(seed=n,path=path,replace=yes,decline=no,

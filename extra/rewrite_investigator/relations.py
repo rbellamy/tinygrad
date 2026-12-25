@@ -1,16 +1,12 @@
 """Typed combinations across independent slots of a native search space."""
 from __future__ import annotations
-import itertools, math, random
+import itertools, random
 from collections.abc import Callable, Iterator
 from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops
 from .guards import Point, Space
-from .integer import varies
-from .transfer import at
-
-
-def cardinality(u: UOp) -> int:
-    return math.prod(int(v.vmax)-int(v.vmin)+1 for v in u.toposort() if v.op is Ops.PARAM)
+from .integer import cardinality, varies
+from .rules import at
 
 
 def relation_banks(space: Space, count: int=8) -> list[list[Point]]:
@@ -58,47 +54,35 @@ def relation_banks(space: Space, count: int=8) -> list[list[Point]]:
                 x = base[j]
                 for y in (x,x+-1,x+0,x+1): yield encode({**window,k:y})
     banks = [list(dict.fromkeys(bank(n))) for n in range(count)]
-    space.size = math.prod(map(len,vals))
     return banks
 
 
 def proposals(space: Space, banks: list[list[Point]], seed: int, quota: int,
-              check: Callable[[UOp],str | None]) -> tuple[list[Point],int]:
-    if quota<=0: return [],0
-    selected: list[Point] = []
-    order = list(range(len(banks)))
-    random.Random(seed).shuffle(order)
-    tried = 0
-    for index in order:
-        for pt in banks[index]:
-            if pt in selected: continue
-            tried += 1
-            if check(space.build(pt)) is not None: continue
-            selected.append(pt)
-            if len(selected)==quota: return selected,tried
-    return selected,tried
-
-
-def active_proposals(space: Space, banks: list[list[Point]], seed: int, quota: int,
-                     check: Callable[[UOp],str | None]) -> tuple[list[Point],int]:
-    """Prefer complete blocks in which each root condition can take both values."""
+              check: Callable[[UOp],str | None], *, active: bool=False) -> tuple[list[Point],int]:
     if quota<=0: return [],0
     order = list(range(len(banks)))
     random.Random(seed).shuffle(order)
     blocks: list[list[Point]] = []
+    selected: dict[Point,None] = {}
     tried = 0
     for index in order:
         valid = []
         for pt in banks[index]:
+            if not active and pt in selected: continue
             tried += 1
             u = space.build(pt)
-            try:
-                if check(u) is None and varies(u.src[0]): valid.append(pt)
-            except (ArithmeticError,ValueError,KeyError,TypeError): continue
+            if check(u) is not None: continue
+            if active:
+                try:
+                    if varies(u.src[0],u): valid.append(pt)
+                except (ArithmeticError,ValueError,KeyError,TypeError): continue
+            else:
+                selected[pt] = None
+                if len(selected)==quota: return list(selected),tried
         blocks.append(valid)
+    if not active: return list(selected),tried
     ranked = sorted(blocks,key=len,reverse=True)
-    selected = list(dict.fromkeys(pt for block in ranked for pt in block))[:quota]
-    if selected: return selected,tried
-    # Constant guards cannot vary.
+    selected = dict.fromkeys(pt for block in ranked for pt in block)
+    if selected: return list(selected)[:quota],tried
     fallback,n = proposals(space,banks,seed,quota,check)
     return fallback,tried+n

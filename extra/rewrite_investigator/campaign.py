@@ -1,6 +1,6 @@
 """Discover, probe and preserve native scalar rewrite decisions across independent runs."""
 from __future__ import annotations
-import argparse, hashlib, json, math, subprocess
+import argparse, hashlib, json, subprocess
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
@@ -11,14 +11,14 @@ from tinygrad.dtype import DType
 from tinygrad.helpers import getenv
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from . import ROOT, SELECTABLE, read_uir, source
-from .corpus import Corpus, Curator, Entry, contrast_cover, probe, unique
+from .corpus import Corpus, Curator, Entry, probe, unique
 from .guards import Point, Space
 from .oracle import evidence, supported
-from .relations import active_proposals, proposals, relation_banks
-from .rules import Row, Trace, replace_at, validated
+from .relations import proposals, relation_banks
+from .rules import Row, Trace, at, validated
 from .sampling import POLICIES, make_space
 from .shared import certify, shared_inputs
-from .transfer import Fragments, at, transplant
+from .transfer import Fragments, transplant
 from .vocabulary import Miner, Vocabulary
 
 HERE = Path(__file__).resolve().parent
@@ -63,7 +63,7 @@ def gate_options(slot: int) -> list[UOp]:
     flag = UOp.param(slot,dtypes.bool,(),vmin_vmax=(0,1))
     options = [UOp.const(False),UOp.const(True),flag,flag.logical_not()]
     for lo,hi in ((-1,1),(0,3)):
-        v = UOp.variable(f"cond{slot}",lo,hi)
+        v = UOp.variable(f"cond{slot}_{lo+1}_{hi}",lo,hi)
         for k in (-1,0,1,2): options.extend((v<UOp.const(k),UOp.const(k)<v,v.eq(k)))
     return options
 
@@ -75,7 +75,6 @@ def domain(p: UPat, op: Ops, dtype: DType, vocab: Vocabulary | None) -> Space:
         if node.op is Ops.PARAM and node.dtype==dtypes.bool: axis.values = gate_options(j)
         elif node.op is Ops.PARAM and node.dtype==dtypes.weakint:
             axis.values = list(dict.fromkeys([*axis.values,UOp.variable("shared",-1,1)]))
-    space.size = math.prod(len(a.values) for a in space.axes)
     return space
 
 
@@ -92,20 +91,10 @@ def restore(space: Space, entries: Iterable[Entry]) -> Counter[str]:
             root = read_uir(text)
             if validated(root)!=text or admissible(root) is not None: raise ValueError("invalid prior graph")
             if not space.pattern.match(root,{}): raise ValueError("pattern no longer matches")
-            values = [at(root,a.paths[0]) for a in space.axes]
-            rebuilt = space.base
-            for axis,value in zip(space.axes,values,strict=True):
-                original = at(space.base,axis.paths[0])
-                if original.dtype!=value.dtype or (original.op is Ops.CONST and value.op is not Ops.CONST):
-                    raise ValueError("slot incompatible")
-                for path in axis.paths: rebuilt = replace_at(rebuilt,path,value)
-            if rebuilt is not root: raise ValueError("slot reconstruction changed graph")
-            for axis,value in zip(space.axes,values,strict=True):
-                if value not in axis.values: axis.values.append(value)
+            space.coordinates(root,extend=True)
             counts["restored"] += 1
         except (ArithmeticError, ValueError, KeyError, IndexError, TypeError, AssertionError, RuntimeError) as exc:
             counts[type(exc).__name__] += 1
-    space.size = math.prod(len(a.values) for a in space.axes)
     return counts
 
 
@@ -125,7 +114,8 @@ def revision() -> str | None:
 
 
 def run(pm: PatternMatcher, selected: list[Target], *, seeds: list[int], budget: int, prior: dict[str,list[Entry]],
-        vocabulary: Vocabulary | None, limit: int=4096, keep: int=32, relations: bool=True, transfer: bool=False) -> tuple[Row,dict[str,list[Entry]]]:
+        vocabulary: Vocabulary | None, limit: int=4096, keep: int=32, relations: bool=True, transfer: bool=False,
+        mutate_replay: bool=False) -> tuple[Row,dict[str,list[Entry]]]:
     """All runs in a batch consume the same snapshot. No updates are visible to later seeds or rules."""
     if budget<1 or keep<2 or limit<0 or not seeds or len(set(seeds))!=len(seeds): raise ValueError("invalid campaign configuration")
     full = Trace(pm,range(len(pm.patterns)))
@@ -161,8 +151,11 @@ def run(pm: PatternMatcher, selected: list[Target], *, seeds: list[int], budget:
                     except (ValueError,KeyError,IndexError,TypeError,AssertionError,RuntimeError): continue
             if donors: donor_edits = Fragments(donors,{op}).expand(space)
         banks = relation_banks(space,64) if relations and len(space.axes)<=6 else []
+        shared = shared_inputs(space) if relations else []
+        fresh_sizes = tuple(len(a.values) for a in space.axes)
         group["restored"] = dict(restore(space,entries))
-        shared = shared_inputs(space,entries) if relations else []
+        group["fresh_sizes"] = fresh_sizes
+        search_sizes = tuple(len(a.values) for a in space.axes) if mutate_replay else fresh_sizes
         group["axes"] = [dict(paths=a.paths,size=len(a.values)) for a in space.axes]
         group["space_size"] = space.size
         curator = Curator()
@@ -172,21 +165,18 @@ def run(pm: PatternMatcher, selected: list[Target], *, seeds: list[int], budget:
             mutations: list[Point] = []
             attempts = 0
             if banks:
-                propose = active_proposals if op is Ops.WHERE else proposals
-                # Exhaustive branch feasibility is used only for small gates.
-                mutations,attempts = propose(space,banks,seed,quota,admissible)
+                mutations,attempts = proposals(space,banks,seed,quota,admissible,active=op is Ops.WHERE)
             mutations = list(dict.fromkeys([*shared,*mutations]))[:quota]
             if donor_edits and len(mutations)<quota:
-                edits,_,n = transplant(space,donor_edits,seed,quota-len(mutations),admissible)
+                edits,_,n = transplant(space,donor_edits,seed,quota-len(mutations),admissible,sizes=fresh_sizes)
                 mutations.extend(edits)
                 attempts += n
             label = f"live/{seed}"
             result = probe(space,t.index,alone,full,seed,budget,entries,mutations,admissible,
-                           partial(evidence,limit=limit))
+                           partial(evidence,limit=limit),search_sizes)
             result["projection_attempts"] = attempts
             group["runs"][str(seed)] = result
-            curator.observe(space,result,label)
-            pairs.extend(contrast_cover(space,result,label))
+            pairs.extend(curator.observe(space,result,label))
         group["changes"] = curator.changes(entries)
         valid_prior = [e for e in entries if len(e.graphs)==2 and [curator.observed.get(g) for g in e.graphs]==["replace","decline"]]
         updates[t.key] = curator.select([*pairs,*valid_prior],limit=keep,importing=True) if curator.observed else entries
@@ -216,6 +206,7 @@ def statistics(report: Row) -> Row:
             for err in r["errors"]: counts[err["phase"]+"_errors"] += 1
             actions.update(r["ordered"]["labels"])
             for ev in r["evidence"]:
+                counts["ambiguous_inputs"] += bool(ev.get("ambiguous_binding"))
                 for name in ("isolated_check","ordered_check"):
                     checked = ev[name]
                     oracle[checked["status"]] += 1
@@ -251,8 +242,11 @@ def main(argv: list[str] | None=None) -> int:
     parser.add_argument("--bundled",action="store_true",help="Seed missing targets from the compact learned corpus")
     parser.add_argument("--read-only",action="store_true",help="Do not update the corpus")
     parser.add_argument("--transfer",action="store_true",help="Project compatible fragments from other families in the initial corpus")
+    parser.add_argument("--mutate-replay",action="store_true",help="Allow restored same-target axis values in search (default: replay only)")
     parser.add_argument("--relations",action=argparse.BooleanOptionalAction,default=True,help="Generate typed sharing and affine edits")
-    parser.add_argument("--catalog",type=Path,help="Use a saved graph vocabulary (default: mine other live registrations)")
+    vocab_options = parser.add_mutually_exclusive_group()
+    vocab_options.add_argument("--catalog",type=Path,help="Use a saved graph vocabulary (default: mine other live registrations)")
+    vocab_options.add_argument("--no-vocabulary",action="store_true",help="Only primitive axes; do not mine or load graph vocabulary")
     parser.add_argument("--report",type=Path,help="Write a new JSON report including accepted UIR and root-dispatch evidence")
     parser.add_argument("--list",action="store_true",help="List selected registrations without dispatch")
     args = parser.parse_args(argv)
@@ -270,10 +264,11 @@ def main(argv: list[str] | None=None) -> int:
         snapshot = dict(db.data) if db else {}
         if args.bundled:
             for key,entries in read_bundled().items(): snapshot.setdefault(key,entries)
-        vocab_data = json.loads(args.catalog.read_text()) if args.catalog else catalog(pm,{Ops[t.op] for t in selected})
-        vocab = Vocabulary(vocab_data,"combined")
+        vocab_data = (None if args.no_vocabulary else json.loads(args.catalog.read_text()) if args.catalog
+                      else catalog(pm,{Ops[t.op] for t in selected}))
+        vocab = Vocabulary(vocab_data,"combined") if vocab_data is not None else None
         report,updates = run(pm,selected,seeds=seeds,budget=args.budget,prior=snapshot,vocabulary=vocab,
-                             limit=args.oracle_limit,keep=args.keep,relations=args.relations,transfer=args.transfer)
+                             limit=args.oracle_limit,keep=args.keep,relations=args.relations,transfer=args.transfer,mutate_replay=args.mutate_replay)
     except (OSError,ValueError,KeyError,TypeError) as exc: parser.error(str(exc))
     summary = statistics(report)
     snapshot_hash = hashlib.sha256(json.dumps({k:[asdict(e) for e in v] for k,v in sorted(snapshot.items())},sort_keys=True).encode()).hexdigest()
@@ -281,7 +276,8 @@ def main(argv: list[str] | None=None) -> int:
     report.update(version=1, revision=revision(), input_corpus_sha256=snapshot_hash, vocabulary_sha256=catalog_hash,
                   upat_compile=bool(getenv("UPAT_COMPILE",1)), stage=args.stage,
                   settings=dict(seeds=seeds,budget=args.budget,oracle_limit=args.oracle_limit,keep=args.keep,
-                                relations=args.relations,transfer=args.transfer,bundled=args.bundled),summary=summary)
+                                relations=args.relations,transfer=args.transfer,bundled=args.bundled,mutate_replay=args.mutate_replay,
+                                vocabulary="none" if args.no_vocabulary else "catalog" if args.catalog else "live-patterns"),summary=summary)
     counts = summary["counts"]
     failed = counts["dispatch_errors"] or counts["discrepancies"]
     report["corpus"] = dict(path=str(args.corpus) if args.corpus else None, saved=False)

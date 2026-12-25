@@ -24,7 +24,7 @@ python -m extra.rewrite_investigator fuzz --ops WHERE --dtype weakint --budget 1
   --corpus /tmp/where-corpus.json --report /tmp/where-second.json
 ```
 
-Without `--corpus` or `--bundled`, the campaign starts cold and makes no persistent writes. `--bundled` imports missing keys only from the checked-in automatically learned seeds. A corpus file is explicit; there is no hidden global cache. Use `--read-only` to compare policies against an immutable snapshot, and `--transfer` to project typed subgraphs from other opcode families. Cross-family transfer is opt-in: it did not add new distinctions in our held-out WHERE study.
+Without `--corpus` or `--bundled`, the campaign starts cold and makes no persistent writes. `--bundled` imports missing keys only from the checked-in automatically learned seeds. A corpus file is explicit; there is no hidden global cache. Use `--read-only` to compare policies against an immutable snapshot, and `--transfer` to project typed subgraphs from other opcode families. Cross-family transfer is opt-in: it did not add new distinctions in our held-out WHERE study. Restored same-target values are replay-only by default; use `--mutate-replay` to deliberately include them in fresh search. For a control without learned inputs, mined fragments, or relation proposals, omit both corpus options and use `--no-vocabulary --no-relations`. See [the architecture and independence audit](AUDIT.md).
 
 ### Reproduce a finding
 
@@ -65,27 +65,27 @@ The target is one stage, registration, root opcode and preferred integer dtype. 
 The budget applies independently to every target and seed. Each admitted input is a distinct verified graph that structurally matches the selected pattern. An attempt cap of 24 times the budget prevents rejection loops. A tiny finite space may finish earlier. Each admitted input invokes isolated and ordered dispatch; the recorder cross-checks both outcomes against uninstrumented dispatch. Replay costs probes, as do all admitted mutations. Candidate relations and projections do not call the target matcher and have separate attempt counts.
 
 * **replace:** the target returned a different UOp.
-* **decline:** the target ran, but did not return a replacement.
-* **identity:** the target returned its input.
+* **decline:** all tried bindings of the target returned no replacement.
+* **identity:** at least one tried binding returned its input and none returned a replacement.
 * **skipped:** the target did not execute (including earlier winners).
 * **error:** that dispatch path raised an exception.
 
 A contrast requires a one-coordinate edit and an actual ordered replacement/decline pair, not an earlier winner. Reports count replacements, declines, contrasts, unsupported targets, rejections, exhausted probes and dispatch errors separately. A rule can have multiple distinct guard boundaries; the generic contrast count is not a claim of complete callback branch coverage.
 
-The finite oracle checks integer and Boolean root replacements using independent Python arithmetic across the input's bounded parameter domain, up to `--oracle-limit` assignments per replacement (default 4096). It distinguishes equal, mismatch, unsupported, unchecked, identity, no replacement and output validation/typing failures. Values are not compared by the compiler under test. It does not prove equivalence outside the checked domain; it does not model arbitrary UOps or independently prove tinygrad's verifier. The assignment count counts both paths, including shared outcomes. An isolated callback may be inapplicable when earlier rules normally win, so its error is kept separate from the ordered result.
+The finite oracle checks integer and Boolean root replacements using independent Python arithmetic across the input's bounded parameter domain, up to `--oracle-limit` assignments per replacement (default 4096). It distinguishes equal, mismatch, unsupported, unchecked, ambiguous-binding, identity, no replacement and output validation/typing failures. Distinct parameter nodes with the same binding name or slot are not treated as independent coordinates: such inputs retain structural coverage but cannot earn semantic equality credit. A bound variable uses its declared value. An undefined assignment does not stop the search for a discrepancy in other assignments. Values are not compared by the compiler under test. It does not prove equivalence outside the checked domain; it does not model arbitrary UOps or independently prove tinygrad's verifier. The assignment count counts both paths, including shared outcomes. An isolated callback may be inapplicable when earlier rules normally win, so its error is kept separate from the ordered result.
 
 ### Persistence
 
-The version-1 JSON snapshot stores UIR pairs/singles and source labels under stage/index/op/preferred-dtype/pattern-hash keys. It stores no trusted decisions. Before each run, compatible prior graphs are reconstructed in the current search space and re-verified. Unavailable inputs are counted. Up to one quarter of each probe budget replays prior inputs, pairs kept together. Relations and optional transferred fragments get at most another quarter. Remaining probes explore the live domain.
+The version-1 JSON snapshot stores UIR pairs/singles and source labels under stage/index/op/preferred-dtype/pattern-hash keys. It stores no trusted decisions. Before each run, compatible prior graphs are reconstructed and re-verified. Reconstruction may extend the axes, but the fresh-search domain is frozen first. Only exact replay normally consumes those historical extensions. Unavailable inputs are counted. Up to one quarter of each probe budget replays prior inputs, pairs kept together. Relations and optional transferred fragments get at most another quarter. Remaining probes explore the live domain.
 
 The curator keeps observed contrast participants before topology compaction and reruns existing pairs before retaining them as confirmed. All seeds in one batch see the same initial snapshot. Writes use atomic replacement and reject a stale writer or lock collision. No corpus update is made after a dispatch error or an oracle discrepancy. Corpus and report must be separate paths; reports are never overwritten. An interrupted write may leave a .lock file: remove it only after checking that no writer is active.
 
 The bundled `seeds/learned.json` contains **480 target-specific graphs** (32 each for 15 targets), from the two preceding experiments:
 
 * [Persistent CMPLT and DIV/MOD corpus](https://github.com/rbellamy/tinygrad/tree/experiment/persistent-fuzz-corpus/extra/uop_spec_lab/investigate/corpus_study): 192 target-specific graphs.
-* [Branch-feasible WHERE relation corpus](https://github.com/rbellamy/tinygrad/tree/experiment/blind-corpus-transfer/extra/uop_spec_lab/investigate/blind_transfer): 288 target-specific graphs.
+* [Historical WHERE relation corpus](https://github.com/rbellamy/tinygrad/tree/experiment/blind-corpus-transfer/extra/uop_spec_lab/investigate/blind_transfer): 288 target-specific graphs.
 
-The UIR and pair ordering are preserved; only keys were renamed and assigned structural fingerprints at fork master `7fddbdc19be8cb303b821841280d72b9785f3961`. The source branches were `2ea9b6d6f5f599be89eb55461723cc9d26b8e6b4` and `b9e2b049247ee17050244b9fc06f1fad41d934b2`. The additional `seeds/vocabulary.json` is the old 61-fragment harvested catalog; specify it with `--catalog` to use it instead of the live non-target pattern miner. The historical logs and manually labeled observations are not imported into normal runs.
+The UIR and pair ordering are preserved; only keys were renamed and assigned structural fingerprints at fork master `7fddbdc19be8cb303b821841280d72b9785f3961`. The source branches were `2ea9b6d6f5f599be89eb55461723cc9d26b8e6b4` and `b9e2b049247ee17050244b9fc06f1fad41d934b2`. The additional `seeds/vocabulary.json` is the old 61-fragment harvested catalog; specify it with `--catalog` to use it instead of the live non-target pattern miner. The historical logs and manually labeled observations are not imported into normal runs. The audit found ambiguous bindings in 48 of the 480 stored graphs; the original corpus is preserved, not silently rewritten. Nine of the ten earlier WHERE contrasts have unambiguous branch-feasibility evidence in the original replay prefix. The tenth is reproduced cold with distinct bindings.
 
 ### Exit codes
 

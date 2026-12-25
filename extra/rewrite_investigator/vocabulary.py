@@ -9,8 +9,8 @@ from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from . import SELECTABLE, read_uir
-from .guards import BOUNDS, Space, atoms, campaign, inadmissible
-from .rules import Row, Trace, construct, hint, select, validated
+from .guards import BOUNDS, atoms, bounded_param, inadmissible, studies
+from .rules import Row, construct, hint, select, validated
 
 # Keep only binary integer operations whose input domains we can check. No harvested memory access survives.
 BINARY = {Ops.ADD,Ops.MUL,Ops.MAX,Ops.DIV,Ops.MOD,Ops.TRUNCDIV,Ops.TRUNCMOD,Ops.AND,Ops.OR,Ops.XOR}
@@ -91,20 +91,17 @@ def mine(stage: str, excluded: set[Ops]) -> Row:
 
 def bind(expr: UOp, slot: int, dt: DType, variant: int) -> UOp:
     """Instantiate native placeholders in a private namespace. The target pattern's dtype controls the result."""
+    bounds = [(lo,hi) for lo,hi in BOUNDS if dt.min<=lo<hi<=dt.max]
     env: dict[UOp,UOp] = {}
-    def instantiate(u: UOp) -> UOp:
-        if u in env: return env[u]
+    pos = 0
+    for u in expr.toposort():
         if u.op is Ops.PARAM:
-            pos = len(env)
-            bounds = [(lo,hi) for lo,hi in BOUNDS if dt.min<=lo<hi<=dt.max]
-            lo,hi = bounds[(variant+pos)%len(bounds)]
-            num = slot if pos==0 else 1000+slot
-            env[u] = (UOp.variable(f"v{num}",lo,hi) if dt==dtypes.weakint else UOp.param(num,dt,(),vmin_vmax=(lo,hi)))
-            return env[u]
-        if u.op is Ops.CONST: return UOp.const(u.arg+variant%4)
-        if u.op not in BINARY or len(u.src)!=2: raise ValueError("unsupported vocabulary entry")
-        return UOp(u.op,tuple(instantiate(x) for x in u.src))
-    return instantiate(expr)
+            env[u] = bounded_param(slot if pos==0 else 1000+slot,dt,*bounds[(variant+pos)%len(bounds)])
+            pos += 1
+        elif u.op is Ops.CONST: env[u] = UOp.const(u.arg+variant%4)
+        elif u.op in BINARY and len(u.src)==2: env[u] = UOp(u.op,tuple(env[x] for x in u.src))
+        elif u.op is not Ops.STACK: raise ValueError("unsupported vocabulary entry")
+    return env[expr]
 
 
 class Vocabulary:
@@ -130,23 +127,14 @@ class Vocabulary:
 
 
 def compare(pm: PatternMatcher, ids: list[int], catalog: Row, seeds: list[int], budget: int) -> Row:
-    full = Trace(pm,range(len(pm.patterns)))
-    vocabularies = {name:Vocabulary(catalog,name) for name in ARMS}
     results: Row = {}
-    for i in ids:
-        p = pm.patterns[i][0]
-        alone = Trace(pm,[i])
-        for op in sorted(p.op or (),key=lambda o:o.name):
-            group: Row = dict(axes={},runs={})
-            results[f"{i}/{op.name}"] = group
-            for name,vocab in vocabularies.items():
-                try: space = Space(p,op,None if name=="fixed" else vocab)
-                except Exception as e:
-                    group.setdefault("unsupported",{})[name] = f"{type(e).__name__} {str(e)[:160]}"
-                    continue
-                group["axes"][name] = [len(a.values) for a in space.axes]
-                for seed in seeds:
-                    group["runs"][f"{name}/{seed}"] = campaign(space,i,alone,full,seed,budget,True)
+    arms = {name:(None if name=="fixed" else Vocabulary(catalog,name),True) for name in ARMS}
+    for key,_,name,space,error,runs in studies(pm,ids,seeds,budget,arms):
+        group = results.setdefault(key,dict(axes={},runs={}))
+        if space is None: group.setdefault("unsupported",{})[name] = error
+        else:
+            group["axes"][name] = [len(a.values) for a in space.axes]
+            group["runs"].update(runs)
     return results
 
 

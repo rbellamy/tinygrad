@@ -39,11 +39,28 @@ def test_where_manual_distinctions_on_replay():
     for t in selected:
         for seed,r in result["groups"][t.key]["runs"].items():
             seen: set[str] = set()
+            unambiguous: set[str] = set()
             roots = {e["probe"]:read_uir(e["uir"]) for e in r["evidence"] if e["probe"]<19}
             for j,a in roots.items():
                 if r["probes"][j][2]!="replace" or not varies(a.src[0]): continue
                 for k,b in roots.items():
                     if r["probes"][k][2]!="decline" or not varies(b.src[0]): continue
                     if sum(m!=n for m,n in zip(r["probes"][j][0],r["probes"][k][0],strict=True))!=1: continue
-                    if label:=feature(t.index,a,b): seen.add(label)
+                    if label:=feature(t.index,a,b):
+                        seen.add(label)
+                        if varies(a.src[0],a) and varies(b.src[0],b): unambiguous.add(label)
             assert seen==expected[t.index], (t.index,seed,seen)
+            assert unambiguous==expected[t.index]-({"both"} if t.index==91 else set()), (t.index,seed,unambiguous)
+
+
+def test_cold_generation_recovers_unambiguous_both_arms():
+    selected = targets(sym,"symbolic",{Ops.WHERE},[91],["weakint"])
+    result,_ = run(sym,selected,seeds=[29,71],budget=128,prior={},vocabulary=None,limit=4096)
+    for r in result["groups"][selected[0].key]["runs"].values():
+        roots = [read_uir(e["uir"]) for e in r["evidence"][:6]]
+        assert not any(e["ambiguous_binding"] for e in r["evidence"])
+        assert any(feature(91,a,b)=="both" and varies(a.src[0],a) and varies(b.src[0],b)
+                   and r["probes"][j][2]=="replace" and r["probes"][k][2]=="decline"
+                   and sum(m!=n for m,n in zip(r["probes"][j][0],r["probes"][k][0],strict=True))==1
+                   and r["evidence"][j]["ordered_check"]["status"]=="equal"
+                   for j,a in enumerate(roots) for k,b in enumerate(roots))
