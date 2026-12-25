@@ -30,7 +30,8 @@ def hint(p: UPat) -> DType | None:
     if p.match_dtype: return p.match_dtype[0]
     if p.op and p.op[0] in GroupOp.Comparison: return dtypes.bool
     if p.strict_length and p.op != (Ops.CAST,):
-        return next((t for child in p.src[0] if (t:=hint(child)) is not None),None)
+        children = p.src[0][1:] if p.op==(Ops.WHERE,) else p.src[0]
+        return next((t for child in children if (t:=hint(child)) is not None),None)
     return None
 
 
@@ -94,7 +95,7 @@ def construct(pattern: UPat, op: Ops, dtype: DType, profile: int, reverse: bool,
                 if kind in GroupOp.Comparison:
                     child_dt = next((t for c in children if (t:=hint(c)) is not None),dtype)
                     if prefer is not None and any(prefer in (c.match_dtype or ()) for c in children): child_dt = prefer
-                src = tuple(build(child,child_dt,path+(j,)) for j,child in enumerate(children))
+                src = tuple(build(child,dtypes.bool if kind is Ops.WHERE and j==0 else child_dt,path+(j,)) for j,child in enumerate(children))
             node = UOp(kind,src,arg=dt if kind is Ops.CAST else None)
             if path: edits.append((path,"subtree",param(100,node.dtype)))
         if p.name: names[p.name] = node
