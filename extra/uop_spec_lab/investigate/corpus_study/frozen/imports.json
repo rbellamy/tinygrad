@@ -1,0 +1,116 @@
+{
+  "raw": {
+    "103/CMPLT": {
+      "historical": 1536,
+      "admissible": 1220,
+      "saved": 32,
+      "pairs": 0
+    },
+    "104/CMPLT": {
+      "historical": 1536,
+      "admissible": 1536,
+      "saved": 32,
+      "pairs": 16
+    },
+    "107/CMPLT": {
+      "historical": 1536,
+      "admissible": 1536,
+      "saved": 32,
+      "pairs": 20
+    },
+    "109/CMPLT": {
+      "historical": 1536,
+      "admissible": 1266,
+      "saved": 32,
+      "pairs": 0
+    },
+    "123/DIV": {
+      "historical": 2304,
+      "admissible": 2304,
+      "saved": 32,
+      "pairs": 18
+    },
+    "123/MOD": {
+      "historical": 2304,
+      "admissible": 2304,
+      "saved": 32,
+      "pairs": 16
+    }
+  },
+  "bounded": {
+    "103/CMPLT": {
+      "historical": 1536,
+      "admissible": 1220,
+      "saved": 32,
+      "pairs": 0
+    },
+    "104/CMPLT": {
+      "historical": 1536,
+      "admissible": 1536,
+      "saved": 32,
+      "pairs": 17
+    },
+    "107/CMPLT": {
+      "historical": 1536,
+      "admissible": 1536,
+      "saved": 32,
+      "pairs": 18
+    },
+    "109/CMPLT": {
+      "historical": 1536,
+      "admissible": 1266,
+      "saved": 32,
+      "pairs": 0
+    },
+    "123/DIV": {
+      "historical": 2304,
+      "admissible": 2304,
+      "saved": 32,
+      "pairs": 17
+    },
+    "123/MOD": {
+      "historical": 2304,
+      "admissible": 2304,
+      "saved": 32,
+      "pairs": 17
+    }
+  },
+  "census": {
+    "103/CMPLT": {
+      "historical": 1536,
+      "admissible": 1220,
+      "saved": 32,
+      "pairs": 0
+    },
+    "104/CMPLT": {
+      "historical": 1536,
+      "admissible": 1536,
+      "saved": 32,
+      "pairs": 17
+    },
+    "107/CMPLT": {
+      "historical": 1536,
+      "admissible": 1536,
+      "saved": 32,
+      "pairs": 18
+    },
+    "109/CMPLT": {
+      "historical": 1536,
+      "admissible": 1266,
+      "saved": 32,
+      "pairs": 0
+    },
+    "123/DIV": {
+      "historical": 2304,
+      "admissible": 2304,
+      "saved": 32,
+      "pairs": 18
+    },
+    "123/MOD": {
+      "historical": 2304,
+      "admissible": 2304,
+      "saved": 32,
+      "pairs": 18
+    }
+  }
+}

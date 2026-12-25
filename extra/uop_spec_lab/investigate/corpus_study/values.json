@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "103/CMPLT": {
+      "graphs": 301,
+      "assignments": 145337
+    },
+    "104/CMPLT": {
+      "graphs": 244,
+      "assignments": 2435061
+    },
+    "107/CMPLT": {
+      "graphs": 54,
+      "assignments": 35049
+    },
+    "109/CMPLT": {
+      "graphs": 269,
+      "assignments": 70626
+    },
+    "123/DIV": {
+      "graphs": 101,
+      "assignments": 755671
+    },
+    "123/MOD": {
+      "graphs": 391,
+      "assignments": 2602688
+    }
+  },
+  "total": {
+    "graphs": 1360,
+    "assignments": 6044432
+  }
+}
