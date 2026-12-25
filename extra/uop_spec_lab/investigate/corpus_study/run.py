@@ -14,7 +14,7 @@ DEFAULT = Path(os.getenv("XDG_CACHE_HOME",Path.home()/".cache"))/"tinygrad/symbo
 SEEDS = (19,47,83)
 
 
-def run(corpus: Corpus, shared: bool, seeds: tuple[int,...]=SEEDS, budget: int=128) -> Row:
+def run(corpus: Corpus, shared: bool, seeds: tuple[int,...]=SEEDS, budget: int=128, *, changes: Row | None=None) -> Row:
     full = Trace(sym,range(len(sym.patterns)))
     groups: Row = {}
     updates = {}
@@ -32,6 +32,7 @@ def run(corpus: Corpus, shared: bool, seeds: tuple[int,...]=SEEDS, budget: int=1
             group["runs"][str(number)] = result
             curator.observe(space,result,f"live/{number}")
         updates[key] = curator.select(entries)
+        if changes is not None: changes[key] = curator.changes(entries)
     if not any(r["errors"] for g in groups.values() for r in g["runs"].values()):
         corpus.data.update(updates)
         corpus.save()
@@ -41,14 +42,15 @@ def run(corpus: Corpus, shared: bool, seeds: tuple[int,...]=SEEDS, budget: int=1
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--corpus",type=Path,default=DEFAULT)
-    parser.add_argument("--seed-from",choices=(*TIERS,"empty"),default="census",help="seed only missing targets")
+    parser.add_argument("--seed-from",choices=(*TIERS,"learned","empty"),default="learned",help="seed only missing targets")
     parser.add_argument("--shared",action=argparse.BooleanOptionalAction,default=True,help="try shared signed operands with exhaustive checks")
     parser.add_argument("--save",type=Path,help="write trial observations and the starting snapshot")
     parser.add_argument("--budget",type=int,default=128)
     parser.add_argument("--seeds",type=int,nargs="+",default=list(SEEDS))
     args = parser.parse_args()
     if args.budget<4 or len(set(args.seeds))!=len(args.seeds): parser.error("need distinct seeds and budget >=4")
-    if args.save and args.save.resolve()==args.corpus.resolve(): parser.error("use separate corpus and report files")
+    if args.save and args.corpus.resolve() in {(args.save/f).resolve() for f in ("", "before.json","trials.json","changes.json")}:
+        parser.error("use separate corpus and report files")
     corpus = Corpus(args.corpus)
     if args.seed_from!="empty":
         seeded = seed(corpus,args.seed_from)
@@ -56,13 +58,19 @@ def main() -> None:
     if args.save:
         args.save.mkdir(parents=True,exist_ok=True)
         (args.save/"before.json").write_bytes(corpus.original or b'{"version":1,"targets":{}}\n')
-    data = run(corpus,args.shared,tuple(args.seeds),args.budget)
-    if args.save: (args.save/"trials.json").write_text(json.dumps(data,separators=(",",":"))+"\n")
+    changes: Row = {}
+    data = run(corpus,args.shared,tuple(args.seeds),args.budget,changes=changes)
+    if args.save:
+        (args.save/"trials.json").write_text(json.dumps(data,separators=(",",":"))+"\n")
+        (args.save/"changes.json").write_text(json.dumps(changes,indent=2)+"\n")
     failed = 0
     for key,g in data["groups"].items():
         counts = Counter(a for r in g["runs"].values() for a in r["sources"])
         failed += sum(len(r["errors"]) for r in g["runs"].values())
-        print(key,dict(counts),"retained",len(unique(corpus.data.get(key,[]))))
+        first = [r["ordered"].get("first") for r in g["runs"].values()]
+        absent = sum(sum(r["unavailable"].values()) for r in g["runs"].values())
+        print(key,dict(counts),"first pair",first,"retained",len(unique(corpus.data.get(key,[]))),
+              "changed",len(changes[key]),"unavailable",absent)
     if failed: raise SystemExit(f"{failed} dispatch failures. Corpus unchanged.")
     print("Saved",args.corpus)
 

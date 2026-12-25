@@ -105,6 +105,12 @@ class Curator:
         for _,e in sorted(self.best.values(),key=lambda item:item[0]): add(e)
         return result
 
+    def changes(self, prior: Iterable[Entry]) -> list[Row]:
+        """Report changed outcomes separately from unavailable or untested graphs."""
+        return [dict(source=e.source,uir=g,expected=label,observed=self.observed[g])
+                for e in prior if len(e.graphs)==2 for g,label in zip(e.graphs,("replace","decline"),strict=True)
+                if g in self.observed and self.observed[g]!=label]
+
 
 class Replay(Schedule):
     def __init__(self, space: Space, seed: int, budget: int, entries: list[Entry], mutations: Iterable[Point]=()):

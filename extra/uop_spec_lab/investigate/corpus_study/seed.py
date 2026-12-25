@@ -80,10 +80,14 @@ def inputs(i: int, op: Ops, tier: str) -> tuple[list[Entry],Row]:
 
 
 def seed(corpus: Corpus, tier: str) -> Row:
-    if tier not in TIERS: raise ValueError(tier)
+    if tier not in (*TIERS,"learned"): raise ValueError(tier)
     counts = {}
+    archived = Corpus(HERE/"frozen/learned.json") if tier=="learned" else None
     for i,op in TARGETS:
         key = name(i,op)
         if key in corpus.data: continue
-        corpus.data[key],counts[key] = inputs(i,op,tier)
+        if archived is not None:
+            corpus.data[key] = archived.data[key]
+            counts[key] = dict(saved=len(unique(corpus.data[key])))
+        else: corpus.data[key],counts[key] = inputs(i,op,tier)
     return counts
