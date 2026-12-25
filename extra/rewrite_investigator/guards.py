@@ -5,12 +5,13 @@ from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from . import SELECTABLE, source
-from .rules import Action, Address, Row, Trace, action as action, at, construct, dispatch_pair, hint, select, validated
+from .rules import Action, Address, Row, Trace, action as action, at, construct, dispatch_pair, hint, replace_at, select, validated
 
 Point = tuple[int,...]
 Enrich = Callable[[int,DType],Iterable[UOp]]
@@ -66,6 +67,15 @@ class Space:
         self.template = visit(self.base,p,())
         self.axes = list(slots.values())
 
+    @classmethod
+    def literal(cls, p: UPat, root: UOp, path: Address, values: list[int]) -> Space:
+        space = cls.__new__(cls)
+        space.pattern,space.base = p,root
+        placeholder = UOp.variable("__literal_axis",0,1,at(root,path).dtype)
+        space.axes = [Axis([path],[UOp.const(v) for v in values],placeholder)]
+        space.template = replace_at(root,path,placeholder)
+        return space
+
     @property
     def size(self) -> int: return math.prod(len(a.values) for a in self.axes)
 
@@ -77,7 +87,8 @@ class Space:
         return tuple(result)
 
     def instantiate(self, values: Iterable[UOp]) -> UOp:
-        return self.template.substitute(dict(zip((a.placeholder for a in self.axes),values,strict=True)))
+        nodes = dict(zip((a.placeholder for a in self.axes),values,strict=True))
+        return self.template.topovisit(lambda u:u.replace(src=tuple(nodes[x] for x in u.src)) if u.src else u,nodes)
 
     def build(self, point: Point) -> UOp:
         return self.instantiate(a.values[i] for a,i in zip(self.axes,point,strict=True))
@@ -94,18 +105,23 @@ class Space:
         return tuple(a.values.index(v) for a,v in zip(self.axes,values,strict=True))
 
 
-def inadmissible(u: UOp) -> str | None:
+def hazards(u: UOp, *, signed: bool=False) -> tuple[str | None,bool]:
+    overflow = False
     for node in u.toposort():
         if node.op in DIVISION:
             a,b = node.src
-            if b.vmin<=0<=b.vmax: return "possible_zero"
-            if node.dtype in dtypes.sints and a.vmin<=node.dtype.min and b.vmin<=-1<=b.vmax: return "possible_overflow"
+            if b.vmin<=0<=b.vmax: return "possible_zero",False
+            if node.dtype in dtypes.sints and a.vmin<=node.dtype.min and b.vmin<=-1<=b.vmax: return "possible_overflow",False
         if node.op in (Ops.SHL,Ops.SHR):
             count = node.src[1]
             width = 64 if node.dtype==dtypes.weakint else min(node.dtype.bitsize,64)
-            if count.vmin<0 or count.vmax>=width: return "shift_out_of_range"
-        if node.op is Ops.RANGE and node.src[0].vmin<=0: return "bad_extent"
-    return None
+            if count.vmin<0 or count.vmax>=width: return "shift_out_of_range",False
+        if node.op is Ops.RANGE and node.src[0].vmin<=0: return "bad_extent",False
+        if signed and node.dtype in dtypes.sints and (node.vmin<node.dtype.min or node.vmax>node.dtype.max): overflow = True
+    return None,overflow
+
+
+def inadmissible(u: UOp) -> str | None: return hazards(u)[0]
 
 
 @dataclass(frozen=True)
@@ -169,55 +185,36 @@ def random_codes(rng: random.Random, size: int, count: int) -> list[int]:
 
 
 def proposals(space: Space, seed: int, budget: int, guided: bool, rows: list[Observation]) -> Iterator[Point]:
-    # Both methods use the same shuffled starts. Only a reached callback can start a local sweep.
-    rng = random.Random(seed)
-    limit = min(space.size,budget*24)
-    starts = iter(random_codes(random.Random(seed),space.size,limit))
-    pending: list[Point] = []
-    tried: set[Point] = set()
-    while len(tried)<limit:
-        anchor = not pending
-        if anchor:
-            code = next(starts,None)
-            if code is None: break
-            point = space.decode(code)
-        else: point = pending.pop()
-        if point in tried: continue
-        tried.add(point)
-        prev_count = len(rows)
-        yield point
-        if len(rows)==prev_count: continue
-        obs = rows[-1]
-        if not guided or obs.ordered not in ("replace","decline"): continue
-        if anchor:
-            # Explore siblings on each axis. Cover adjacent values as well as nonlocal combinations.
-            for j,axis in enumerate(space.axes):
-                choices = list(range(len(axis.values)))
-                for v in rng.sample(choices,min(4,len(choices)))+[point[j]-1,point[j]+1]:
-                    if 0<=v<len(choices): pending.append(change(point,j,v))
-            rng.shuffle(pending)
-        # A bracket suggests another probe. Only concrete observed outcomes earn coverage.
-        for prev in reversed(rows[:-1]):
-            if {obs.ordered,prev.ordered}!={"replace","decline"}: continue
-            rank = contrast(space,point,prev.point)
-            if rank is None or rank[0]!=0 or rank[1]<2: continue
-            j = rank[2]
-            mid = change(point,j,(point[j]+prev.point[j])//2)
-            if mid not in tried:
-                pending.append(mid)
-                break
+    if not guided:
+        yield from map(space.decode,random_codes(random.Random(seed),space.size,budget*24))
+    else:
+        from .sampling import Schedule, POLICIES
+        yield from Schedule(space,space,POLICIES["fixed"],seed,budget).prioritize(rows,set(),ranked=False)
 
 
 Suggest = Callable[[list[Observation]],Iterator[Point]]
-Record = Callable[[UOp,UOp | None,UOp | None],Row]
+Record = Callable[[UOp,UOp | None,UOp | None,str],Row]
+
+
+class ProbeResult(dict[str,Any]):
+    """The serialized report plus transient, already-validated inputs for downstream consumers."""
+    def __init__(self, inputs: list[tuple[UOp,str]], **fields: Any):
+        super().__init__(fields)
+        self.inputs = inputs
+
+
+def recorded_inputs(space: Space, result: Row) -> list[tuple[UOp,str]]:
+    if isinstance(result,ProbeResult): return result.inputs
+    return [(u,validated(u)) for r in result["probes"] for u in (space.build(tuple(r[0])),)]
 
 
 def campaign(space: Space, index: int, alone: Trace, full: Trace, seed: int, budget: int, guided: bool, *,
-             suggest: Suggest | None=None, check: Callable[[UOp],str | None]=inadmissible, record: Record | None=None) -> Row:
+             suggest: Suggest | None=None, check: Callable[[UOp],str | None]=inadmissible, record: Record | None=None) -> ProbeResult:
     limit = min(space.size,budget*24)
     tried: set[Point] = set()
     graphs: set[UOp] = set()
     rows: list[Observation] = []
+    inputs: list[tuple[UOp,str]] = []
     reject: Counter[str] = Counter()
     errors: list[Row] = []
     evidence: list[Row] = []
@@ -235,7 +232,7 @@ def campaign(space: Space, index: int, alone: Trace, full: Trace, seed: int, bud
             if reason:=check(u):
                 reject[reason] += 1
                 continue
-            validated(u)
+            text = validated(u)
             if not space.pattern.match(u,{}):
                 reject["structural_miss"] += 1
                 continue
@@ -243,71 +240,86 @@ def campaign(space: Space, index: int, alone: Trace, full: Trace, seed: int, bud
             reject[f"input_{type(e).__name__}"] += 1
             continue
         dispatch,failures = dispatch_pair(u,index,alone,full)
-        errors.extend(dict(probe=len(rows),phase=phase,uir=validated(u),error=error) for phase,error in failures.items())
+        inputs.append((u,text))
+        errors.extend(dict(probe=len(rows),phase=phase,uir=text,error=error) for phase,error in failures.items())
         if record is not None:
-            ev = record(u,alone.last_result,full.last_result)
+            ev = record(u,alone.last_result,full.last_result,text)
             for phase in failures: ev[f"{phase}_check"] = dict(status="dispatch-error",assignments=0)
             evidence.append(dict(probe=len(rows),**ev))
         rows.append(Observation(point,dispatch["isolated"]["action"],dispatch["ordered"]["action"],dispatch["ordered"]["winner"]))
         if len(rows)>=budget or len(tried)>=limit: break
-    result = dict(tried=len(tried),rejected=dict(reject),errors=errors,isolated=report(space,rows,False),ordered=report(space,rows,True),
+    result = ProbeResult(inputs,tried=len(tried),rejected=dict(reject),errors=errors,
+                         isolated=report(space,rows,False),ordered=report(space,rows,True),
                   probes=[[r.point,r.isolated,r.ordered,r.winner] for r in rows])
     if record is not None: result["evidence"] = evidence
     return result
 
 
-def studies(pm: PatternMatcher, ids: list[int], seeds: list[int], budget: int, arms: Mapping[str,tuple[Enrich | None,bool]]
-            ) -> Iterator[tuple[str,UPat,str,Space | None,str | None,Row]]:
+def studies(pm: PatternMatcher, ids: list[int], seeds: list[int], budget: int, arms: Mapping[str,tuple[Enrich | None,bool]],
+            *, vocabulary: bool=False) -> Row:
+    results: Row = {}
     full = Trace(pm,range(len(pm.patterns)))
     for index in ids:
         p,alone = pm.patterns[index][0],Trace(pm,[index])
         for op in sorted(p.op or (),key=lambda x:x.name):
+            group = results[f"{index}/{op.name}"] = dict(axes={},runs={}) if vocabulary else dict(source=source(p),runs={})
             for name,(enrich,guided) in arms.items():
                 try: space = Space(p,op,enrich)
                 except Exception as e:
-                    yield f"{index}/{op.name}",p,name,None,f"{type(e).__name__} {str(e)[:160]}",{}
+                    error = f"{type(e).__name__} {str(e)[:160]}"
+                    if vocabulary: group.setdefault("unsupported",{})[name] = error
+                    else: group["unsupported"] = error
                     continue
-                yield f"{index}/{op.name}",p,name,space,None,{f"{name}/{seed}":campaign(space,index,alone,full,seed,budget,guided) for seed in seeds}
-
-
-def run(pm: PatternMatcher, ids: list[int], seeds: list[int], budget: int) -> Row:
-    results: Row = {}
-    for key,p,_,space,error,runs in studies(pm,ids,seeds,budget,{"uniform":(None,False),"guided":(None,True)}):
-        group = results.setdefault(key,dict(source=source(p),runs={}))
-        if space is None: group["unsupported"] = error
-        else:
-            group["axes"] = [dict(paths=a.paths,size=len(a.values)) for a in space.axes]
-            group["runs"].update(runs)
+                if vocabulary: group["axes"][name] = [len(a.values) for a in space.axes]
+                else: group["axes"] = [dict(paths=a.paths,size=len(a.values)) for a in space.axes]
+                for seed in seeds:
+                    result = campaign(space,index,alone,full,seed,budget,guided)
+                    if "first" in result["ordered"]:
+                        result["witnesses"] = {side:result.inputs[result["ordered"][side]][1] for side in ("replace","decline")}
+                    group["runs"][f"{name}/{seed}"] = dict(result)
     return results
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
+def run(pm: PatternMatcher, ids: list[int], seeds: list[int], budget: int) -> Row:
+    return studies(pm,ids,seeds,budget,{"uniform":(None,False),"guided":(None,True)})
+
+
+def main(vocabulary: bool=False) -> None:
+    from .vocabulary import compare, mine
+    parser = argparse.ArgumentParser(description="Compare vocabulary sources" if vocabulary else __doc__)
     parser.add_argument("--stage",choices=SELECTABLE,default="symbolic")
-    choose = parser.add_mutually_exclusive_group(required=True)
-    choose.add_argument("--ops",nargs="+",choices=Ops.__members__)
+    choose = parser if vocabulary else parser.add_mutually_exclusive_group(required=True)
+    choose.add_argument("--ops",nargs="+",choices=Ops.__members__,required=vocabulary)
     choose.add_argument("--rule",type=int,action="append")
+    if vocabulary:
+        action = parser.add_mutually_exclusive_group(required=True)
+        action.add_argument("--mine",type=Path,help="collect non-target patterns and workload inputs")
+        action.add_argument("--catalog",type=Path,help="compare graph vocabularies from a saved catalog")
     parser.add_argument("--seeds",type=int,nargs="+",default=[19,47,83])
     parser.add_argument("--budget",type=int,default=128)
     parser.add_argument("--save",type=Path)
     args = parser.parse_args()
+    ops = {Ops[n] for n in args.ops or []}
+    if vocabulary and args.mine:
+        catalog = mine(args.stage,ops)
+        args.mine.write_text(json.dumps(catalog,indent=2)+"\n")
+        print(f"{len(catalog['entries'])} fragments from {sum(catalog['passes'].values())} pass inputs and {args.stage} patterns")
+        return
     pm = SELECTABLE[args.stage]
-    ids = args.rule or select(pm,{Ops[name] for name in args.ops})
-    if args.budget<1 or not ids or any(i<0 or i>=len(pm.patterns) for i in ids): parser.error("invalid budget or registration")
-    data = run(pm,ids,args.seeds,args.budget)
-    if args.save:
-        args.save.write_text(json.dumps(dict(stage=args.stage,budget=args.budget,groups=data),separators=(",",":"))+"\n")
+    ids = select(pm,ops) if ops else args.rule or []
+    if args.rule: ids = [i for i in ids if i in args.rule]
+    if args.budget<1 or not ids or (args.rule and set(ids)!=set(args.rule)) or any(i<0 or i>=len(pm.patterns) for i in ids):
+        parser.error("invalid budget or registration")
+    data = compare(pm,ids,json.loads(args.catalog.read_text()),args.seeds,args.budget) if vocabulary else run(pm,ids,args.seeds,args.budget)
+    if args.save: args.save.write_text(json.dumps(dict(stage=args.stage,budget=args.budget,groups=data),separators=(",",":"))+"\n")
     for key,g in data.items():
         print(key,g.get("unsupported",""))
         for label,r in g["runs"].items():
             print(f"  {label}  probes={len(r['probes'])}  isolated={r['isolated'].get('first')}  ordered={r['ordered'].get('first')}"
                   f"  {r['ordered']['labels']}")
-            if "first" in r["ordered"]:
-                i,op = key.split("/")
-                space = Space(pm.patterns[int(i)][0],Ops[op])
-                for side in ("replace","decline"):
-                    print(side,validated(space.build(tuple(r["probes"][r["ordered"][side]][0]))),sep="\n")
-    if any(r["errors"] for g in data.values() for r in g["runs"].values()): raise SystemExit(1)
+            if not vocabulary:
+                for side,text in r.get("witnesses",{}).items(): print(side,text,sep="\n")
+    if any((vocabulary and g.get("unsupported")) or any(r["errors"] for r in g["runs"].values()) for g in data.values()): raise SystemExit(1)
 
 
 if __name__=="__main__": main()

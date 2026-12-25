@@ -1,14 +1,13 @@
 """Small, portable UIR corpora. Match decisions are always obtained from the current matcher."""
 from __future__ import annotations
 import json, os, tempfile
-from collections import Counter
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from tinygrad.uop.ops import Ops, UOp
-from .guards import Observation, Point, Record, Space, campaign, contrasts
-from .rules import Row, Trace, validated
-from .sampling import POLICIES, Schedule, checked, locate, topology
+from tinygrad.uop.ops import Ops
+from .guards import Space, contrasts, recorded_inputs
+from .rules import Row
+from .sampling import topology
 
 
 @dataclass(frozen=True)
@@ -71,9 +70,9 @@ class Curator:
     def observe(self, space: Space, result: Row, source: str) -> list[Entry]:
         rows = result["probes"]
         points = [tuple(r[0]) for r in rows]
-        roots = [space.build(pt) for pt in points]
+        inputs = recorded_inputs(space,result)
+        roots,texts = zip(*inputs) if inputs else ((),())
         shapes = [topology(u) for u in roots]
-        texts = [validated(u) for u in roots]
         def keep(key: tuple, cost: tuple, *indices: int) -> None:
             e = Entry(source,tuple(texts[j] for j in indices))
             score = (*cost,sum(map(len,e.graphs)),e.graphs,source)
@@ -126,45 +125,3 @@ class Curator:
         return [dict(source=e.source,uir=g,expected=label,observed=self.observed[g])
                 for e in prior if len(e.graphs)==2 for g,label in zip(e.graphs,("replace","decline"),strict=True)
                 if g in self.observed and self.observed[g]!=label]
-
-
-class Replay(Schedule):
-    def __init__(self, space: Space, seed: int, budget: int, entries: list[Entry], mutations: Iterable[Point]=(),
-                 fresh_sizes: tuple[int,...] | None=None):
-        super().__init__(space,space,POLICIES["no_retain"],seed,budget)
-        self.entries,self.mutations,self.fresh_sizes = entries,mutations,fresh_sizes
-        self.sources: dict[Point,str] = {}
-        self.rejected: Counter[str] = Counter()
-
-    def __call__(self, rows: list[Observation]) -> Iterator[Point]:
-        seen: set[Point] = set()
-        for e in self.entries:
-            try: coords = [locate(self.space,g) for g in e.graphs]
-            except (ValueError,KeyError,IndexError,TypeError,AssertionError,RuntimeError):
-                self.rejected["unreadable"] += 1
-                continue
-            pending = list(dict.fromkeys(p for p in coords if p is not None and p not in seen))
-            if None in coords:
-                self.rejected["unavailable"] += 1
-                continue
-            if len(rows)+len(pending)>self.budget//4: continue
-            for pt in pending:
-                seen.add(pt)
-                self.sources[pt] = "replay"
-                yield pt
-        for pt in self.mutations:
-            if pt in seen: continue
-            seen.add(pt)
-            self.sources[pt] = "mutation"
-            yield pt
-        yield from self.prioritize(rows,seen,self.fresh_sizes)
-
-
-def probe(space: Space, index: int, alone: Trace, full: Trace, seed: int, budget: int, entries: list[Entry],
-          mutations: Iterable[Point]=(), check: Callable[[UOp],str | None]=checked, record: Record | None=None,
-          fresh_sizes: tuple[int,...] | None=None) -> Row:
-    schedule = Replay(space,seed,budget,entries,mutations,fresh_sizes)
-    result = campaign(space,index,alone,full,seed,budget,True,suggest=schedule,check=check,record=record)
-    result["sources"] = [schedule.sources.get(tuple(r[0]),"search") for r in result["probes"]]
-    result["unavailable"] = dict(schedule.rejected)
-    return result

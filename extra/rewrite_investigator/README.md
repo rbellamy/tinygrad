@@ -126,4 +126,30 @@ python -m mypy extra/rewrite_investigator --follow-imports=silent
 python -m ruff check extra/rewrite_investigator/*.py test/testextra/rewrite_investigator/*.py
 ```
 
-The synthetic tests detect intentionally wrong rewrites, stale writers, bad corpus data, missing inputs, unsupported graphs, shadowed callback errors, and decision drift. The CMPLT/DIV/MOD regression verifies all 19 exact historical pairs within the first ten probes of each target on three seeds. The WHERE regression independently scores the ten previously established branch-feasible contrasts over the replay prefix on six seeds. Historical experiments remain in their original fork branches. Neither the investigator nor the tests patch the compiler.
+The synthetic tests detect intentionally wrong rewrites, stale writers, bad corpus data, missing inputs, unsupported graphs, shadowed callback errors, and decision drift. The CMPLT/DIV/MOD regression verifies all 19 exact historical pairs within the first ten probes of each target on three seeds. The WHERE regression independently scores the ten previously established branch-feasible contrasts over the replay prefix on six seeds. Historical experiments remain in their original fork branches. Neither changes the compiler source. Device and compiler-graph observations use scoped in-process hooks and check replay against native execution.
+
+## Consolidated search
+
+The guided, ranked, replay, prefix and mutation policies use one scheduler and
+one verifier/dispatch loop. The older sampling ablation functions have been
+replaced by `sampling.search` with `POLICIES`; explicit archive entries are
+replayed independently of the prefix policy. `corpus.Curator` is the only
+retention policy. The `guards` and `vocabulary` commands share their study
+runner and include concrete contrast UIR under `witnesses` in saved reports.
+The literal sweep in `rules --explore` uses the same loop with a single axis.
+Accepted input graphs are held only for the current run, then released after
+recording or curation. The scheduler's shape memoization is local to a single
+search; it carries neither outcomes nor graph choices to another run.
+
+### Interpreting inspection signals
+
+- **oracle-changed:** Compare the witness with an independent execution of the original and rewritten graphs.
+- **scalar-changed:** Compare the two traversal orders and execute a typed consumer on both backends.
+- **dtype-changed:** Test a downstream operation that exposes promotion or intermediate rounding.
+- **shape-changed:** Compare the address coordinates and fallback shape. Check a same-shape control.
+- **volatile-access-lost:** Inspect emitted loads and stores with volatility on and off.
+- **write-count-decreased:** Read every destination after execution. Compare direct and grouped dependencies.
+- **unprotected-local-path:** Check the participating lanes and aliasing, then inspect emitted fence and workgroup instructions.
+- **invalid-shape-erased:** Determine whether the pass requires validated input. Try to reach this graph from the Tensor API.
+- **shape-error-introduced:** Compare the input and output shape requirements and isolate a valid public input.
+- **tensor-check-lost:** Verify the intended output phase before treating a tensor check failure as a regression.

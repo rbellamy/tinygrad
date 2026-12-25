@@ -10,8 +10,7 @@ from typing import Any, Generic, TypeVar
 
 from tinygrad import Device, UOp
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat, graph_rewrite
-from tinygrad.uop.uir import render_uir
-from . import read_uir
+from . import roundtrip
 from .pipeline import harvest
 
 K = TypeVar("K",int,str)
@@ -91,11 +90,8 @@ def opcode_coverage(ops: Iterable[Ops], pairs: Iterable[tuple[UOp,UOp]]) -> dict
 
 
 def replay(probe: Probe[Any], src: UOp, dst: UOp, save: Path | None, name: str) -> None:
-    before,after = render_uir(src,False),render_uir(dst,False)
-    parsed = read_uir(before)
-    out = graph_rewrite(parsed,probe.matcher,bottom_up=probe.bottom_up)
-    if parsed is not src or out is not dst or read_uir(after) is not dst:
-        raise RuntimeError(f"Cannot replay graph {name}")
+    before,after = roundtrip(src),roundtrip(dst)
+    if graph_rewrite(src,probe.matcher,bottom_up=probe.bottom_up) is not dst: raise RuntimeError(f"Cannot replay graph {name}")
     if save:
         (save/f"{name}.before.uir").write_text(before+"\n")
         (save/f"{name}.after.uir").write_text(after+"\n")

@@ -42,6 +42,12 @@ def read_uir(text: str) -> UOp:
     return parse_uir(text)
 
 
+def roundtrip(root: UOp) -> str:
+    text = render_uir(root,False)
+    if read_uir(text) is not root: raise ValueError("lossy UIR")
+    return text
+
+
 def source(p: UPat) -> str:
     path, line = p.location
     return f"tinygrad/{path.split('/tinygrad/')[-1]}:{line}" if "/tinygrad/" in path else f"{Path(path).name}:{line}"
@@ -164,26 +170,34 @@ class Trial:
     error: str | None
 
 
+def watch_graph(pm: PatternMatcher, event: Callable[[int,UPat,UOp,UOp | None],None]) -> PatternMatcher:
+    """Observe native per-registration dispatch, including failures, without recompiling callbacks."""
+    def watch(entry: list, index: int) -> Callable:
+        def call(u: UOp, ctx: Any) -> Any:
+            try: result = entry[1](u,ctx)
+            except Exception:
+                event(index,entry[0],u,None)
+                raise
+            if isinstance(result,UOp) and result is not u: event(index,entry[0],u,result)
+            return result
+        return call
+    copy = PatternMatcher([])
+    copy.pdict = {op:[[e[0],watch(e,i),e[2]] for e,i in zip(entries,(i for i,(p,_) in enumerate(pm.patterns) if op in (p.op or ())),strict=True)]
+                  for op,entries in pm.pdict.items()}
+    return copy
+
+
 def replay(case: Case, stage: str, pm: PatternMatcher, bottom_up: bool, before: Observation, focus: UPat) -> Trial:
     fired: list[str] = []
     focused = 0
     failure_at: list[str] = []
-    # Keep tinygrad's lazy compilation, rule priority and single execution of the actual callback.
-    # Only the private copy's dispatch entries are instrumented.
-    def watch(entry: list) -> Callable:
-        def call(u: UOp, ctx: Any) -> Any:
-            nonlocal focused
-            try: result = entry[1](u, ctx)
-            except Exception:
-                failure_at.append(f"{u.op.name} rule at {source(entry[0])}")
-                raise
-            if isinstance(result, UOp) and result is not u:
-                if focus.match(u, {}): focused += 1
-                fired.append(f"{u.op.name} -> {result.op.name} at {source(entry[0])}")
-            return result
-        return call
-    copy = PatternMatcher([])
-    copy.pdict = {op:[[e[0],watch(e),e[2]] for e in rules] for op,rules in pm.pdict.items()}
+    def event(index: int, p: UPat, u: UOp, result: UOp | None) -> None:
+        nonlocal focused
+        if result is None: failure_at.append(f"{u.op.name} rule at {source(p)}")
+        else:
+            focused += bool(focus.match(u,{}))
+            fired.append(f"{u.op.name} -> {result.op.name} at {source(p)}")
+    copy = watch_graph(pm,event)
     try:
         out = graph_rewrite(case.root, copy, bottom_up=bottom_up)
         after = observe(out, case.oracle) if out is not case.root else before

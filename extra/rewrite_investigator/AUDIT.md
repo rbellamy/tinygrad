@@ -131,3 +131,87 @@ binding checks, explicit history isolation and an independent cold control. The
 primary reduction is in separate implementations of graph construction,
 coordinate reconstruction, dispatch and contrast enumeration; retaining a
 separate value oracle is intentional.
+
+## Second architectural pass
+
+Control: fork commit `ea7637eae383612a7a96f9e756af8215bcf28c6a`
+(`tools/rewrite-investigator-reduced`). This pass retains every documented
+command, but removes separate execution paths for the older studies.
+
+- The uniform/guided and ranked policies, original-prefix preservation,
+  atomic corpus replay and mutation proposals use one probe loop and one
+  adaptive scheduler. The prefix/ranking ablations remain available to
+  `sampling.search`. The experimental `sample`, `productive` and
+  `corpus.probe` adapters are gone; the tests now exercise the production
+  scheduler and curator directly.
+- A literal sweep of an existing plan graph is a one-axis Space, not an
+  independent rewrite engine. Structural predictions and the two traversal
+  orders remain separate observations. `guards` and `vocabulary` share a
+  study runner. The diagnostic reports include concrete contrast UIR.
+- The graph inspector and traversal study share the native registration-entry
+  observer. Property campaigns and workload mining share a scoped pass
+  observer. The former is coupled to the native PatternMatcher entry layout;
+  traversal and stock-dispatch cross-checks are retained.
+- Instantiate templates with native UOp.topovisit using preseeded axis
+  bindings. Each accepted graph is verified and checked for lossless UIR
+  exactly once before dispatch. Curation reuses that verified graph/text
+  rather than building and verifying it again. An independent regression
+  compares native substitution with the preseeded traversal, including
+  tied bindings and separately editable literal occurrences.
+- Compute topology IDs and novelty data within each scheduler invocation;
+  eliminate repeated full-shape construction during queue ranking. Keep the
+  cache local to the invocation. Release native input references after
+  curation or witness recording. Hard undefined-input checks are still
+  distinct from interval overflow and independent finite certification.
+
+### Code size
+
+| Version | Physical Python lines | Nonblank lines | Handwritten code excluding standalone comments/docstrings |
+| --- | ---: | ---: | ---: |
+| Original investigator | 3,280 | 2,890 | 2,786 |
+| First reduction | 3,263 | 2,861 | 2,760 |
+| Second reduction | 3,111 | 2,705 | 2,609 |
+
+Count all 24 production Python modules under this directory; exclude tests,
+Markdown and bundled data. The second reduction removes 151 code lines
+(5.47%) from the control, 177 (6.35%) from the original. The separate
+reference evaluators, input contracts, device property workloads and
+coverage reporting are not duplicated search machinery and remain in place.
+
+### Coverage and runtime
+
+Use the five matched cold cohorts above. All 310 target groups, including
+unsupported targets, are equal to the control in the JSON output
+(`groups` and `summary` compared structurally, not only counts), with the
+same 41,920 probe records, independent-oracle results, rejection counts,
+contrast witnesses and retained corpus sizes.
+
+Separately compare the legacy structural and guided studies: 518 bitwise
+plan cases, identical generation, coverage, confusion metrics and both
+traversal-order results; all prior literal-sweep contrast targets still have
+contrasts, although one selected pair changes and rechecked inputs are no
+longer counted as a cached decision. Across 780 guard and vocabulary
+target/seed/policy runs (five cohorts, seeds 29 and 71, budget 128, saved
+vocabulary), no previously observed replacement, decline or one-slot contrast
+is lost in either isolated or ordered dispatch. The guided policy is now a
+shared scheduler policy, so its exact probe trajectories are not identical
+to the older experiment.
+
+Matched MAX benchmark: Python 3.11, CPU:LLVM environment, SPEC=1,
+CHECK_OOB=0, PYTHONHASHSEED=0, UPAT_COMPILE=1; the same cold campaign command
+above, without --report, alternating control and candidate in fresh
+processes. All runs completed successfully and had identical summaries.
+
+| Version | Wall seconds, three trials | Median |
+| --- | --- | ---: |
+| Control | 10.000, 9.523, 9.639 | 9.639 s |
+| Second reduction | 5.855, 5.947, 5.879 | 5.879 s |
+
+39.0% less investigator wall time (1.64x throughput for this fixed
+workload). This is not a claim about tinygrad's generated kernel speed or
+every campaign shape. The original compiler and corpora are unchanged.
+
+63 tests and 304 subtests passed in each UPat implementation mode.
+Mypy and Ruff pass. The existing held-out history and cold-independence
+tests remain, and the new slot/validation regression tests the optimization
+against native substitution rather than historical outcomes.

@@ -9,112 +9,49 @@ from typing import Any
 
 from . import PASSES, SELECTABLE, Case, Ops, Report, Subject, Trial, UPat, investigate, pattern, read_uir, source
 
-NEXT = {
-    "oracle-changed":"Compare the witness with an independent execution of the original and rewritten graphs.",
-    "scalar-changed":"Compare the two traversal orders and execute a typed consumer on both backends.",
-    "dtype-changed":"Test a downstream operation that exposes promotion or intermediate rounding.",
-    "shape-changed":"Compare the address coordinates and fallback shape. Check a same-shape control.",
-    "volatile-access-lost":"Inspect emitted loads and stores with volatility on and off.",
-    "write-count-decreased":"Read every destination after execution. Compare direct and grouped dependencies.",
-    "unprotected-local-path":"Check the participating lanes and aliasing, then inspect emitted fence and workgroup instructions.",
-    "invalid-shape-erased":"Determine whether the pass requires validated input. Try to reach this graph from the Tensor API.",
-    "shape-error-introduced":"Compare the input and output shape requirements and isolate a valid public input.",
-    "tensor-check-lost":"Verify the intended output phase before treating a tensor check failure as a regression.",
-}
-
-
 def witness(t: Trial, detail: bool) -> None:
-    print(f"  {t.case}   {t.stage}   bottom_up={t.bottom_up}")
-    if t.error:
-        print(f"    Rewrite stopped with {t.error}")
-        if t.failure_at: print("    "+" -> ".join(t.failure_at))
-    if t.before.shape_error: print("    Input shape   "+t.before.shape_error)
-    if t.before.tensor_error: print("    Input tensor check   "+t.before.tensor_error)
-    if t.after:
-        for key in ("op","shape","shape_error","dtype","scalar","oracle","accesses","barriers","tensor_error","errors"):
-            a,b = getattr(t.before,key), getattr(t.after,key)
-            if a != b: print(f"    {key}   {a} -> {b}")
-    if t.fired: print("    Applied   "+" | ".join(dict.fromkeys(t.fired)))
+    before,after = asdict(t.before),asdict(t.after) if t.after else {}
+    changes = {k:(v,after[k]) for k,v in before.items() if k in after and k!="uir" and after[k]!=v}
+    print(f"  {t.case} {t.stage} bottom_up={t.bottom_up}: {t.error or ', '.join(t.flags) or 'no monitored discrepancy'}")
+    print("    "+json.dumps(dict(changes=changes,fired=list(dict.fromkeys(t.fired)),failure_at=t.failure_at,
+                  input_errors={k:v for k,v in before.items() if k.endswith("_error") and v}),default=str))
     if detail:
-        if not t.before.tensor_error: print("    Input tensor check   accepted")
-        print("    Input program check   "+(t.before.program_error or "accepted"))
-        print(t.before.uir)
-        if t.changed and t.after:
-            print("    Rewritten graph")
-            print(t.after.uir)
+        print("Input:",t.before.uir,sep="\n")
+        if t.changed and t.after: print("Output:",t.after.uir,sep="\n")
 
 
 def show(report: Report, detail: bool, listing: bool, pipeline: dict[str,Any] | None) -> None:
-    show_inventory = detail or len(report.operations) <= 3
-    if not show_inventory: print(f"Scan covers {len(report.operations)} distinct opcodes. Use --json for the rule inventory.")
-    for op,meta in report.operations.items():
-        if not show_inventory: break
-        print(f"{op}   {', '.join(meta['groups'])}")
-        print("  tinyspec.tex lines   "+(", ".join(map(str,meta["tex"])) or "no direct mention"))
-        for stage,rules in meta["rules"].items():
-            print(f"  {stage}   "+", ".join(f"{i} {loc}" if detail else str(i) for i,loc in rules.items()))
     trials = report.trials
-    coverage = report.coverage(pipeline)
-    print(f"\nCoverage   {coverage['status']}   {coverage['focused_trials']} focused trials, "
-          f"{coverage['value_comparisons']} focused value comparisons")
-    print(f"\n{len(report.matches)} matching graphs, {len(trials)} trials, {sum(t.changed for t in trials)} graph changes, "
-          f"{sum(t.focused for t in trials)} rewrites on matching nodes")
-    print(f"  {sum(t.error is not None for t in trials)} rewrite errors, "
+    print("Coverage",json.dumps(report.coverage(pipeline)))
+    if detail or len(report.operations)<=3: print("Inventory",json.dumps(report.operations,indent=2 if detail else None))
+    else: print(f"{len(report.operations)} opcodes; use --json for the complete inventory")
+    if detail or listing:
+        for case,matches in report.matches.items(): print(case,json.dumps(matches) if detail else f"{len(matches)} matched nodes")
+    signals = Counter(flag for t in trials for flag in t.flags)
+    errors = Counter(t.error.split(" ",1)[0] for t in trials if t.error)
+    print("Signals",dict(signals),"Rewrite errors",dict(errors))
+    print(f"{sum(t.changed for t in trials)} changed graphs, {sum(t.focused for t in trials)} focused rewrites, "
           f"{sum(t.before.tensor_error is not None for t in trials)} input tensor check failures")
-    if listing:
-        for case,matches in report.matches.items(): print(f"  {case}   {len(matches)} matched nodes")
     if detail:
-        for case,matches in report.matches.items():
-            print(f"\n{case}   positions in input topological order")
-            for match in matches:
-                print(f"  {match['node']} {match['op']}   {match['consumers']} consumers   uses {match['uses']}   bindings {match['bindings']}")
-            for t in trials:
-                if t.case == case: witness(t,True)
-    incomplete = [t for t in trials if t.before.errors or (t.after and t.after.errors)]
-    if incomplete:
-        first = incomplete[0]
-        print(f"  {len(incomplete)} incomplete trials. Check {first.case} in --json for observation errors.")
-    if trials:
-        print("\nSignals for review on these graphs. Other nodes can cause a change.")
-        relevant = [t for t in trials if t.focused and t.flags]
-        show_trials = relevant if relevant and len(report.operations) == 1 and not detail else trials
-        signals = Counter(flag for t in show_trials for flag in t.flags)
-        if show_trials is relevant and (other:=sum(1 for t in trials if t.flags and not t.focused)):
-            print(f"  {other} additional trials have context-only signals. Inspect --json for the full set.")
-        for flag,n in signals.most_common():
-            candidates = [t for t in show_trials if flag in t.flags]
-            rep = min(candidates,key=lambda t:(not t.focused, len(t.before.uir), t.case))
-            print(f"  {flag}   {n} trials across {len({t.case for t in candidates})} graphs")
-            if not detail: witness(rep,False)
-            print("    Next   "+NEXT[flag])
-        errors = [t for t in trials if t.error]
-        if not signals and not errors and not incomplete:
-            print("  No monitored discrepancy. Vary a guard, operand width, alias or consumer. This does not prove equivalence.")
-            if not detail: witness(next((t for t in trials if t.changed),trials[0]),False)
-        if errors:
-            groups = Counter(t.error.split(" ",1)[0] for t in errors if t.error)
-            print(f"\nRewrite errors   {dict(groups)}")
-            if not detail:
-                for kind in groups:
-                    witness(next(t for t in errors if t.error and t.error.split(" ",1)[0] == kind),False)
-            print("    Next   Reproduce outside the lab with the original matcher. Verify which pass admits this input.")
-        if not detail:
-            print("\nRepeat with --case NAME to see both orders, bindings and UIR. Use --json for every trial.")
+        for t in trials: witness(t,True)
     else:
-        print("  No matching fixture. Supply --uir FILE or a Python Case for focused replay.")
-        if report.operations.keys() & {"REDUCE","ALLREDUCE"}:
-            print("  Test partition invariance with python -m extra.rewrite_investigator.partition --seed 0")
+        # Prefer shortest focused representatives, but retain one for each distinct signal/error.
+        seen: set[str] = set()
+        for t in sorted(trials,key=lambda t:(not t.focused,len(t.before.uir),t.case)):
+            keys = {*t.flags,*(["error:"+t.error.split(" ",1)[0]] if t.error else [])}
+            if keys-seen:
+                witness(t,False)
+                seen.update(keys)
+        if not seen and trials: witness(next((t for t in trials if t.changed),trials[0]),False)
+        if not trials: print("No matching fixture; supply --uir or a Python Case. For reductions try the partition command.")
+        print("Use --case for full before/after graphs, --json for every trial, and the README for signal-specific follow-ups.")
     if pipeline is not None:
-        print(f"\n{pipeline['workload']}   NumPy check passed. Source and binary hashes agree with the untraced build.")
-        print("  Matching UOps at named pass boundaries")
+        print(f"{pipeline['workload']}: NumPy check passed; matching source/binary hashes")
         for row in pipeline["boundaries"]:
             a,b = row["before"]["matches"],row["after"]["matches"]
-            if detail or a != b: print(f"  {row['stage']}   {a} -> {b}")
-        if (samples:=pipeline["samples"]):
-            ms = statistics.median(s["compile_ms"] for s in samples)
-            us = statistics.median(s["run_us"] for s in samples)
-            print(f"  Untraced baseline, {len(samples)} fresh exports   compile {ms:.3f} ms   synchronized run {us:.3f} µs")
-        if not pipeline["boundaries"]: print("  No matches in the observed passes.")
+            if detail or a!=b: print(row["stage"],a,"->",b)
+        if samples:=pipeline["samples"]:
+            print("Fresh exports",len(samples),"median", {k:statistics.median(s[k] for s in samples) for k in samples[0]})
 
 
 def reproducer(trial: Trial) -> str:

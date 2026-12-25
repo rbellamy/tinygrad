@@ -1,16 +1,14 @@
 """Discover reusable scalar UOp fragments and compare them with the fixed guard-search vocabulary."""
 from __future__ import annotations
-import argparse, json
 from collections import Counter
 from collections.abc import Iterator
 from functools import lru_cache
-from pathlib import Path
 from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from . import SELECTABLE, read_uir
-from .guards import BOUNDS, atoms, bounded_param, inadmissible, studies
-from .rules import Row, construct, hint, select, validated
+from .guards import BOUNDS, atoms, bounded_param, inadmissible, main as study_main, studies
+from .rules import Row, construct, hint, validated
 
 # Keep only binary integer operations whose input domains we can check. No harvested memory access survives.
 BINARY = {Ops.ADD,Ops.MUL,Ops.MAX,Ops.DIV,Ops.MOD,Ops.TRUNCDIV,Ops.TRUNCMOD,Ops.AND,Ops.OR,Ops.XOR}
@@ -127,47 +125,10 @@ class Vocabulary:
 
 
 def compare(pm: PatternMatcher, ids: list[int], catalog: Row, seeds: list[int], budget: int) -> Row:
-    results: Row = {}
-    arms = {name:(None if name=="fixed" else Vocabulary(catalog,name),True) for name in ARMS}
-    for key,_,name,space,error,runs in studies(pm,ids,seeds,budget,arms):
-        group = results.setdefault(key,dict(axes={},runs={}))
-        if space is None: group.setdefault("unsupported",{})[name] = error
-        else:
-            group["axes"][name] = [len(a.values) for a in space.axes]
-            group["runs"].update(runs)
-    return results
+    return studies(pm,ids,seeds,budget,{name:(None if name=="fixed" else Vocabulary(catalog,name),True) for name in ARMS},vocabulary=True)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage",choices=SELECTABLE,default="symbolic")
-    parser.add_argument("--ops",nargs="+",choices=Ops.__members__,required=True,help="select exclusive root sets or exclude donors while mining")
-    action = parser.add_mutually_exclusive_group(required=True)
-    action.add_argument("--mine",type=Path,help="collect non-target patterns and workload inputs, then stop")
-    action.add_argument("--catalog",type=Path,help="run the controlled comparison on an existing catalog")
-    parser.add_argument("--rule",type=int,action="append",help="restrict to these registrations in the selected family")
-    parser.add_argument("--seeds",type=int,nargs="+",default=[19,47,83])
-    parser.add_argument("--budget",type=int,default=128)
-    parser.add_argument("--save",type=Path)
-    args = parser.parse_args()
-    ops = {Ops[n] for n in args.ops}
-    if args.mine:
-        catalog = mine(args.stage,ops)
-        args.mine.write_text(json.dumps(catalog,indent=2)+"\n")
-        print(f"{len(catalog['entries'])} fragments from {sum(catalog['passes'].values())} pass inputs and {args.stage} patterns")
-        return
-    catalog = json.loads(args.catalog.read_text())
-    pm = SELECTABLE[args.stage]
-    ids = [i for i in select(pm,ops) if not args.rule or i in args.rule]
-    if not ids or (args.rule and set(ids)!=set(args.rule)) or args.budget<1: parser.error("invalid registration or budget")
-    results = compare(pm,ids,catalog,args.seeds,args.budget)
-    if args.save:
-        args.save.write_text(json.dumps(dict(stage=args.stage,budget=args.budget,groups=results),separators=(",",":"))+"\n")
-    for key,g in results.items():
-        print(key,g.get("unsupported",""))
-        for label,r in g["runs"].items():
-            print(f"  {label}  probes={len(r['probes'])}  first pair={r['ordered'].get('first')}  {r['ordered']['labels']}")
-    if any(g.get("unsupported") or any(r["errors"] for r in g["runs"].values()) for g in results.values()): raise SystemExit(1)
+def main() -> None: study_main(vocabulary=True)
 
 
 if __name__=="__main__": main()

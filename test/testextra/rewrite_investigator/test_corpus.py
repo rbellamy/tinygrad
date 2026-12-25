@@ -2,10 +2,10 @@ from pathlib import Path
 import pytest
 from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
-from extra.rewrite_investigator.corpus import Corpus, Curator, Entry, probe, unique
+from extra.rewrite_investigator.corpus import Corpus, Curator, Entry, unique
 from extra.rewrite_investigator.shared import certify
 from extra.rewrite_investigator.rules import Trace
-from extra.rewrite_investigator.sampling import POLICIES, checked, make_space
+from extra.rewrite_investigator.sampling import POLICIES, checked, make_space, search
 
 
 def test_snapshot_and_stale_writer(tmp_path: Path) -> None:
@@ -27,7 +27,7 @@ def test_replay_and_refresh(tmp_path: Path) -> None:
     pm = PatternMatcher([(pattern,lambda ctx,x,k:x if k.arg>=ctx else None)])
     space = make_space(pattern,Ops.MAX,dtypes.int8,POLICIES["all"],None)
     before,after = (Trace(pm,[0],ctx=v) for v in (1,200))
-    trial = probe(space,0,before,before,19,128,[])
+    trial = search(space,0,before,before,19,128)
     c = Curator()
     c.observe(space,trial,"initial")
     entries = c.select(limit=8)
@@ -37,18 +37,18 @@ def test_replay_and_refresh(tmp_path: Path) -> None:
     db.data["max"] = entries
     db.save()
     prior = Corpus(db.file).data["max"]
-    warm = probe(space,0,before,before,83,32,prior)
+    warm = search(space,0,before,before,83,32,archive=(e.graphs for e in prior))
     assert warm["ordered"]["first"]==2
     assert len({tuple(p[0]) for p in warm["probes"]})==32
     assert warm["sources"].count("replay")==len(unique(prior))
-    stale = probe(space,0,after,after,83,32,prior)
+    stale = search(space,0,after,after,83,32,archive=(e.graphs for e in prior))
     assert stale["ordered"]["labels"]=={"decline":32}
     fresh = Curator()
     fresh.observe(space,stale,"next")
     assert any(row["observed"]=="decline" and row["expected"]=="replace" for row in fresh.changes(prior))
     assert all(len(e.graphs)==1 for e in fresh.select(prior,8))
     faulty = [Entry("bad",("`unsupported`",)),Entry("old",("%0 = const 0",))]
-    retry = probe(space,0,before,before,47,32,faulty)
+    retry = search(space,0,before,before,47,32,archive=(e.graphs for e in faulty))
     assert sum(retry["unavailable"].values())==2 and retry["sources"]==["search"]*32
 
 

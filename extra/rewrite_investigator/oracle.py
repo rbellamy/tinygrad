@@ -40,12 +40,13 @@ def compare(before: UOp, after: UOp | None, limit: int) -> Row:
     return dict(status="unchecked", assignments=count, reason=reason) if reason else dict(status="equal", assignments=count)
 
 
-def evidence(root: UOp, isolated: UOp | None, ordered: UOp | None, limit: int) -> Row:
+def evidence(root: UOp, isolated: UOp | None, ordered: UOp | None, limit: int=4096, *, uir: str | None=None) -> Row:
     single = compare(root,isolated,limit)
     full = single if ordered is isolated else compare(root,ordered,limit)
     def render(u: UOp | None) -> str | None:
         if u is None: return None
         try: return render_uir(u,False)
         except Exception: return None
-    return dict(uir=validated(root), isolated_uir=render(isolated), ordered_uir=render(ordered), isolated_check=single, ordered_check=full,
+    return dict(uir=uir if uir is not None else validated(root), isolated_uir=render(isolated), ordered_uir=render(ordered),
+                isolated_check=single, ordered_check=full,
                 ambiguous_binding=ambiguous(root))

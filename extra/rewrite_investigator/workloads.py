@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 from tinygrad import Tensor, UOp
 from tinygrad.engine.realize import run_linear
-from tinygrad.codegen import to_program_cache
+import tinygrad.codegen as cg
 from tinygrad.uop.ops import Ops
 from hashlib import sha256
 
@@ -41,7 +41,7 @@ def example(case: str, i: int) -> tuple[Tensor, np.ndarray]:
 
 def fingerprint() -> dict[str, list[str]]:
     return {op.name: [sha256(u.arg if isinstance(u.arg, bytes) else str(u.arg).encode()).hexdigest()
-                      for p in to_program_cache.values() for u in p.src if u.op is op] for op in (Ops.SOURCE, Ops.BINARY)}
+                      for p in cg.to_program_cache.values() for u in p.src if u.op is op] for op in (Ops.SOURCE, Ops.BINARY)}
 
 def execute(linked: UOp, ext: tuple[UOp,...]) -> None:
     run_linear(linked, input_uops=ext, update_stats=False, wait=True)

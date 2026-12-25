@@ -4,6 +4,7 @@ import argparse, inspect, json
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
+from itertools import product
 from pathlib import Path
 from typing import Any, Literal
 
@@ -11,8 +12,7 @@ from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import AxisType, GroupOp, Ops, PatternMatcher, UPat, graph_rewrite
 from tinygrad.uop.spec import spec_tensor, type_verify
-from tinygrad.uop.uir import render_uir
-from . import SELECTABLE, read_uir, source
+from . import SELECTABLE, read_uir, roundtrip, source, watch_graph
 from .domains import arity
 
 BITWISE = {Ops.AND, Ops.OR, Ops.XOR, Ops.SHL, Ops.SHR}
@@ -127,9 +127,7 @@ def construct(pattern: UPat, op: Ops, dtype: DType, profile: int, reverse: bool,
 def validated(root: UOp) -> str:
     type_verify(root,spec_tensor)
     if root.shape != (): raise ValueError("non-scalar")
-    text = render_uir(root,False)
-    if read_uir(text) is not root: raise ValueError("lossy UIR")
-    return text
+    return roundtrip(root)
 
 
 def generate(p: UPat) -> Row:
@@ -141,19 +139,16 @@ def generate(p: UPat) -> Row:
         counts[f"{type(exc).__name__} {message}"] += 1
     for op in sorted(p.op or (),key=lambda o:o.name):
         seeds = (dtypes.int32,dtypes.uint64,dtypes.weakint) + ((dtypes.bool,) if op in (Ops.AND,Ops.OR,Ops.XOR) else ())
-        for dt in ((t,) if (t:=hint(p)) else seeds):
-            for reverse in (False,True):
-                for k in range(len(PROFILES)):
-                    try:
-                        for c in construct(p,op,dt,k,reverse):
-                            try: uir = validated(c.root)
-                            except Exception as exc:
-                                reject(exc)
-                                continue
-                            if uir in accepted:
-                                counts["duplicate" if accepted[uir]["expect"]==c.expect else "conflict"] += 1
-                            else: accepted[uir] = dict(expect=c.expect,reason=c.reason,uir=uir)
-                    except Exception as exc: reject(exc)
+        for dt,reverse,k in product((t,) if (t:=hint(p)) else seeds,(False,True),range(len(PROFILES))):
+            try:
+                for c in construct(p,op,dt,k,reverse):
+                    try: uir = validated(c.root)
+                    except Exception as exc:
+                        reject(exc)
+                        continue
+                    if uir in accepted: counts["duplicate" if accepted[uir]["expect"]==c.expect else "conflict"] += 1
+                    else: accepted[uir] = dict(expect=c.expect,reason=c.reason,uir=uir)
+            except Exception as exc: reject(exc)
     return dict(source=source(p),counts=dict(counts),cases=list(accepted.values()))
 
 
@@ -198,6 +193,10 @@ def dispatch_pair(root: UOp, index: int, alone: Trace, full: Trace) -> tuple[dic
     results: dict[str,Row] = {}
     errors: dict[str,str] = {}
     for phase,trace in (("isolated",alone),("ordered",full)):
+        if phase=="ordered" and alone is full:
+            results[phase] = results["isolated"]
+            if "isolated" in errors: errors[phase] = errors["isolated"]
+            continue
         try:
             raw = trace.dispatch(root)
             results[phase] = dict(action=action(raw,index),**raw)
@@ -229,26 +228,46 @@ def score(pm: PatternMatcher, inputs: dict[str,Row]) -> dict[str,list[Row]]:
     return results
 
 
-def summarize(inputs: dict[str,Row], results: dict[str,list[Row]]) -> Row:
-    metrics: dict[str,Counter[str]] = {name:Counter() for name in ("structure","isolated","ordered")}
+def metrics(inputs: dict[str,Row], results: dict[str,list[Row]]) -> tuple[Row,Row]:
+    confusion: dict[str,Counter[str]] = {name:Counter() for name in ("structure","isolated","ordered")}
     by_rule: dict[str,Row] = {}
+    totals: Counter[str] = Counter()
+    missing: dict[str,list[str]] = {}
     for key,group in inputs.items():
         i = int(key)
         stats: Counter[str] = Counter()
+        seen = set()
         for case,row in zip(group["cases"],results[key],strict=True):
+            totals["cases"] += 1
             if "error" in row:
                 stats["errors"] += 1
+                totals["errors"] += 1
                 continue
-            actual = bool(row["bindings"]),row["isolated"]["winner"]==i,row["ordered"]["winner"]==i
-            for (name,totals),hit in zip(metrics.items(),actual,strict=True):
-                totals[("T" if hit==case["expect"] else "F")+("P" if case["expect"] else "N")] += 1
+            single,full = row["isolated"],row["ordered"]
+            actual = bool(row["bindings"]),single["winner"]==i,full["winner"]==i
+            for (name,counts),hit in zip(confusion.items(),actual,strict=True):
+                counts[("T" if hit==case["expect"] else "F")+("P" if case["expect"] else "N")] += 1
                 if hit: stats[name] += 1
-            if not case["expect"] and case["reason"]!="root" and not actual[0]: stats["near_miss"] += 1
+            calls = [a for r,a in full["calls"] if r==i]
+            totals.update(bindings=row["bindings"],isolated_calls=len(single["calls"]),ordered_calls=len(calls))
+            if calls: totals["ordered_called_cases"] += 1
+            if actual[2] and case["expect"]: seen.add("predicted hit")
+            if not case["expect"]:
+                if full["winner"] is not None and not actual[2]: totals["negative_other_won"] += 1
+                if case["reason"]!="root" and not actual[0]:
+                    stats["near_miss"] += 1
+                    seen.add("same-root miss")
             if actual[1] and not actual[2]: stats["preempted"] += 1
-            if any(v=="decline" for _,v in row["isolated"]["calls"]): stats["declined"] += 1
-            if any(v=="identity" for _,v in row["isolated"]["calls"]): stats["identity"] += 1
+            for decision,label in (("decline","declined"),("identity","identity")):
+                if any(v==decision for _,v in single["calls"]): stats[label] += 1
         by_rule[key] = dict(cases=len(group["cases"]),**stats)
-    return dict(metrics=metrics,rules=by_rule)
+        if absent:=sorted({"predicted hit","same-root miss"}-seen): missing[key] = absent
+    return dict(metrics=confusion,rules=by_rule),dict(totals=totals,missing=missing,
+                generation={k:g["counts"] for k,g in inputs.items() if set(g["counts"])-{"duplicate"}})
+
+
+def summarize(inputs: dict[str,Row], results: dict[str,list[Row]]) -> Row: return metrics(inputs,results)[0]
+def coverage(inputs: dict[str,Row], results: dict[str,list[Row]]) -> Row: return metrics(inputs,results)[1]
 
 
 def literal_paths(root: UOp, path: Address=()) -> Iterator[tuple[Address,int]]:
@@ -261,95 +280,45 @@ def literal_paths(root: UOp, path: Address=()) -> Iterator[tuple[Address,int]]:
 
 
 def explore(pm: PatternMatcher, inputs: dict[str,Row], results: dict[str,list[Row]], budget: int=64) -> Row:
-    """Feedback phase. Look for pairs with opposite callback decisions along one literal axis, in normal dispatch."""
+    """The legacy literal sweep is a one-axis projection of the same probe engine."""
+    from .guards import Space, campaign, recorded_inputs
     ordered = Trace(pm,range(len(pm.patterns)))
     output: Row = {}
     for key,group in inputs.items():
-        i = int(key)
-        p = pm.patterns[i][0]
+        i,p = int(key),pm.patterns[int(key)][0]
         counts: Counter[str] = Counter()
-        cache: dict[str,str] = {}
-        status: str
-        seeds = []
+        out = output[key] = dict(counts=counts)
         for n,(c,r) in enumerate(zip(group["cases"],results[key],strict=True)):
-            if "error" in r or not r["bindings"]: continue
-            cache[c["uir"]] = status = action(r["ordered"],i)
-            if status in ("decline","replace"): seeds.append((n,c["uir"]))
-        report: Row = dict(counts=counts)
-        output[key] = report
-        for n,uir in seeds:
-            u = read_uir(uir)
-            for path,old in literal_paths(u):
-                width = u.dtype.bitsize
-                # Neighbors of zero, powers of two and the signed boundary, independent of rule index.
-                powers = [1,2,4,8,16] + ([1<<(width-1)] if 1<width<=64 else [])
-                values = dict.fromkeys([old,old-1,old+1]+[s*b+d for b in powers for s in (-1,1) for d in (-1,0,1)])
-                sides: dict[str,list[int]] = {"replace":[],"decline":[]}
-                for v in values:
-                    if counts["attempts"]>=budget: break
-                    if v==old: status = cache[uir]
-                    else:
-                        counts["attempts"] += 1
-                        try:
-                            new = replace_at(u,path,UOp.const(v))
-                            text = validated(new)
-                            if text not in cache:
-                                cache[text] = action(ordered.dispatch(new),i) if p.match(new,{}) else "miss"
-                                counts[cache[text]] += 1
-                            else: counts["cached"] += 1
-                            status = cache[text]
-                        except Exception as exc:
-                            counts["errors"] += 1
-                            report.setdefault("error",f"{type(exc).__name__} {str(exc)[:120]}")
-                            continue
-                    if status in sides: sides[status].append(v)
-                if all(sides.values()):
-                    _,yes,no = min((abs(y-x),y,x) for y in sides["replace"] for x in sides["decline"])
-                    report.update(seed=n,path=path,replace=yes,decline=no,
-                                  pair=[validated(replace_at(u,path,UOp.const(v))) for v in (yes,no)])
+            if counts["attempts"]>=budget or "error" in r or not r["bindings"] or action(r["ordered"],i) not in ("replace","decline"): continue
+            root = read_uir(c["uir"])
+            powers = [1,2,4,8,16]+([1<<(root.dtype.bitsize-1)] if 1<root.dtype.bitsize<=64 else [])
+            for path,old in literal_paths(root):
+                values = list(dict.fromkeys([old,old-1,old+1]+[s*b+d for b in powers for s in (-1,1) for d in (-1,0,1)]))
+                values = values[:budget-counts["attempts"]+1]
+                space = Space.literal(p,root,path,values)
+                trial = campaign(space,i,ordered,ordered,0,len(values),False,suggest=lambda rows:((j,) for j in range(len(values))),
+                                 check=lambda u:None)
+                counts["attempts"] += trial["tried"]-1  # The original plan input is not a new mutation.
+                labels = Counter(trial["ordered"]["labels"])
+                labels[action(r["ordered"],i)] -= 1
+                counts.update({k:v for k,v in labels.items() if v})
+                for k,v in trial["rejected"].items(): counts["miss" if k=="structural_miss" else "errors"] += v
+                if errors:=trial["errors"]: out.setdefault("error",errors[0]["error"])
+                if "first" in trial["ordered"]:
+                    yes,no = (trial["ordered"][k] for k in ("replace","decline"))
+                    graphs = recorded_inputs(space,trial)
+                    out.update(seed=n,path=path,replace=values[trial["probes"][yes][0][0]],decline=values[trial["probes"][no][0][0]],
+                               pair=[graphs[j][1] for j in (yes,no)])
                     break
-            if "pair" in report or counts["attempts"]>=budget: break
+                if counts["attempts"]>=budget: break
+            if "pair" in out: break
     return output
-
-
-def coverage(inputs: dict[str,Row], results: dict[str,list[Row]]) -> Row:
-    """Separate callback calls from examples. A pattern can bind several times on one graph."""
-    totals: Counter[str] = Counter()
-    missing: dict[str,list[str]] = {}
-    for key,group in inputs.items():
-        i = int(key)
-        seen = set()
-        for c,r in zip(group["cases"],results[key],strict=True):
-            totals["cases"] += 1
-            if "error" in r:
-                totals["errors"] += 1
-                continue
-            stage = r["ordered"]
-            calls = [action for rule,action in stage["calls"] if rule==i]
-            totals["bindings"] += r["bindings"]
-            totals["isolated_calls"] += len(r["isolated"]["calls"])
-            totals["ordered_calls"] += len(calls)
-            if calls: totals["ordered_called_cases"] += 1
-            if stage["winner"]==i and c["expect"]: seen.add("predicted hit")
-            if not c["expect"]:
-                if stage["winner"] is not None and stage["winner"]!=i: totals["negative_other_won"] += 1
-                if not r["bindings"] and c["reason"]!="root": seen.add("same-root miss")
-        missing[key] = sorted({"predicted hit","same-root miss"}-seen)
-    return dict(totals=totals,missing={k:m for k,m in missing.items() if m},
-                generation={k:g["counts"] for k,g in inputs.items() if set(g["counts"])-{"duplicate"}})
 
 
 def traversals(pm: PatternMatcher, inputs: dict[str,Row]) -> Row:
     """Replay the corpus at fixed point. A firing on a descendant does not establish a firing on the original node."""
-    trace = Trace(pm,range(len(pm.patterns)))
     wins: list[tuple[int,UOp]] = []
-    class Watch(PatternMatcher):
-        def rewrite(self, uop: UOp, ctx=None):
-            trace.calls.clear()
-            ret = trace.traced.rewrite(uop,ctx)
-            if ret is not None: wins.append((trace.calls[-1][0],uop))
-            return ret
-    watch = Watch([])
+    watch = watch_graph(pm,lambda i,p,u,result:wins.append((i,u)) if result is not None else None)
     output: Row = {}
     for early in (False,True):
         by_rule: Row = {}
@@ -394,7 +363,7 @@ def main() -> None:
         args.plan.write_text(json.dumps(payload,indent=2)+"\n")
         return
     data = score(pm,payload["inputs"])
-    summary = summarize(payload["inputs"],data)
+    summary,covered = metrics(payload["inputs"],data)
     if args.save: args.save.write_text(json.dumps(dict(results=data,summary=summary),separators=(",",":"))+"\n")
     if args.explore: args.explore.write_text(json.dumps(explore(pm,payload["inputs"],data),indent=2)+"\n")
     graph_errors = 0
@@ -402,7 +371,7 @@ def main() -> None:
         graphs = traversals(pm,payload["inputs"])
         args.graphs.write_text(json.dumps(graphs,separators=(",",":"))+"\n")
         graph_errors = sum(len(s["errors"]) for per_rule in graphs.values() for s in per_rule.values())
-    print(json.dumps({**summary,**coverage(payload["inputs"],data)},indent=2))
+    print(json.dumps({**summary,**covered},indent=2))
     if graph_errors or any(r.get("errors") for r in summary["rules"].values()): raise SystemExit(1)
 
 
