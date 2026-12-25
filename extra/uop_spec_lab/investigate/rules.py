@@ -9,7 +9,7 @@ from typing import Any
 
 from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
-from tinygrad.uop.ops import GroupOp, Ops, PatternMatcher, UPat
+from tinygrad.uop.ops import GroupOp, Ops, PatternMatcher, UPat, graph_rewrite
 from tinygrad.uop.spec import spec_tensor, type_verify
 from tinygrad.uop.uir import render_uir
 from . import SELECTABLE, read_uir, source
@@ -115,7 +115,9 @@ def generate(p: UPat) -> Row:
     """Only syntax and input admissibility are visible here. Keep the first label, flag conflicting derivations."""
     accepted: dict[str,Row] = {}
     counts: Counter[str] = Counter()
-    def reject(exc: Exception) -> None: counts[f"{type(exc).__name__} {str(exc)[:100].split(chr(10))[0]}"] += 1
+    def reject(exc: Exception) -> None:
+        message = str(exc).partition("\n")[0][:100]
+        counts[f"{type(exc).__name__} {message}"] += 1
     for op in sorted(p.op or (),key=lambda o:o.name):
         seeds = (dtypes.int32,dtypes.uint64,dtypes.weakint) + ((dtypes.bool,) if op in (Ops.AND,Ops.OR,Ops.XOR) else ())
         for dt in ((t,) if (t:=hint(p)) else seeds):
@@ -205,6 +207,126 @@ def summarize(inputs: dict[str,Row], results: dict[str,list[Row]]) -> Row:
     return dict(metrics=metrics,rules=by_rule)
 
 
+def literal_paths(root: UOp, path: Address=()) -> Iterator[tuple[Address,int]]:
+    """Change data literals in integer ALU subtrees. Leave shift counts and denominators alone."""
+    if root.op not in GroupOp.ALU: return
+    for j,child in enumerate(root.src):
+        if j and root.op in (Ops.SHL,Ops.SHR,Ops.DIV,Ops.MOD,Ops.TRUNCDIV,Ops.TRUNCMOD): continue
+        if child.op is Ops.CONST and type(child.arg) is int: yield path+(j,),child.arg
+        else: yield from literal_paths(child,path+(j,))
+
+
+def explore(pm: PatternMatcher, inputs: dict[str,Row], results: dict[str,list[Row]], budget: int=64) -> Row:
+    """Feedback phase. Look for pairs with opposite callback decisions along one literal axis, in normal dispatch."""
+    ordered = Trace(pm,range(len(pm.patterns)))
+    output: Row = {}
+    for key,group in inputs.items():
+        i = int(key)
+        p = pm.patterns[i][0]
+        counts: Counter[str] = Counter()
+        cache: dict[str,str] = {}
+        def decision(trace: Row, target: int=i) -> str:
+            calls = [action for rule,action in trace["calls"] if rule==target]
+            return calls[-1] if calls else "skipped"
+        seeds = []
+        for n,(c,r) in enumerate(zip(group["cases"],results[key],strict=True)):
+            if "error" in r or not r["bindings"]: continue
+            cache[c["uir"]] = action = decision(r["ordered"])
+            if action in ("decline","replace"): seeds.append((n,c["uir"]))
+        report: Row = dict(counts=counts)
+        output[key] = report
+        for n,uir in seeds:
+            u = read_uir(uir)
+            for path,old in literal_paths(u):
+                width = u.dtype.bitsize
+                # Neighbors of zero, powers of two and the signed boundary, independent of rule index.
+                powers = [1,2,4,8,16] + ([1<<(width-1)] if 1<width<=64 else [])
+                values = dict.fromkeys([old,old-1,old+1]+[s*b+d for b in powers for s in (-1,1) for d in (-1,0,1)])
+                sides: dict[str,list[int]] = {"replace":[],"decline":[]}
+                for v in values:
+                    if counts["attempts"]>=budget: break
+                    if v==old: action = cache[uir]
+                    else:
+                        counts["attempts"] += 1
+                        try:
+                            new = replace_at(u,path,UOp.const(v))
+                            text = validated(new)
+                            if text not in cache:
+                                cache[text] = decision(ordered.dispatch(new)) if p.match(new,{}) else "miss"
+                                counts[cache[text]] += 1
+                            else: counts["cached"] += 1
+                            action = cache[text]
+                        except Exception as exc:
+                            counts["errors"] += 1
+                            report.setdefault("error",f"{type(exc).__name__} {str(exc)[:120]}")
+                            continue
+                    if action in sides: sides[action].append(v)
+                if all(sides.values()):
+                    _,yes,no = min((abs(y-x),y,x) for y in sides["replace"] for x in sides["decline"])
+                    report.update(seed=n,path=path,replace=yes,decline=no,
+                                  pair=[validated(replace_at(u,path,UOp.const(v))) for v in (yes,no)])
+                    break
+            if "pair" in report or counts["attempts"]>=budget: break
+    return output
+
+
+def coverage(inputs: dict[str,Row], results: dict[str,list[Row]]) -> Row:
+    """Separate callback calls from examples. A pattern can bind several times on one graph."""
+    totals: Counter[str] = Counter()
+    missing: dict[str,list[str]] = {}
+    for key,group in inputs.items():
+        i = int(key)
+        seen = set()
+        for c,r in zip(group["cases"],results[key],strict=True):
+            totals["cases"] += 1
+            if "error" in r:
+                totals["errors"] += 1
+                continue
+            stage = r["ordered"]
+            calls = [action for rule,action in stage["calls"] if rule==i]
+            totals["bindings"] += r["bindings"]
+            totals["isolated_calls"] += len(r["isolated"]["calls"])
+            totals["ordered_calls"] += len(calls)
+            if calls: totals["ordered_called_cases"] += 1
+            if stage["winner"]==i and c["expect"]: seen.add("predicted hit")
+            if not c["expect"]:
+                if stage["winner"] is not None and stage["winner"]!=i: totals["negative_other_won"] += 1
+                if not r["bindings"] and c["reason"]!="root": seen.add("same-root miss")
+        missing[key] = sorted({"predicted hit","same-root miss"}-seen)
+    return dict(totals=totals,missing={k:m for k,m in missing.items() if m},
+                generation={k:g["counts"] for k,g in inputs.items() if set(g["counts"])-{"duplicate"}})
+
+
+def traversals(pm: PatternMatcher, inputs: dict[str,Row]) -> Row:
+    """Replay the corpus at fixed point. A firing on a descendant does not establish a firing on the original node."""
+    trace = Trace(pm,range(len(pm.patterns)))
+    wins: list[tuple[int,UOp]] = []
+    class Watch(PatternMatcher):
+        def rewrite(self, uop: UOp, ctx=None):
+            trace.calls.clear()
+            ret = trace.traced.rewrite(uop,ctx)
+            if ret is not None: wins.append((trace.calls[-1][0],uop))
+            return ret
+    watch = Watch([])
+    output: Row = {}
+    for early in (False,True):
+        by_rule: Row = {}
+        for key,group in inputs.items():
+            stats: Row = dict(original=[],anywhere=[],errors={})
+            for n,c in enumerate(group["cases"]):
+                wins.clear()
+                try:
+                    root = read_uir(c["uir"])
+                    out = graph_rewrite(root,watch,bottom_up=early)
+                    if out is not graph_rewrite(root,pm,bottom_up=early): raise ValueError("instrumentation changed graph")
+                    if any(i==int(key) and u is root for i,u in wins): stats["original"].append(n)
+                    if any(i==int(key) for i,_ in wins): stats["anywhere"].append(n)
+                except Exception as exc: stats["errors"][n] = f"{type(exc).__name__} {str(exc)[:160]}"
+            by_rule[key] = stats
+        output["root_first" if early else "children_first"] = by_rule
+    return output
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--stage",choices=SELECTABLE,default="symbolic")
@@ -214,7 +336,10 @@ def main() -> None:
     choose.add_argument("--replay",type=Path,help="read frozen cases instead of generating")
     parser.add_argument("--plan",type=Path,help="save predictions and stop before dispatch")
     parser.add_argument("--save",type=Path,help="save full trace")
+    parser.add_argument("--explore",type=Path,help="after scoring, search for opposing callback decisions and save pairs separately")
+    parser.add_argument("--graphs",type=Path,help="also trace both native fixed-point traversal orders")
     args = parser.parse_args()
+    if args.plan and (args.replay or args.save or args.explore or args.graphs): parser.error("--plan only generates inputs")
     if args.replay:
         payload = json.loads(args.replay.read_text())
         pm = SELECTABLE[payload["stage"]]
@@ -229,8 +354,14 @@ def main() -> None:
     data = score(pm,payload["inputs"])
     summary = summarize(payload["inputs"],data)
     if args.save: args.save.write_text(json.dumps(dict(results=data,summary=summary),separators=(",",":"))+"\n")
-    print(json.dumps(summary,indent=2))
-    if any(r.get("errors") for r in summary["rules"].values()): raise SystemExit(1)
+    if args.explore: args.explore.write_text(json.dumps(explore(pm,payload["inputs"],data),indent=2)+"\n")
+    graph_errors = 0
+    if args.graphs:
+        graphs = traversals(pm,payload["inputs"])
+        args.graphs.write_text(json.dumps(graphs,separators=(",",":"))+"\n")
+        graph_errors = sum(len(s["errors"]) for per_rule in graphs.values() for s in per_rule.values())
+    print(json.dumps({**summary,**coverage(payload["inputs"],data)},indent=2))
+    if graph_errors or any(r.get("errors") for r in summary["rules"].values()): raise SystemExit(1)
 
 
 if __name__=="__main__": main()

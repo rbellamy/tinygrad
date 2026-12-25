@@ -1,0 +1,110 @@
+{
+  "16": {
+    "counts": {
+      "attempts": 44,
+      "replace": 44
+    }
+  },
+  "21": {
+    "counts": {
+      "attempts": 64,
+      "replace": 44,
+      "miss": 20
+    }
+  },
+  "24": {
+    "counts": {}
+  },
+  "25": {
+    "counts": {}
+  },
+  "35": {
+    "counts": {
+      "attempts": 44,
+      "miss": 44
+    }
+  },
+  "36": {
+    "counts": {
+      "attempts": 64,
+      "miss": 64
+    }
+  },
+  "37": {
+    "counts": {
+      "attempts": 28,
+      "replace": 2,
+      "cached": 3,
+      "decline": 23
+    },
+    "seed": 0,
+    "path": [
+      0,
+      1
+    ],
+    "replace": -2,
+    "decline": -3,
+    "pair": [
+      "%0 = param [] slot=0 dtype=i32\n%1 = and %0 -2\n%2 = shr %1 1",
+      "%0 = param [] slot=0 dtype=i32\n%1 = and %0 -3\n%2 = shr %1 1"
+    ]
+  },
+  "47": {
+    "counts": {
+      "attempts": 28,
+      "replace": 22,
+      "cached": 3,
+      "decline": 3
+    },
+    "seed": 0,
+    "path": [
+      0,
+      1
+    ],
+    "replace": -2147483648,
+    "decline": -2147483649,
+    "pair": [
+      "%0 = param [] slot=0 dtype=i32\n%1 = xor %0 -2147483648\n%2 = xor %1 1",
+      "%0 = param [] slot=0 dtype=i32\n%1 = xor %0 -2147483649\n%2 = xor %1 1"
+    ]
+  },
+  "48": {
+    "counts": {
+      "attempts": 28,
+      "replace": 22,
+      "cached": 3,
+      "decline": 3
+    },
+    "seed": 0,
+    "path": [
+      0,
+      1
+    ],
+    "replace": -2147483648,
+    "decline": -2147483649,
+    "pair": [
+      "%0 = param [] slot=0 dtype=i32\n%1 = or %0 -2147483648\n%2 = or %1 1",
+      "%0 = param [] slot=0 dtype=i32\n%1 = or %0 -2147483649\n%2 = or %1 1"
+    ]
+  },
+  "49": {
+    "counts": {
+      "attempts": 64,
+      "replace": 52,
+      "cached": 11,
+      "skipped": 1
+    }
+  },
+  "64": {
+    "counts": {}
+  },
+  "80": {
+    "counts": {}
+  },
+  "81": {
+    "counts": {}
+  },
+  "125": {
+    "counts": {}
+  }
+}

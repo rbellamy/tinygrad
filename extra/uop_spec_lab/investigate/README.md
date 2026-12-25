@@ -4,6 +4,10 @@ Start with an operation, a native pattern or a graph. Follow a finding to the ac
 
 [Example scan](results/scan.txt) · [FDIV observations](results/fdiv.json) · [Historical comparison](results/calibration.json)
 
+## Generate rewrite hits and near misses
+
+Use [rewrite coverage](rules.py) for scalar ALU patterns. From the fork root, run `PYTHONPATH=. python3.11 -m extra.uop_spec_lab.investigate.rules --rule 37 --plan /tmp/rule.json`. Then run the same module with `--replay /tmp/rule.json --save /tmp/trace.json --explore /tmp/pairs.json --graphs /tmp/graphs.json`. The last two options are independent follow-ups. The [blind bitwise study](blind_rules/README.md) explains which registered rule wins, how to interpret a matching decline and why traversal order matters.
+
 ## Walk through a finding
 
 Run these commands from the fork root with Python 3.11. Use the ordinary tinygrad checkout. The first steps need no generator or external parser.
