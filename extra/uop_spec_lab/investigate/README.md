@@ -16,6 +16,10 @@ Run `PYTHONPATH=. python3.11 -m extra.uop_spec_lab.investigate.guards --rule 122
 
 Run `PYTHONPATH=. python3.11 -m extra.uop_spec_lab.investigate.vocabulary --ops CMPLT --mine /tmp/vocabulary.json` on the CPU LLVM backend. Then run the same module with `--ops CMPLT --catalog /tmp/vocabulary.json --save /tmp/probes.json`. The [controlled comparison](blind_vocab/README.md) measures graph diversity, actual guard contrasts, and which behaviors are representable within the new domain. The [miner](vocabulary.py) records source registrations and compiler pass inputs for each fragment.
 
+## Spend a fixed probe budget on coverage
+
+The [sampler](sampling.py) can preserve useful examples, prioritize new graph structures and rare matcher outcomes, and derive integer literals from operand types. Use `DEV=CPU:CLANG DISABLE_FAST_IDIV=0 PYTHONPATH=. python3.11 -m extra.uop_spec_lab.investigate.blind_sampling.run --methods no_retain --save /tmp/late` for a first investigation. Use `--methods all --keep` to export productive UIR for later replay with `--archive`. Every replay consumes a probe. The [Clang study](blind_sampling/README.md) compares all six policies and separates actual declines from earlier winners.
+
 ## Walk through a finding
 
 Run these commands from the fork root with Python 3.11. Use the ordinary tinygrad checkout. The first steps need no generator or external parser.
