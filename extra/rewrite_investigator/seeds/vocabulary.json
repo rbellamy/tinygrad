@@ -1,0 +1,1356 @@
+{
+  "stage": "symbolic",
+  "passes": {
+    "map": 48,
+    "window": 48,
+    "softmax": 112,
+    "matmul": 48,
+    "symbolic": 48,
+    "conv": 48
+  },
+  "excluded": [
+    "CMPLT"
+  ],
+  "skipped": {
+    "RuntimeError": 9
+  },
+  "entries": [
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = add %0 %0",
+      "origins": {
+        "patterns": [
+          "87"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = add %0 2",
+      "origins": {
+        "patterns": [
+          "105",
+          "116",
+          "121",
+          "122",
+          "15",
+          "23",
+          "44",
+          "79",
+          "89"
+        ],
+        "traces": [
+          "conv/*** expand broadcast / add loads",
+          "conv/add images",
+          "conv/add local buffers",
+          "conv/cast consts",
+          "conv/count buffers",
+          "conv/decomp dtypes",
+          "conv/early decompositions",
+          "conv/early movement ops",
+          "conv/early symbolic",
+          "conv/expander",
+          "conv/extra symbolic",
+          "conv/final rewrite",
+          "conv/final symbolic",
+          "conv/group gpudims",
+          "conv/initial symbolic",
+          "conv/kernel",
+          "conv/late decompositions",
+          "conv/load collapse",
+          "conv/lower all index dtypes",
+          "conv/lower calls",
+          "conv/memory_coalescing",
+          "conv/move gates from index",
+          "conv/multi_pm",
+          "conv/postopt symbolic",
+          "conv/prepare alu operands",
+          "conv/remove reduces",
+          "conv/simplify graph",
+          "conv/simplify ranges",
+          "conv/split kernels",
+          "conv/split ranges",
+          "conv/stage to store",
+          "map/add images",
+          "map/cast consts",
+          "map/decomp dtypes",
+          "map/early decompositions",
+          "map/early symbolic",
+          "map/extra symbolic",
+          "map/final rewrite",
+          "map/final symbolic",
+          "map/late decompositions",
+          "map/lower all index dtypes",
+          "map/memory_coalescing",
+          "map/move gates from index",
+          "map/prepare alu operands",
+          "matmul/add images",
+          "matmul/cast consts",
+          "matmul/decomp dtypes",
+          "matmul/early decompositions",
+          "matmul/early symbolic",
+          "matmul/extra symbolic",
+          "matmul/final rewrite",
+          "matmul/final symbolic",
+          "matmul/late decompositions",
+          "matmul/lower all index dtypes",
+          "matmul/memory_coalescing",
+          "matmul/move gates from index",
+          "matmul/prepare alu operands",
+          "softmax/early symbolic",
+          "softmax/memory_coalescing",
+          "symbolic/early symbolic",
+          "symbolic/memory_coalescing",
+          "window/*** expand broadcast / add loads",
+          "window/add images",
+          "window/add local buffers",
+          "window/cast consts",
+          "window/count buffers",
+          "window/decomp dtypes",
+          "window/devectorize2",
+          "window/early decompositions",
+          "window/early movement ops",
+          "window/early symbolic",
+          "window/expander",
+          "window/extra symbolic",
+          "window/final rewrite",
+          "window/final symbolic",
+          "window/group gpudims",
+          "window/initial symbolic",
+          "window/kernel",
+          "window/late decompositions",
+          "window/load collapse",
+          "window/lower all index dtypes",
+          "window/lower calls",
+          "window/memory_coalescing",
+          "window/move gates from index",
+          "window/multi_pm",
+          "window/postopt symbolic",
+          "window/prepare alu operands",
+          "window/remove reduces",
+          "window/simplify graph",
+          "window/simplify ranges",
+          "window/split kernels",
+          "window/split ranges",
+          "window/stage to store"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = add %0 2\n%2 = add %1 3",
+      "origins": {
+        "patterns": [
+          "44"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = add %0 2\n%2 = div %1 2",
+      "origins": {
+        "patterns": [
+          "121"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = add %0 2\n%2 = div %1 3",
+      "origins": {
+        "patterns": [
+          "122"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = add %0 2\n%2 = mod %1 3",
+      "origins": {
+        "patterns": [
+          "122"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = add %0 2\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%3 = add %1 %2",
+      "origins": {
+        "patterns": [
+          "105"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = add %0 2\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%3 = add 3 %2\n%4 = add %1 %3",
+      "origins": {
+        "traces": [
+          "conv/early symbolic"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = add %0 2\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%3 = mul %2 3\n%4 = add %1 %3",
+      "origins": {
+        "traces": [
+          "conv/early symbolic",
+          "softmax/early symbolic",
+          "symbolic/early symbolic"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = add %0 3\n%2 = mul 2 %1",
+      "origins": {
+        "patterns": [
+          "89"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = add 2 %0",
+      "origins": {
+        "patterns": [
+          "132",
+          "133",
+          "134"
+        ],
+        "traces": [
+          "conv/early symbolic",
+          "map/early symbolic",
+          "matmul/early symbolic"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = add 2 %0\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%3 = add %2 3\n%4 = add %1 %3",
+      "origins": {
+        "traces": [
+          "map/early symbolic",
+          "matmul/early symbolic"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = add 2 %0\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%3 = add 3 %2\n%4 = add %1 %3",
+      "origins": {
+        "traces": [
+          "conv/early symbolic"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = add 2 %0\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%3 = mul %2 3\n%4 = add %1 %3",
+      "origins": {
+        "traces": [
+          "conv/early symbolic",
+          "map/early symbolic",
+          "matmul/early symbolic"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = and %0 %0",
+      "origins": {
+        "patterns": [
+          "27"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = and %0 2",
+      "origins": {
+        "patterns": [
+          "36",
+          "37",
+          "49",
+          "79"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = and %0 2\n%2 = and %1 3",
+      "origins": {
+        "patterns": [
+          "49"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = div %0 %0",
+      "origins": {
+        "patterns": [
+          "18"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = div %0 2",
+      "origins": {
+        "patterns": [
+          "102",
+          "121",
+          "122",
+          "123",
+          "19",
+          "20"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = div %0 2\n%2 = add %1 3",
+      "origins": {
+        "patterns": [
+          "121"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = div %0 2\n%2 = div %1 3",
+      "origins": {
+        "patterns": [
+          "102"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = max %0 %0",
+      "origins": {
+        "patterns": [
+          "27"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = max %0 2",
+      "origins": {
+        "patterns": [
+          "46",
+          "79"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = max %0 2\n%2 = max %1 3",
+      "origins": {
+        "patterns": [
+          "46"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mod %0 %0",
+      "origins": {
+        "patterns": [
+          "34"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mod %0 2",
+      "origins": {
+        "patterns": [
+          "122",
+          "123"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mul %0 2",
+      "origins": {
+        "patterns": [
+          "106",
+          "136",
+          "17",
+          "45",
+          "54",
+          "79",
+          "82",
+          "83",
+          "84",
+          "85",
+          "86"
+        ],
+        "traces": [
+          "conv/*** expand broadcast / add loads",
+          "conv/add images",
+          "conv/add local buffers",
+          "conv/cast consts",
+          "conv/count buffers",
+          "conv/decomp dtypes",
+          "conv/devectorize2",
+          "conv/early decompositions",
+          "conv/early movement ops",
+          "conv/early symbolic",
+          "conv/expander",
+          "conv/extra symbolic",
+          "conv/final rewrite",
+          "conv/final symbolic",
+          "conv/group gpudims",
+          "conv/initial symbolic",
+          "conv/kernel",
+          "conv/late decompositions",
+          "conv/load collapse",
+          "conv/lower all index dtypes",
+          "conv/lower calls",
+          "conv/memory_coalescing",
+          "conv/move gates from index",
+          "conv/multi_pm",
+          "conv/postopt symbolic",
+          "conv/prepare alu operands",
+          "conv/remove reduces",
+          "conv/simplify graph",
+          "conv/simplify ranges",
+          "conv/split kernels",
+          "conv/split ranges",
+          "conv/stage to store",
+          "map/*** expand broadcast / add loads",
+          "map/add images",
+          "map/add local buffers",
+          "map/count buffers",
+          "map/devectorize2",
+          "map/early decompositions",
+          "map/early movement ops",
+          "map/early symbolic",
+          "map/expander",
+          "map/extra symbolic",
+          "map/final symbolic",
+          "map/group gpudims",
+          "map/initial symbolic",
+          "map/kernel",
+          "map/late decompositions",
+          "map/load collapse",
+          "map/lower all index dtypes",
+          "map/lower calls",
+          "map/memory_coalescing",
+          "map/multi_pm",
+          "map/postopt symbolic",
+          "map/prepare alu operands",
+          "map/remove reduces",
+          "map/simplify graph",
+          "map/simplify ranges",
+          "map/split kernels",
+          "map/split ranges",
+          "map/stage to store",
+          "matmul/*** expand broadcast / add loads",
+          "matmul/add images",
+          "matmul/add local buffers",
+          "matmul/count buffers",
+          "matmul/devectorize2",
+          "matmul/early decompositions",
+          "matmul/early movement ops",
+          "matmul/early symbolic",
+          "matmul/expander",
+          "matmul/extra symbolic",
+          "matmul/final symbolic",
+          "matmul/group gpudims",
+          "matmul/initial symbolic",
+          "matmul/kernel",
+          "matmul/late decompositions",
+          "matmul/load collapse",
+          "matmul/lower all index dtypes",
+          "matmul/lower calls",
+          "matmul/memory_coalescing",
+          "matmul/multi_pm",
+          "matmul/postopt symbolic",
+          "matmul/prepare alu operands",
+          "matmul/remove reduces",
+          "matmul/simplify graph",
+          "matmul/simplify ranges",
+          "matmul/split kernels",
+          "matmul/split ranges",
+          "matmul/stage to store",
+          "softmax/*** expand broadcast / add loads",
+          "softmax/add images",
+          "softmax/add local buffers",
+          "softmax/count buffers",
+          "softmax/devectorize2",
+          "softmax/early decompositions",
+          "softmax/early movement ops",
+          "softmax/early symbolic",
+          "softmax/expander",
+          "softmax/extra symbolic",
+          "softmax/final symbolic",
+          "softmax/group gpudims",
+          "softmax/initial symbolic",
+          "softmax/kernel",
+          "softmax/late decompositions",
+          "softmax/load collapse",
+          "softmax/lower all index dtypes",
+          "softmax/lower calls",
+          "softmax/memory_coalescing",
+          "softmax/multi_pm",
+          "softmax/postopt symbolic",
+          "softmax/prepare alu operands",
+          "softmax/remove reduces",
+          "softmax/simplify graph",
+          "softmax/simplify ranges",
+          "softmax/split kernels",
+          "softmax/split ranges",
+          "softmax/stage to store",
+          "symbolic/*** expand broadcast / add loads",
+          "symbolic/add images",
+          "symbolic/add local buffers",
+          "symbolic/count buffers",
+          "symbolic/devectorize2",
+          "symbolic/early decompositions",
+          "symbolic/early movement ops",
+          "symbolic/early symbolic",
+          "symbolic/expander",
+          "symbolic/extra symbolic",
+          "symbolic/final symbolic",
+          "symbolic/group gpudims",
+          "symbolic/initial symbolic",
+          "symbolic/kernel",
+          "symbolic/late decompositions",
+          "symbolic/load collapse",
+          "symbolic/lower all index dtypes",
+          "symbolic/lower calls",
+          "symbolic/memory_coalescing",
+          "symbolic/multi_pm",
+          "symbolic/postopt symbolic",
+          "symbolic/prepare alu operands",
+          "symbolic/remove reduces",
+          "symbolic/simplify graph",
+          "symbolic/simplify ranges",
+          "symbolic/split kernels",
+          "symbolic/split ranges",
+          "symbolic/stage to store",
+          "window/*** expand broadcast / add loads",
+          "window/add images",
+          "window/add local buffers",
+          "window/count buffers",
+          "window/devectorize2",
+          "window/early decompositions",
+          "window/early movement ops",
+          "window/early symbolic",
+          "window/expander",
+          "window/extra symbolic",
+          "window/final symbolic",
+          "window/group gpudims",
+          "window/initial symbolic",
+          "window/kernel",
+          "window/late decompositions",
+          "window/load collapse",
+          "window/lower all index dtypes",
+          "window/lower calls",
+          "window/memory_coalescing",
+          "window/multi_pm",
+          "window/postopt symbolic",
+          "window/prepare alu operands",
+          "window/remove reduces",
+          "window/simplify graph",
+          "window/simplify ranges",
+          "window/split kernels",
+          "window/split ranges",
+          "window/stage to store"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mul %0 2\n%2 = add %0 %1",
+      "origins": {
+        "patterns": [
+          "84"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mul %0 2\n%2 = add %1 2",
+      "origins": {
+        "traces": [
+          "conv/early symbolic"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mul %0 2\n%2 = add %1 3",
+      "origins": {
+        "traces": [
+          "conv/early symbolic",
+          "map/early symbolic",
+          "map/memory_coalescing",
+          "matmul/early symbolic",
+          "softmax/early symbolic",
+          "symbolic/early symbolic",
+          "symbolic/memory_coalescing"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mul %0 2\n%2 = add 2 %1",
+      "origins": {
+        "traces": [
+          "conv/early symbolic"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mul %0 2\n%2 = mul %0 3\n%3 = add %1 %2",
+      "origins": {
+        "patterns": [
+          "82"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mul %0 2\n%2 = mul %1 3",
+      "origins": {
+        "patterns": [
+          "45"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mul %0 2\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%3 = add %1 %2",
+      "origins": {
+        "traces": [
+          "conv/*** expand broadcast / add loads",
+          "conv/add local buffers",
+          "conv/count buffers",
+          "conv/early movement ops",
+          "conv/expander",
+          "conv/group gpudims",
+          "conv/initial symbolic",
+          "conv/kernel",
+          "conv/load collapse",
+          "conv/lower calls",
+          "conv/multi_pm",
+          "conv/postopt symbolic",
+          "conv/remove reduces",
+          "conv/simplify graph",
+          "conv/simplify ranges",
+          "conv/split kernels",
+          "conv/split ranges",
+          "conv/stage to store",
+          "map/*** expand broadcast / add loads",
+          "map/add local buffers",
+          "map/count buffers",
+          "map/early movement ops",
+          "map/expander",
+          "map/group gpudims",
+          "map/initial symbolic",
+          "map/kernel",
+          "map/load collapse",
+          "map/lower calls",
+          "map/multi_pm",
+          "map/postopt symbolic",
+          "map/remove reduces",
+          "map/simplify graph",
+          "map/simplify ranges",
+          "map/split kernels",
+          "map/split ranges",
+          "map/stage to store",
+          "matmul/*** expand broadcast / add loads",
+          "matmul/add local buffers",
+          "matmul/count buffers",
+          "matmul/early movement ops",
+          "matmul/expander",
+          "matmul/group gpudims",
+          "matmul/initial symbolic",
+          "matmul/kernel",
+          "matmul/load collapse",
+          "matmul/lower calls",
+          "matmul/multi_pm",
+          "matmul/postopt symbolic",
+          "matmul/remove reduces",
+          "matmul/simplify graph",
+          "matmul/simplify ranges",
+          "matmul/split kernels",
+          "matmul/split ranges",
+          "matmul/stage to store",
+          "softmax/*** expand broadcast / add loads",
+          "softmax/add local buffers",
+          "softmax/count buffers",
+          "softmax/early movement ops",
+          "softmax/expander",
+          "softmax/group gpudims",
+          "softmax/initial symbolic",
+          "softmax/kernel",
+          "softmax/load collapse",
+          "softmax/lower calls",
+          "softmax/multi_pm",
+          "softmax/postopt symbolic",
+          "softmax/remove reduces",
+          "softmax/simplify graph",
+          "softmax/simplify ranges",
+          "softmax/split kernels",
+          "softmax/split ranges",
+          "softmax/stage to store",
+          "symbolic/*** expand broadcast / add loads",
+          "symbolic/add local buffers",
+          "symbolic/count buffers",
+          "symbolic/early movement ops",
+          "symbolic/expander",
+          "symbolic/group gpudims",
+          "symbolic/initial symbolic",
+          "symbolic/kernel",
+          "symbolic/load collapse",
+          "symbolic/lower calls",
+          "symbolic/multi_pm",
+          "symbolic/postopt symbolic",
+          "symbolic/remove reduces",
+          "symbolic/simplify graph",
+          "symbolic/simplify ranges",
+          "symbolic/split kernels",
+          "symbolic/split ranges",
+          "symbolic/stage to store",
+          "window/*** expand broadcast / add loads",
+          "window/add images",
+          "window/add local buffers",
+          "window/count buffers",
+          "window/devectorize2",
+          "window/early decompositions",
+          "window/early movement ops",
+          "window/early symbolic",
+          "window/expander",
+          "window/extra symbolic",
+          "window/final symbolic",
+          "window/group gpudims",
+          "window/initial symbolic",
+          "window/kernel",
+          "window/late decompositions",
+          "window/load collapse",
+          "window/lower all index dtypes",
+          "window/lower calls",
+          "window/memory_coalescing",
+          "window/multi_pm",
+          "window/postopt symbolic",
+          "window/prepare alu operands",
+          "window/remove reduces",
+          "window/simplify graph",
+          "window/simplify ranges",
+          "window/split kernels",
+          "window/split ranges",
+          "window/stage to store"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mul %0 2\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%3 = add %2 3\n%4 = add %1 %3",
+      "origins": {
+        "traces": [
+          "map/early symbolic",
+          "matmul/early symbolic"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mul %0 2\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%3 = add 3 %2\n%4 = add %1 %3",
+      "origins": {
+        "traces": [
+          "conv/early symbolic"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mul %0 2\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%3 = mul %1 %2",
+      "origins": {
+        "patterns": [
+          "106"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mul %0 2\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%3 = mul %2 2\n%4 = add %1 %3",
+      "origins": {
+        "traces": [
+          "conv/*** expand broadcast / add loads",
+          "conv/add local buffers",
+          "conv/expander",
+          "conv/group gpudims",
+          "conv/postopt symbolic",
+          "conv/remove reduces",
+          "conv/simplify ranges"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mul %0 2\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%3 = mul %2 3\n%4 = add %1 %3",
+      "origins": {
+        "traces": [
+          "conv/*** expand broadcast / add loads",
+          "conv/add images",
+          "conv/add local buffers",
+          "conv/cast consts",
+          "conv/decomp dtypes",
+          "conv/early decompositions",
+          "conv/early symbolic",
+          "conv/expander",
+          "conv/extra symbolic",
+          "conv/final rewrite",
+          "conv/final symbolic",
+          "conv/group gpudims",
+          "conv/late decompositions",
+          "conv/lower all index dtypes",
+          "conv/memory_coalescing",
+          "conv/move gates from index",
+          "conv/prepare alu operands",
+          "conv/remove reduces",
+          "map/*** expand broadcast / add loads",
+          "map/add images",
+          "map/add local buffers",
+          "map/early decompositions",
+          "map/early symbolic",
+          "map/expander",
+          "map/extra symbolic",
+          "map/final symbolic",
+          "map/group gpudims",
+          "map/late decompositions",
+          "map/lower all index dtypes",
+          "map/memory_coalescing",
+          "map/prepare alu operands",
+          "map/remove reduces",
+          "matmul/*** expand broadcast / add loads",
+          "matmul/add images",
+          "matmul/add local buffers",
+          "matmul/early decompositions",
+          "matmul/early symbolic",
+          "matmul/expander",
+          "matmul/extra symbolic",
+          "matmul/final symbolic",
+          "matmul/group gpudims",
+          "matmul/late decompositions",
+          "matmul/lower all index dtypes",
+          "matmul/memory_coalescing",
+          "matmul/prepare alu operands",
+          "matmul/remove reduces",
+          "softmax/add images",
+          "softmax/early decompositions",
+          "softmax/early symbolic",
+          "softmax/extra symbolic",
+          "softmax/final symbolic",
+          "softmax/late decompositions",
+          "softmax/lower all index dtypes",
+          "softmax/memory_coalescing",
+          "softmax/prepare alu operands",
+          "symbolic/add images",
+          "symbolic/early decompositions",
+          "symbolic/early symbolic",
+          "symbolic/extra symbolic",
+          "symbolic/final symbolic",
+          "symbolic/late decompositions",
+          "symbolic/lower all index dtypes",
+          "symbolic/memory_coalescing",
+          "symbolic/prepare alu operands"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mul %0 3\n%2 = add 2 %1",
+      "origins": {
+        "traces": [
+          "conv/early symbolic",
+          "map/early symbolic",
+          "matmul/early symbolic"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = mul 2 %0",
+      "origins": {
+        "patterns": [
+          "89"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = or %0 %0",
+      "origins": {
+        "patterns": [
+          "27"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = or %0 2",
+      "origins": {
+        "patterns": [
+          "15",
+          "48",
+          "79"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = or %0 2\n%2 = or %1 3",
+      "origins": {
+        "patterns": [
+          "48"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%2 = add %0 %1",
+      "origins": {
+        "patterns": [
+          "105",
+          "136",
+          "82",
+          "83",
+          "84",
+          "85",
+          "86",
+          "88"
+        ],
+        "traces": [
+          "conv/*** expand broadcast / add loads",
+          "conv/add images",
+          "conv/add implicit barriers",
+          "conv/add local buffers",
+          "conv/cast consts",
+          "conv/count buffers",
+          "conv/decomp dtypes",
+          "conv/devectorize2",
+          "conv/early decompositions",
+          "conv/early movement ops",
+          "conv/early symbolic",
+          "conv/expander",
+          "conv/extra symbolic",
+          "conv/final rewrite",
+          "conv/final symbolic",
+          "conv/group gpudims",
+          "conv/initial symbolic",
+          "conv/kernel",
+          "conv/late decompositions",
+          "conv/linearize/render",
+          "conv/load collapse",
+          "conv/lower all index dtypes",
+          "conv/lower calls",
+          "conv/memory_coalescing",
+          "conv/move gates from index",
+          "conv/multi_pm",
+          "conv/number variables",
+          "conv/postopt symbolic",
+          "conv/prepare alu operands",
+          "conv/range to special",
+          "conv/remove reduces",
+          "conv/simplify graph",
+          "conv/simplify ranges",
+          "conv/split kernels",
+          "conv/split ranges",
+          "conv/stage to store",
+          "map/*** expand broadcast / add loads",
+          "map/add images",
+          "map/add implicit barriers",
+          "map/add local buffers",
+          "map/cast consts",
+          "map/count buffers",
+          "map/decomp dtypes",
+          "map/devectorize2",
+          "map/early decompositions",
+          "map/early movement ops",
+          "map/early symbolic",
+          "map/expander",
+          "map/extra symbolic",
+          "map/final rewrite",
+          "map/final symbolic",
+          "map/group gpudims",
+          "map/initial symbolic",
+          "map/kernel",
+          "map/late decompositions",
+          "map/linearize/render",
+          "map/load collapse",
+          "map/lower all index dtypes",
+          "map/lower calls",
+          "map/memory_coalescing",
+          "map/move gates from index",
+          "map/multi_pm",
+          "map/number variables",
+          "map/postopt symbolic",
+          "map/prepare alu operands",
+          "map/range to special",
+          "map/remove reduces",
+          "map/simplify graph",
+          "map/simplify ranges",
+          "map/split kernels",
+          "map/split ranges",
+          "map/stage to store",
+          "matmul/*** expand broadcast / add loads",
+          "matmul/add images",
+          "matmul/add implicit barriers",
+          "matmul/add local buffers",
+          "matmul/cast consts",
+          "matmul/count buffers",
+          "matmul/decomp dtypes",
+          "matmul/devectorize2",
+          "matmul/early decompositions",
+          "matmul/early movement ops",
+          "matmul/early symbolic",
+          "matmul/expander",
+          "matmul/extra symbolic",
+          "matmul/final rewrite",
+          "matmul/final symbolic",
+          "matmul/group gpudims",
+          "matmul/initial symbolic",
+          "matmul/kernel",
+          "matmul/late decompositions",
+          "matmul/linearize/render",
+          "matmul/load collapse",
+          "matmul/lower all index dtypes",
+          "matmul/lower calls",
+          "matmul/memory_coalescing",
+          "matmul/move gates from index",
+          "matmul/multi_pm",
+          "matmul/number variables",
+          "matmul/postopt symbolic",
+          "matmul/prepare alu operands",
+          "matmul/range to special",
+          "matmul/remove reduces",
+          "matmul/simplify graph",
+          "matmul/simplify ranges",
+          "matmul/split kernels",
+          "matmul/split ranges",
+          "matmul/stage to store",
+          "softmax/*** expand broadcast / add loads",
+          "softmax/add images",
+          "softmax/add implicit barriers",
+          "softmax/add local buffers",
+          "softmax/cast consts",
+          "softmax/count buffers",
+          "softmax/decomp dtypes",
+          "softmax/devectorize2",
+          "softmax/early decompositions",
+          "softmax/early movement ops",
+          "softmax/early symbolic",
+          "softmax/expander",
+          "softmax/extra symbolic",
+          "softmax/final rewrite",
+          "softmax/final symbolic",
+          "softmax/group gpudims",
+          "softmax/initial symbolic",
+          "softmax/kernel",
+          "softmax/late decompositions",
+          "softmax/linearize/render",
+          "softmax/load collapse",
+          "softmax/lower all index dtypes",
+          "softmax/lower calls",
+          "softmax/memory_coalescing",
+          "softmax/move gates from index",
+          "softmax/multi_pm",
+          "softmax/number variables",
+          "softmax/postopt symbolic",
+          "softmax/prepare alu operands",
+          "softmax/range to special",
+          "softmax/remove reduces",
+          "softmax/simplify graph",
+          "softmax/simplify ranges",
+          "softmax/split kernels",
+          "softmax/split ranges",
+          "softmax/stage to store",
+          "symbolic/*** expand broadcast / add loads",
+          "symbolic/add images",
+          "symbolic/add implicit barriers",
+          "symbolic/add local buffers",
+          "symbolic/cast consts",
+          "symbolic/count buffers",
+          "symbolic/decomp dtypes",
+          "symbolic/devectorize2",
+          "symbolic/early decompositions",
+          "symbolic/early movement ops",
+          "symbolic/early symbolic",
+          "symbolic/expander",
+          "symbolic/extra symbolic",
+          "symbolic/final rewrite",
+          "symbolic/final symbolic",
+          "symbolic/group gpudims",
+          "symbolic/initial symbolic",
+          "symbolic/kernel",
+          "symbolic/late decompositions",
+          "symbolic/linearize/render",
+          "symbolic/load collapse",
+          "symbolic/lower all index dtypes",
+          "symbolic/lower calls",
+          "symbolic/memory_coalescing",
+          "symbolic/move gates from index",
+          "symbolic/multi_pm",
+          "symbolic/number variables",
+          "symbolic/postopt symbolic",
+          "symbolic/prepare alu operands",
+          "symbolic/range to special",
+          "symbolic/remove reduces",
+          "symbolic/simplify graph",
+          "symbolic/simplify ranges",
+          "symbolic/split kernels",
+          "symbolic/split ranges",
+          "symbolic/stage to store",
+          "window/*** expand broadcast / add loads",
+          "window/add images",
+          "window/add implicit barriers",
+          "window/add local buffers",
+          "window/cast consts",
+          "window/count buffers",
+          "window/decomp dtypes",
+          "window/devectorize2",
+          "window/early decompositions",
+          "window/early movement ops",
+          "window/early symbolic",
+          "window/expander",
+          "window/extra symbolic",
+          "window/final rewrite",
+          "window/final symbolic",
+          "window/group gpudims",
+          "window/initial symbolic",
+          "window/kernel",
+          "window/late decompositions",
+          "window/linearize/render",
+          "window/load collapse",
+          "window/lower all index dtypes",
+          "window/lower calls",
+          "window/memory_coalescing",
+          "window/move gates from index",
+          "window/multi_pm",
+          "window/number variables",
+          "window/postopt symbolic",
+          "window/prepare alu operands",
+          "window/range to special",
+          "window/remove reduces",
+          "window/simplify graph",
+          "window/simplify ranges",
+          "window/split kernels",
+          "window/split ranges",
+          "window/stage to store"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%2 = add %0 %1\n%3 = add %2 %1",
+      "origins": {
+        "patterns": [
+          "88"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%2 = add %0 %1\n%3 = add %2 2",
+      "origins": {
+        "traces": [
+          "conv/*** expand broadcast / add loads",
+          "conv/add images",
+          "conv/add local buffers",
+          "conv/cast consts",
+          "conv/count buffers",
+          "conv/decomp dtypes",
+          "conv/early decompositions",
+          "conv/early movement ops",
+          "conv/early symbolic",
+          "conv/expander",
+          "conv/extra symbolic",
+          "conv/final rewrite",
+          "conv/final symbolic",
+          "conv/group gpudims",
+          "conv/initial symbolic",
+          "conv/kernel",
+          "conv/late decompositions",
+          "conv/load collapse",
+          "conv/lower all index dtypes",
+          "conv/lower calls",
+          "conv/memory_coalescing",
+          "conv/move gates from index",
+          "conv/multi_pm",
+          "conv/postopt symbolic",
+          "conv/prepare alu operands",
+          "conv/remove reduces",
+          "conv/simplify graph",
+          "conv/simplify ranges",
+          "conv/split kernels",
+          "conv/split ranges",
+          "conv/stage to store",
+          "map/add images",
+          "map/cast consts",
+          "map/decomp dtypes",
+          "map/early decompositions",
+          "map/extra symbolic",
+          "map/final rewrite",
+          "map/final symbolic",
+          "map/late decompositions",
+          "map/lower all index dtypes",
+          "map/memory_coalescing",
+          "map/move gates from index",
+          "map/prepare alu operands",
+          "matmul/add images",
+          "matmul/cast consts",
+          "matmul/decomp dtypes",
+          "matmul/early decompositions",
+          "matmul/extra symbolic",
+          "matmul/final rewrite",
+          "matmul/final symbolic",
+          "matmul/late decompositions",
+          "matmul/lower all index dtypes",
+          "matmul/memory_coalescing",
+          "matmul/move gates from index",
+          "matmul/prepare alu operands",
+          "softmax/memory_coalescing",
+          "symbolic/memory_coalescing",
+          "window/*** expand broadcast / add loads",
+          "window/add images",
+          "window/add local buffers",
+          "window/cast consts",
+          "window/count buffers",
+          "window/decomp dtypes",
+          "window/devectorize2",
+          "window/early decompositions",
+          "window/early movement ops",
+          "window/early symbolic",
+          "window/expander",
+          "window/extra symbolic",
+          "window/final rewrite",
+          "window/final symbolic",
+          "window/group gpudims",
+          "window/initial symbolic",
+          "window/kernel",
+          "window/late decompositions",
+          "window/load collapse",
+          "window/lower all index dtypes",
+          "window/lower calls",
+          "window/memory_coalescing",
+          "window/move gates from index",
+          "window/multi_pm",
+          "window/postopt symbolic",
+          "window/prepare alu operands",
+          "window/remove reduces",
+          "window/simplify graph",
+          "window/simplify ranges",
+          "window/split kernels",
+          "window/split ranges",
+          "window/stage to store"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%2 = add %0 %1\n%3 = mul %1 2\n%4 = add %2 %3",
+      "origins": {
+        "patterns": [
+          "85"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%2 = add %0 %1\n%3 = mul %2 2",
+      "origins": {
+        "patterns": [
+          "136"
+        ],
+        "traces": [
+          "conv/count buffers",
+          "conv/early movement ops",
+          "conv/initial symbolic",
+          "conv/kernel",
+          "conv/load collapse",
+          "conv/lower calls",
+          "conv/multi_pm",
+          "conv/postopt symbolic",
+          "conv/simplify graph",
+          "conv/split kernels",
+          "conv/split ranges",
+          "conv/stage to store",
+          "map/postopt symbolic",
+          "matmul/postopt symbolic"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%2 = div %0 %1",
+      "origins": {
+        "patterns": [
+          "112"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%2 = max %0 %1",
+      "origins": {
+        "patterns": [
+          "101"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%2 = mod %0 %1",
+      "origins": {
+        "patterns": [
+          "111",
+          "22"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%2 = mod %0 %1\n%3 = mod %2 %1",
+      "origins": {
+        "patterns": [
+          "22"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%2 = mul %0 %1",
+      "origins": {
+        "patterns": [
+          "106"
+        ],
+        "traces": [
+          "conv/add implicit barriers",
+          "conv/devectorize2",
+          "conv/linearize/render",
+          "conv/number variables",
+          "conv/range to special",
+          "map/devectorize2",
+          "matmul/devectorize2"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%2 = mul %1 2\n%3 = add %0 %2",
+      "origins": {
+        "patterns": [
+          "83",
+          "86"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%2 = or %0 %1",
+      "origins": {
+        "patterns": [
+          "63",
+          "64"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%2 = xor %0 %1",
+      "origins": {
+        "patterns": [
+          "21"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p1 addrspace=ALU\n%2 = xor %0 %1\n%3 = xor %2 %1",
+      "origins": {
+        "patterns": [
+          "21"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = xor %0 %0",
+      "origins": {
+        "patterns": [
+          "35"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = xor %0 2",
+      "origins": {
+        "patterns": [
+          "15",
+          "47",
+          "79"
+        ]
+      }
+    },
+    {
+      "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=p0 addrspace=ALU\n%1 = xor %0 2\n%2 = xor %1 3",
+      "origins": {
+        "patterns": [
+          "47"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+# Native rewrite investigator
+
+Investigate a tinygrad UOp, UPat or registered matcher. Generate verified scalar inputs, find real callback decision boundaries, preserve useful UIR, and replay findings against the compiler that is actually checked out.
+
+This is a developer tool under `extra/`, not a compiler pass. It installs no matcher, introduces no runtime dependency, and does not modify tinygrad. Run from the repository root with Python 3.11 or newer.
+
+## Quick start
+
+```sh
+python -m extra.rewrite_investigator
+python -m extra.rewrite_investigator inspect AFTER --list-cases
+python -m extra.rewrite_investigator inspect --rule inline:1 --case deps/1/1
+python -m extra.rewrite_investigator fuzz --ops WHERE --dtype weakint --list
+python -m extra.rewrite_investigator fuzz --ops WHERE --dtype weakint --budget 128 \
+  --seed 19 --seed 47 --seed 83 --bundled \
+  --corpus /tmp/where-corpus.json --report /tmp/where-first.json
+```
+
+Start a second **process** with the same corpus, new seeds, and a new report path. The second run uses the retained examples, but always dispatches them again.
+
+```sh
+python -m extra.rewrite_investigator fuzz --ops WHERE --dtype weakint --budget 128 \
+  --seed 113 --seed 137 --seed 173 \
+  --corpus /tmp/where-corpus.json --report /tmp/where-second.json
+```
+
+Without `--corpus` or `--bundled`, the campaign starts cold and makes no persistent writes. `--bundled` imports missing keys only from the checked-in automatically learned seeds. A corpus file is explicit; there is no hidden global cache. Use `--read-only` to compare policies against an immutable snapshot, and `--transfer` to project typed subgraphs from other opcode families. Cross-family transfer is opt-in: it did not add new distinctions in our held-out WHERE study.
+
+### Reproduce a finding
+
+A report includes the complete input UIR, the isolated and ordered replacement UIR, the selected stage and registration fingerprint, each decision, the winning registration, and an independent bounded scalar comparison. Coordinates are useful only within their report's space. UIR is the portable representation.
+
+```sh
+python -m extra.rewrite_investigator fuzz --rule 91 --dtype weakint --list
+
+# Use an exact target key printed by --list or present in the report's groups.
+python -m extra.rewrite_investigator replay /tmp/where-first.json \
+  --target symbolic/91/WHERE/weakint/ddcfea015c34a5c9 --seed 19 --probe 0
+
+# Inspect a standalone, trusted UIR graph through the full matcher in both orders.
+python -m extra.rewrite_investigator inspect --uir graph.uir --pass symbolic
+python -m extra.rewrite_investigator inspect --uir graph.uir --pass symbolic --repro
+```
+
+Replay recomputes the decisions and scalar checks. It refuses an index whose structural pattern no longer matches. The `inspect --repro` route emits Python using only native tinygrad, suitable for reducing a proposed regression to a standalone test.
+
+## What the tool does
+
+| Command | Purpose |
+| --- | --- |
+| `inspect` | Inventory native groups, registered rules, UPat bindings, use slots, graph-level observation and fixed-point rewrites in both traversal orders. Accepts opcodes, `PASS:INDEX`, UIR and built-in fixtures. |
+| `fuzz` | Generate a scalar search space from registered UPats, mine vocabulary, vary numeric boundaries and relationships, prioritize sparse observed outcomes, and preserve one-slot contrasts. |
+| `replay` | Re-run an individual recorded root dispatch against the live matcher, with drift and independent-oracle reporting. |
+| `rules` | Generate structural hits and near misses, save a plan before dispatch, score isolated and ordered dispatch, explore contrasts and traversal order. |
+| `guards` | Compare uniform versus guided search for matching callbacks that replace versus decline. |
+| `vocabulary` | Mine typed fragments from registered patterns and named compiler workloads; compare vocabulary policies. |
+| `primitives`, `comparisons`, `partition` | Property campaigns using actual Tensor execution, independent references, captured preparation graphs, and reduced witnesses. |
+
+Typed scalar campaigns, root replay and graph inspection run with no NumPy or device compiler, including `python3.11 -B -S -m extra.rewrite_investigator fuzz ...`. The optional workload and property modes need the usual tinygrad test/runtime dependencies and a supported device (tested on CPU LLVM).
+
+### Coverage and budget
+
+The target is one stage, registration, root opcode and preferred integer dtype. `--ops` selects all registrations with an intersecting root set, including mixed-op registrations; `--rule` selects by index. `--dtype` influences construction and literal boundaries but does not override explicit UPat dtype constraints. Unsupported patterns and exhausted domains are reported, not omitted.
+
+The budget applies independently to every target and seed. Each admitted input is a distinct verified graph that structurally matches the selected pattern. An attempt cap of 24 times the budget prevents rejection loops. A tiny finite space may finish earlier. Each admitted input invokes isolated and ordered dispatch; the recorder cross-checks both outcomes against uninstrumented dispatch. Replay costs probes, as do all admitted mutations. Candidate relations and projections do not call the target matcher and have separate attempt counts.
+
+* **replace:** the target returned a different UOp.
+* **decline:** the target ran, but did not return a replacement.
+* **identity:** the target returned its input.
+* **skipped:** the target did not execute (including earlier winners).
+* **error:** that dispatch path raised an exception.
+
+A contrast requires a one-coordinate edit and an actual ordered replacement/decline pair, not an earlier winner. Reports count replacements, declines, contrasts, unsupported targets, rejections, exhausted probes and dispatch errors separately. A rule can have multiple distinct guard boundaries; the generic contrast count is not a claim of complete callback branch coverage.
+
+The finite oracle checks integer and Boolean root replacements using independent Python arithmetic across the input's bounded parameter domain, up to `--oracle-limit` assignments per replacement (default 4096). It distinguishes equal, mismatch, unsupported, unchecked, identity, no replacement and output validation/typing failures. Values are not compared by the compiler under test. It does not prove equivalence outside the checked domain; it does not model arbitrary UOps or independently prove tinygrad's verifier. The assignment count counts both paths, including shared outcomes. An isolated callback may be inapplicable when earlier rules normally win, so its error is kept separate from the ordered result.
+
+### Persistence
+
+The version-1 JSON snapshot stores UIR pairs/singles and source labels under stage/index/op/preferred-dtype/pattern-hash keys. It stores no trusted decisions. Before each run, compatible prior graphs are reconstructed in the current search space and re-verified. Unavailable inputs are counted. Up to one quarter of each probe budget replays prior inputs, pairs kept together. Relations and optional transferred fragments get at most another quarter. Remaining probes explore the live domain.
+
+The curator keeps observed contrast participants before topology compaction and reruns existing pairs before retaining them as confirmed. All seeds in one batch see the same initial snapshot. Writes use atomic replacement and reject a stale writer or lock collision. No corpus update is made after a dispatch error or an oracle discrepancy. Corpus and report must be separate paths; reports are never overwritten. An interrupted write may leave a .lock file: remove it only after checking that no writer is active.
+
+The bundled `seeds/learned.json` contains **480 target-specific graphs** (32 each for 15 targets), from the two preceding experiments:
+
+* [Persistent CMPLT and DIV/MOD corpus](https://github.com/rbellamy/tinygrad/tree/experiment/persistent-fuzz-corpus/extra/uop_spec_lab/investigate/corpus_study): 192 target-specific graphs.
+* [Branch-feasible WHERE relation corpus](https://github.com/rbellamy/tinygrad/tree/experiment/blind-corpus-transfer/extra/uop_spec_lab/investigate/blind_transfer): 288 target-specific graphs.
+
+The UIR and pair ordering are preserved; only keys were renamed and assigned structural fingerprints at fork master `7fddbdc19be8cb303b821841280d72b9785f3961`. The source branches were `2ea9b6d6f5f599be89eb55461723cc9d26b8e6b4` and `b9e2b049247ee17050244b9fc06f1fad41d934b2`. The additional `seeds/vocabulary.json` is the old 61-fragment harvested catalog; specify it with `--catalog` to use it instead of the live non-target pattern miner. The historical logs and manually labeled observations are not imported into normal runs.
+
+### Exit codes
+
+* 0: campaign ran with no monitored discrepancies or dispatch errors.
+* 1: dispatch/verification/value discrepancy, replay decision drift, or failed corpus write; inspect the report.
+* 2: invalid invocation or no exercised targets.
+
+Unsupported domains are not failures when other selected targets were exercised. A zero exit does not mean all selected rules or all assignments were covered.
+
+## Python API
+
+```python
+from tinygrad import UOp
+from tinygrad.uop.ops import Ops, PatternMatcher, UPat
+from extra.rewrite_investigator import Case, investigate
+from extra.rewrite_investigator.campaign import run, targets
+
+x = UOp.const(3)
+p = UPat(Ops.ADD, src=(UPat.var("x"), UPat.var("x")))
+report = investigate(p, cases=[Case("shared", x+x, ("simple",))])
+print(report.coverage())
+
+# An isolated custom matcher with an intentionally false rewrite.
+pm = PatternMatcher([(p, lambda x: x)])
+chosen = targets(pm, "custom", {Ops.ADD}, [], ["weakint"])
+evidence, corpus_update = run(pm, chosen, seeds=[19], budget=32, prior={}, vocabulary=None)
+```
+
+The generic graph investigator accepts a native UOp, Ops, UPat or opcode name; a custom `Case` may provide its own independent oracle. For context-dependent passes, use the pass's normal preparation workload rather than assuming an arbitrary graph is valid in that phase. Use trusted local UIR; this is not a sandbox.
+
+## Tests
+
+```sh
+export PYTHONPATH=. DEV=CPU:LLVM SPEC=1 CHECK_OOB=0 PYTHONHASHSEED=0
+UPAT_COMPILE=1 python -m pytest -q test/testextra/rewrite_investigator
+UPAT_COMPILE=0 python -m pytest -q test/testextra/rewrite_investigator
+python -m mypy extra/rewrite_investigator --follow-imports=silent
+python -m ruff check extra/rewrite_investigator/*.py test/testextra/rewrite_investigator/*.py
+```
+
+The synthetic tests detect intentionally wrong rewrites, stale writers, bad corpus data, missing inputs, unsupported graphs, shadowed callback errors, and decision drift. The CMPLT/DIV/MOD regression verifies all 19 exact historical pairs within the first ten probes of each target on three seeds. The WHERE regression independently scores the ten previously established branch-feasible contrasts over the replay prefix on six seeds. Historical experiments remain in their original fork branches. Neither the investigator nor the tests patch the compiler.
