@@ -1,7 +1,7 @@
 """Observe named compiler boundaries for existing audit workloads in a single worker."""
 from __future__ import annotations
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from time import perf_counter_ns
 from typing import Any
@@ -39,13 +39,15 @@ def snapshot(root: UOp, focus: UPat) -> dict[str, Any]:
     return dict(nodes=len(nodes), matches=dict(counts))
 
 
-def trace(focus: UPat, workload: str, size: int = 0, measure: int = 0) -> dict[str, Any]:
+def trace(focus: UPat, workload: str, size: int = 0, measure: int = 0, *,
+          on_input: Callable[[str,UOp],None] | None = None) -> dict[str, Any]:
     from extra.compiler_audit.cases import example, execute, fingerprint, validate
     samples: list[dict[str, float]] = []
     boundaries: list[dict[str, Any]] = []
     original, coalesce = cg.graph_rewrite, cg.memory_coalescing
 
     def record(stage: str, src: UOp, dst: UOp) -> UOp:
+        if on_input is not None: on_input(stage,src)
         before, after = snapshot(src,focus), snapshot(dst,focus)
         if before["matches"] or after["matches"]:
             boundaries.append(dict(stage=stage, before=before, after=after, changed=src is not dst))

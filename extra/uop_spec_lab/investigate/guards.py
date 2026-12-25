@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse, json, math, random
 from collections import Counter
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -14,6 +15,7 @@ from .rules import Address, Row, Trace, construct, hint, replace_at, select, val
 
 Action = Literal["replace","decline","identity","skipped","error"]
 Point = tuple[int,...]
+Enrich = Callable[[int,DType],Iterable[UOp]]
 DIVISION = {Ops.DIV,Ops.MOD,Ops.TRUNCDIV,Ops.TRUNCMOD}
 INTEGERS = sorted({sign*(2**n+delta) for n in range(5) for sign in (-1,1) for delta in (-1,0,1)})
 BOUNDS = ((0,15),(1,15),(-16,15),(-16,-1),(-1,1),(0,1),(0,3),(1,3),(2,7),(4,15),(0,63),(1,63),(0,255),(-128,127))
@@ -37,7 +39,7 @@ class Axis:
 
 class Space:
     """A tied binding is one coordinate, even if used in multiple places in the expression."""
-    def __init__(self, p: UPat, op: Ops):
+    def __init__(self, p: UPat, op: Ops, enrich: Enrich | None=None):
         self.pattern = p
         dt = hint(p) or dtypes.weakint
         self.base = next(construct(p,op,dt,int(p.src is not None),False)).root
@@ -46,7 +48,11 @@ class Space:
             if u.op in (Ops.PARAM,Ops.CONST):
                 if pat and pat.arg is not None: return
                 key = pat.name if pat and pat.name else u if u.op is Ops.PARAM else path
-                if key not in slots: slots[key] = Axis([],atoms(len(slots),u.dtype,u.op is Ops.CONST))
+                if key not in slots:
+                    options = atoms(len(slots),u.dtype,u.op is Ops.CONST)
+                    if enrich and u.op is Ops.PARAM:
+                        options = list(dict.fromkeys([*options,*enrich(len(slots),u.dtype)]))
+                    slots[key] = Axis([],options)
                 slots[key].paths.append(path)
                 return
             children = pat.src[0] if pat and pat.src else (None,)*len(u.src)
