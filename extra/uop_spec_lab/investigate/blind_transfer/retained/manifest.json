@@ -1,0 +1,40 @@
+{
+  "modes": {
+    "1": {
+      "covered.json": {
+        "file": "covered.json",
+        "sha256": "6cf01803be3c6b772879b5b94ca094cdf88a113fe5219b4f777508deea4fe7f0"
+      },
+      "covered_expanded.json": {
+        "file": "covered_expanded.json",
+        "sha256": "78e2148bf773cb46ff9907cf80c38340fb6bfaea9e32084110535e0356bbf026"
+      },
+      "expanded-corpus.json": {
+        "file": "expanded-corpus.json",
+        "sha256": "9717e546b5099221fe0587ea9fe8ec235a3040950b71dc1baaf47a02728ecb4f"
+      },
+      "related-corpus.json": {
+        "file": "related-corpus.json",
+        "sha256": "f8c22b742361d7c101c3a652bc05db8bffcf8657273ffd2edad0d27f422388de"
+      }
+    },
+    "0": {
+      "covered.json": {
+        "file": "covered.json",
+        "sha256": "6cf01803be3c6b772879b5b94ca094cdf88a113fe5219b4f777508deea4fe7f0"
+      },
+      "covered_expanded.json": {
+        "file": "covered_expanded.json",
+        "sha256": "78e2148bf773cb46ff9907cf80c38340fb6bfaea9e32084110535e0356bbf026"
+      },
+      "expanded-corpus.json": {
+        "file": "expanded-corpus.json",
+        "sha256": "9717e546b5099221fe0587ea9fe8ec235a3040950b71dc1baaf47a02728ecb4f"
+      },
+      "related-corpus.json": {
+        "file": "related-corpus.json",
+        "sha256": "f8c22b742361d7c101c3a652bc05db8bffcf8657273ffd2edad0d27f422388de"
+      }
+    }
+  }
+}
