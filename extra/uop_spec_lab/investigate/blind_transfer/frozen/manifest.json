@@ -1,0 +1,84 @@
+{
+  "base": "2ea9b6d6f5f599be89eb55461723cc9d26b8e6b4",
+  "python": "3.11.18",
+  "donors": "739c453789ee63728bd61ec977cbf6b73a0a60297d3bdc0d2241b1203092d2ff",
+  "catalog": "c051117b2cc8c38916c34c28687e187b93b3cb042479d092f25224aa635cf664",
+  "modes": {
+    "1": {
+      "cold-corpus.json": {
+        "file": "cold-corpus.json",
+        "sha256": "eaf4606fb5dda11f58099fe3150d9734a63cfa657cb357f8925a347d086f77cf"
+      },
+      "cold-train.json": {
+        "file": "cold-train.json",
+        "sha256": "2a63cddaa9c7216daa3066cb09d2db3534404575cce859eed2949f9488cc3324"
+      },
+      "cold.json": {
+        "file": "cold.json",
+        "sha256": "daf27a6e2b31b21b0e1ea64451feae2fe6c9f43a20c4646b68ccbcaf23ca9f80"
+      },
+      "combined.json": {
+        "file": "combined.json",
+        "sha256": "fe1d0262a4ef638f2b78943f8e2798a8b42890d53b2cc9f8fcacf2b5a0120e61"
+      },
+      "direct.json": {
+        "file": "direct.json",
+        "sha256": "47097776ad34ad586e2610da199771186b64f51ce997c94c35b584b07d58e95e"
+      },
+      "individual.json": {
+        "file": "individual.json",
+        "sha256": "0f821580b799333d2e33bbe5999aaab2e42987d72b31247e55b6803781fc9cd6"
+      },
+      "paired-corpus.json": {
+        "file": "paired-corpus.json",
+        "sha256": "6cc8c5c6d67d0b43642fff419930ba2efac11c352932befd1beeedf52b7b0fe5"
+      },
+      "paired-train.json": {
+        "file": "paired-train.json",
+        "sha256": "f1b1b9ddfeef5c3907788d4159ceffc62467cafd8a8d6edc0d0de6f50a7caf13"
+      },
+      "paired.json": {
+        "file": "paired.json",
+        "sha256": "94a5ff8610ce1d2553c1b395acf0f295cc3931e60ce7fc1ea54200ab329fcf3c"
+      }
+    },
+    "0": {
+      "cold-corpus.json": {
+        "file": "cold-corpus.json",
+        "sha256": "eaf4606fb5dda11f58099fe3150d9734a63cfa657cb357f8925a347d086f77cf"
+      },
+      "cold-train.json": {
+        "file": "cold-train.json",
+        "sha256": "2a63cddaa9c7216daa3066cb09d2db3534404575cce859eed2949f9488cc3324"
+      },
+      "cold.json": {
+        "file": "cold.json",
+        "sha256": "daf27a6e2b31b21b0e1ea64451feae2fe6c9f43a20c4646b68ccbcaf23ca9f80"
+      },
+      "combined.json": {
+        "file": "combined.json",
+        "sha256": "fe1d0262a4ef638f2b78943f8e2798a8b42890d53b2cc9f8fcacf2b5a0120e61"
+      },
+      "direct.json": {
+        "file": "direct.json",
+        "sha256": "47097776ad34ad586e2610da199771186b64f51ce997c94c35b584b07d58e95e"
+      },
+      "individual.json": {
+        "file": "individual.json",
+        "sha256": "0f821580b799333d2e33bbe5999aaab2e42987d72b31247e55b6803781fc9cd6"
+      },
+      "paired-corpus.json": {
+        "file": "paired-corpus.json",
+        "sha256": "6cc8c5c6d67d0b43642fff419930ba2efac11c352932befd1beeedf52b7b0fe5"
+      },
+      "paired-train.json": {
+        "file": "paired-train.json",
+        "sha256": "f1b1b9ddfeef5c3907788d4159ceffc62467cafd8a8d6edc0d0de6f50a7caf13"
+      },
+      "paired.json": {
+        "file": "paired.json",
+        "sha256": "94a5ff8610ce1d2553c1b395acf0f295cc3931e60ce7fc1ea54200ab329fcf3c"
+      }
+    }
+  }
+}
