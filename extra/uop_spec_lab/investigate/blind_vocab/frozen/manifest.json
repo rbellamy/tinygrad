@@ -1,0 +1,31 @@
+{
+  "base": "09acfba31a19ba9bf22fef0741d7fa8aab1c67af",
+  "python": "3.11.18",
+  "catalog": "c051117b2cc8c38916c34c28687e187b93b3cb042479d092f25224aa635cf664",
+  "modes": {
+    "1": {
+      "holdout": {
+        "file": "holdout.json",
+        "sha256": "e0b545422b3e24844e12af1774a2f24971cc384c24d0d9cd770446fa93a2fab5",
+        "exit": 0
+      },
+      "transfer": {
+        "file": "transfer.json",
+        "sha256": "2af4a5e1030e9171691cd7c9058d30a99d7babb15b4d8cdbb3cea76451dea0f2",
+        "exit": 0
+      }
+    },
+    "0": {
+      "holdout": {
+        "file": "holdout.json",
+        "sha256": "e0b545422b3e24844e12af1774a2f24971cc384c24d0d9cd770446fa93a2fab5",
+        "exit": 0
+      },
+      "transfer": {
+        "file": "transfer.json",
+        "sha256": "2af4a5e1030e9171691cd7c9058d30a99d7babb15b4d8cdbb3cea76451dea0f2",
+        "exit": 0
+      }
+    }
+  }
+}
