@@ -1,0 +1,2695 @@
+{
+  "related": {
+    "union": 10,
+    "per_seed": [
+      10,
+      10,
+      10
+    ],
+    "ordered_pairs": 9,
+    "pairs32": 9,
+    "median": 2,
+    "unit": 6,
+    "controls": 21,
+    "structures": 1714,
+    "sources": {
+      "mutation": 816,
+      "search": 2640
+    },
+    "decisions": {
+      "replace": 2269,
+      "skipped": 183,
+      "decline": 1004
+    },
+    "preflight_attempts": 843,
+    "rejected": {
+      "box": 570
+    },
+    "attribution": {
+      "prefix": 30
+    },
+    "first": {
+      "91/19": 2,
+      "91/47": 2,
+      "91/83": 2,
+      "99/19": 2,
+      "99/47": 2,
+      "99/83": 2,
+      "100/19": 3,
+      "100/47": 3,
+      "100/83": 3
+    },
+    "one_unit": {
+      "99/19": 2,
+      "99/47": 2,
+      "99/83": 2,
+      "100/19": 11,
+      "100/47": 11,
+      "100/83": 11
+    },
+    "control_first": {
+      "65/19": 1,
+      "65/47": 1,
+      "65/83": 1,
+      "66/False/19": 1,
+      "66/True/19": 35,
+      "66/False/47": 1,
+      "66/True/47": 33,
+      "66/False/83": 1,
+      "66/True/83": 33,
+      "90/19": 1,
+      "90/47": 1,
+      "90/83": 1,
+      "93/19": 2,
+      "93/47": 4,
+      "93/83": 2,
+      "94/19": 2,
+      "94/47": 4,
+      "94/83": 2,
+      "95/19": 2,
+      "95/47": 4,
+      "95/83": 2
+    },
+    "features": {
+      "91/true_only": {
+        "19": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "91/false_only": {
+        "19": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "91/both": {
+        "19": {
+          "first": 6,
+          "yes": 4,
+          "no": 5,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 6,
+          "yes": 4,
+          "no": 5,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 6,
+          "yes": 4,
+          "no": 5,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "99/gap-1": {
+        "19": {
+          "first": 2,
+          "yes": 1,
+          "no": 0,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 2,
+          "yes": 1,
+          "no": 0,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 2,
+          "yes": 1,
+          "no": 0,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "99/gap+1": {
+        "19": {
+          "first": 3,
+          "yes": 1,
+          "no": 2,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 3,
+          "yes": 1,
+          "no": 2,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 3,
+          "yes": 1,
+          "no": 2,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/shift-1": {
+        "19": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/direct_threshold": {
+        "19": {
+          "first": 11,
+          "yes": 10,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 11,
+          "yes": 10,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 11,
+          "yes": 10,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/direct_value": {
+        "19": {
+          "first": 11,
+          "yes": 10,
+          "no": 9,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 11,
+          "yes": 10,
+          "no": 9,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 11,
+          "yes": 10,
+          "no": 9,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/shift+0": {
+        "19": {
+          "first": 13,
+          "yes": 12,
+          "no": 11,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 13,
+          "yes": 12,
+          "no": 11,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 13,
+          "yes": 12,
+          "no": 11,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/shift+1": {
+        "19": {
+          "first": 23,
+          "yes": 22,
+          "no": 20,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 23,
+          "yes": 22,
+          "no": 20,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 23,
+          "yes": 22,
+          "no": 20,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      }
+    }
+  },
+  "expanded": {
+    "union": 10,
+    "per_seed": [
+      10,
+      10,
+      10
+    ],
+    "ordered_pairs": 9,
+    "pairs32": 9,
+    "median": 2,
+    "unit": 6,
+    "controls": 21,
+    "structures": 1746,
+    "sources": {
+      "mutation": 816,
+      "search": 2640
+    },
+    "decisions": {
+      "replace": 2321,
+      "skipped": 124,
+      "decline": 1011
+    },
+    "preflight_attempts": 861,
+    "rejected": {
+      "box": 1165
+    },
+    "attribution": {
+      "prefix": 30
+    },
+    "first": {
+      "91/19": 2,
+      "91/47": 4,
+      "91/83": 2,
+      "99/19": 2,
+      "99/47": 2,
+      "99/83": 2,
+      "100/19": 3,
+      "100/47": 3,
+      "100/83": 3
+    },
+    "one_unit": {
+      "99/19": 2,
+      "99/47": 2,
+      "99/83": 2,
+      "100/19": 11,
+      "100/47": 11,
+      "100/83": 11
+    },
+    "control_first": {
+      "65/19": 1,
+      "65/47": 1,
+      "65/83": 1,
+      "66/False/19": 1,
+      "66/True/19": 33,
+      "66/False/47": 1,
+      "66/True/47": 33,
+      "66/False/83": 1,
+      "66/True/83": 33,
+      "90/19": 1,
+      "90/47": 1,
+      "90/83": 1,
+      "93/19": 2,
+      "93/47": 1,
+      "93/83": 2,
+      "94/19": 2,
+      "94/47": 2,
+      "94/83": 2,
+      "95/19": 2,
+      "95/47": 1,
+      "95/83": 2
+    },
+    "features": {
+      "91/true_only": {
+        "19": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 4,
+          "yes": 0,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "91/false_only": {
+        "19": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 4,
+          "yes": 1,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "91/both": {
+        "19": {
+          "first": 6,
+          "yes": 4,
+          "no": 5,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 18,
+          "yes": 16,
+          "no": 17,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 6,
+          "yes": 4,
+          "no": 5,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "99/gap-1": {
+        "19": {
+          "first": 2,
+          "yes": 1,
+          "no": 0,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 2,
+          "yes": 1,
+          "no": 0,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 2,
+          "yes": 1,
+          "no": 0,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "99/gap+1": {
+        "19": {
+          "first": 3,
+          "yes": 1,
+          "no": 2,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 3,
+          "yes": 1,
+          "no": 2,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 3,
+          "yes": 1,
+          "no": 2,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/shift-1": {
+        "19": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/direct_threshold": {
+        "19": {
+          "first": 11,
+          "yes": 10,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 11,
+          "yes": 10,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 11,
+          "yes": 10,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/direct_value": {
+        "19": {
+          "first": 11,
+          "yes": 10,
+          "no": 9,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 11,
+          "yes": 10,
+          "no": 9,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 11,
+          "yes": 10,
+          "no": 9,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/shift+0": {
+        "19": {
+          "first": 13,
+          "yes": 12,
+          "no": 11,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 13,
+          "yes": 12,
+          "no": 11,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 13,
+          "yes": 12,
+          "no": 11,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/shift+1": {
+        "19": {
+          "first": 23,
+          "yes": 22,
+          "no": 20,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "47": {
+          "first": 23,
+          "yes": 22,
+          "no": 20,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "83": {
+          "first": 23,
+          "yes": 22,
+          "no": 20,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      }
+    }
+  },
+  "learned": {
+    "union": 9,
+    "per_seed": [
+      9,
+      8,
+      8
+    ],
+    "ordered_pairs": 9,
+    "pairs32": 9,
+    "median": 2,
+    "unit": 6,
+    "controls": 21,
+    "structures": 1183,
+    "sources": {
+      "replay": 864,
+      "search": 2592
+    },
+    "decisions": {
+      "replace": 2305,
+      "skipped": 151,
+      "decline": 1000
+    },
+    "preflight_attempts": 0,
+    "rejected": {
+      "box": 527
+    },
+    "attribution": {
+      "prefix": 21,
+      "mixed": 4
+    },
+    "first": {
+      "91/19": 2,
+      "91/47": 2,
+      "91/83": 2,
+      "99/19": 2,
+      "99/47": 2,
+      "99/83": 2,
+      "100/19": 2,
+      "100/47": 2,
+      "100/83": 2
+    },
+    "one_unit": {
+      "99/19": 2,
+      "99/47": 2,
+      "99/83": 2,
+      "100/19": 2,
+      "100/47": 2,
+      "100/83": 2
+    },
+    "control_first": {
+      "65/19": 1,
+      "65/47": 1,
+      "65/83": 1,
+      "66/False/19": 1,
+      "66/True/19": 5,
+      "66/False/47": 1,
+      "66/True/47": 5,
+      "66/False/83": 1,
+      "66/True/83": 5,
+      "90/19": 1,
+      "90/47": 1,
+      "90/83": 1,
+      "93/19": 1,
+      "93/47": 1,
+      "93/83": 1,
+      "94/19": 1,
+      "94/47": 1,
+      "94/83": 1,
+      "95/19": 1,
+      "95/47": 1,
+      "95/83": 1
+    },
+    "features": {
+      "91/true_only": {
+        "19": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "91/both": {
+        "19": {
+          "first": 9,
+          "yes": 7,
+          "no": 8,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 9,
+          "yes": 7,
+          "no": 8,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 9,
+          "yes": 7,
+          "no": 8,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "91/false_only": {
+        "19": {
+          "first": 13,
+          "yes": 11,
+          "no": 12,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 13,
+          "yes": 11,
+          "no": 12,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 13,
+          "yes": 11,
+          "no": 12,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "99/gap+1": {
+        "19": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "99/gap-1": {
+        "19": {
+          "first": 6,
+          "yes": 4,
+          "no": 5,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 6,
+          "yes": 4,
+          "no": 5,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 6,
+          "yes": 4,
+          "no": 5,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "100/direct_threshold": {
+        "19": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "100/direct_value": {
+        "19": {
+          "first": 53,
+          "yes": 9,
+          "no": 52,
+          "sources": [
+            "replay",
+            "search"
+          ]
+        },
+        "47": {
+          "first": 55,
+          "yes": 9,
+          "no": 54,
+          "sources": [
+            "replay",
+            "search"
+          ]
+        },
+        "83": {
+          "first": 55,
+          "yes": 9,
+          "no": 54,
+          "sources": [
+            "replay",
+            "search"
+          ]
+        }
+      },
+      "100/shift-1": {
+        "19": {
+          "first": 97,
+          "yes": 4,
+          "no": 96,
+          "sources": [
+            "replay",
+            "search"
+          ]
+        }
+      },
+      "100/shift+1": {
+        "19": {
+          "first": 14,
+          "yes": 13,
+          "no": 7,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 14,
+          "yes": 13,
+          "no": 7,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 14,
+          "yes": 13,
+          "no": 7,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      }
+    }
+  },
+  "learned_expanded": {
+    "union": 8,
+    "per_seed": [
+      8,
+      8,
+      8
+    ],
+    "ordered_pairs": 9,
+    "pairs32": 9,
+    "median": 2,
+    "unit": 6,
+    "controls": 21,
+    "structures": 1237,
+    "sources": {
+      "replay": 864,
+      "search": 2592
+    },
+    "decisions": {
+      "replace": 2386,
+      "skipped": 61,
+      "decline": 1009
+    },
+    "preflight_attempts": 0,
+    "rejected": {
+      "box": 882
+    },
+    "attribution": {
+      "prefix": 24
+    },
+    "first": {
+      "91/19": 2,
+      "91/47": 2,
+      "91/83": 2,
+      "99/19": 2,
+      "99/47": 2,
+      "99/83": 2,
+      "100/19": 2,
+      "100/47": 2,
+      "100/83": 2
+    },
+    "one_unit": {
+      "99/19": 2,
+      "99/47": 2,
+      "99/83": 2,
+      "100/19": 2,
+      "100/47": 2,
+      "100/83": 2
+    },
+    "control_first": {
+      "65/19": 1,
+      "65/47": 1,
+      "65/83": 1,
+      "66/False/19": 1,
+      "66/True/19": 3,
+      "66/False/47": 1,
+      "66/True/47": 3,
+      "66/False/83": 1,
+      "66/True/83": 3,
+      "90/19": 1,
+      "90/47": 1,
+      "90/83": 1,
+      "93/19": 1,
+      "93/47": 1,
+      "93/83": 1,
+      "94/19": 1,
+      "94/47": 1,
+      "94/83": 1,
+      "95/19": 1,
+      "95/47": 1,
+      "95/83": 1
+    },
+    "features": {
+      "91/true_only": {
+        "19": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "91/false_only": {
+        "19": {
+          "first": 12,
+          "yes": 10,
+          "no": 11,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 12,
+          "yes": 10,
+          "no": 11,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 12,
+          "yes": 10,
+          "no": 11,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "91/both": {
+        "19": {
+          "first": 18,
+          "yes": 16,
+          "no": 17,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 18,
+          "yes": 16,
+          "no": 17,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 18,
+          "yes": 16,
+          "no": 17,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "99/gap+1": {
+        "19": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "99/gap-1": {
+        "19": {
+          "first": 8,
+          "yes": 6,
+          "no": 7,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 8,
+          "yes": 6,
+          "no": 7,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 8,
+          "yes": 6,
+          "no": 7,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "100/direct_threshold": {
+        "19": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "100/direct_value": {
+        "19": {
+          "first": 26,
+          "yes": 2,
+          "no": 25,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 26,
+          "yes": 2,
+          "no": 25,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 26,
+          "yes": 2,
+          "no": 25,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "100/shift+1": {
+        "19": {
+          "first": 14,
+          "yes": 13,
+          "no": 10,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 14,
+          "yes": 13,
+          "no": 10,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 14,
+          "yes": 13,
+          "no": 10,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      }
+    }
+  },
+  "related_new": {
+    "union": 10,
+    "per_seed": [
+      10,
+      10,
+      10
+    ],
+    "ordered_pairs": 9,
+    "pairs32": 9,
+    "median": 2,
+    "unit": 6,
+    "controls": 21,
+    "structures": 1844,
+    "sources": {
+      "mutation": 816,
+      "search": 2640
+    },
+    "decisions": {
+      "replace": 2267,
+      "skipped": 187,
+      "decline": 1002
+    },
+    "preflight_attempts": 852,
+    "rejected": {
+      "box": 594
+    },
+    "attribution": {
+      "prefix": 30
+    },
+    "first": {
+      "91/113": 2,
+      "91/137": 2,
+      "91/173": 2,
+      "99/113": 2,
+      "99/137": 2,
+      "99/173": 2,
+      "100/113": 3,
+      "100/137": 3,
+      "100/173": 3
+    },
+    "one_unit": {
+      "99/113": 2,
+      "99/137": 2,
+      "99/173": 2,
+      "100/113": 11,
+      "100/137": 11,
+      "100/173": 11
+    },
+    "control_first": {
+      "65/113": 1,
+      "65/137": 1,
+      "65/173": 1,
+      "66/False/113": 1,
+      "66/True/113": 35,
+      "66/False/137": 1,
+      "66/True/137": 33,
+      "66/False/173": 1,
+      "66/True/173": 33,
+      "90/113": 1,
+      "90/137": 1,
+      "90/173": 1,
+      "93/113": 4,
+      "93/137": 2,
+      "93/173": 4,
+      "94/113": 4,
+      "94/137": 2,
+      "94/173": 4,
+      "95/113": 4,
+      "95/137": 2,
+      "95/173": 4
+    },
+    "features": {
+      "91/true_only": {
+        "113": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "91/false_only": {
+        "113": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "91/both": {
+        "113": {
+          "first": 6,
+          "yes": 4,
+          "no": 5,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 6,
+          "yes": 4,
+          "no": 5,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 6,
+          "yes": 4,
+          "no": 5,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "99/gap-1": {
+        "113": {
+          "first": 2,
+          "yes": 1,
+          "no": 0,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 2,
+          "yes": 1,
+          "no": 0,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 2,
+          "yes": 1,
+          "no": 0,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "99/gap+1": {
+        "113": {
+          "first": 3,
+          "yes": 1,
+          "no": 2,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 3,
+          "yes": 1,
+          "no": 2,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 3,
+          "yes": 1,
+          "no": 2,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/shift-1": {
+        "113": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/direct_threshold": {
+        "113": {
+          "first": 11,
+          "yes": 10,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 11,
+          "yes": 10,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 11,
+          "yes": 10,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/direct_value": {
+        "113": {
+          "first": 11,
+          "yes": 10,
+          "no": 9,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 11,
+          "yes": 10,
+          "no": 9,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 11,
+          "yes": 10,
+          "no": 9,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/shift+0": {
+        "113": {
+          "first": 13,
+          "yes": 12,
+          "no": 11,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 13,
+          "yes": 12,
+          "no": 11,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 13,
+          "yes": 12,
+          "no": 11,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/shift+1": {
+        "113": {
+          "first": 23,
+          "yes": 22,
+          "no": 20,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 23,
+          "yes": 22,
+          "no": 20,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 23,
+          "yes": 22,
+          "no": 20,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      }
+    }
+  },
+  "expanded_new": {
+    "union": 10,
+    "per_seed": [
+      10,
+      10,
+      10
+    ],
+    "ordered_pairs": 9,
+    "pairs32": 9,
+    "median": 2,
+    "unit": 6,
+    "controls": 21,
+    "structures": 1840,
+    "sources": {
+      "mutation": 816,
+      "search": 2640
+    },
+    "decisions": {
+      "replace": 2316,
+      "skipped": 131,
+      "decline": 1009
+    },
+    "preflight_attempts": 867,
+    "rejected": {
+      "box": 1165
+    },
+    "attribution": {
+      "prefix": 30
+    },
+    "first": {
+      "91/113": 2,
+      "91/137": 2,
+      "91/173": 4,
+      "99/113": 2,
+      "99/137": 2,
+      "99/173": 2,
+      "100/113": 3,
+      "100/137": 3,
+      "100/173": 3
+    },
+    "one_unit": {
+      "99/113": 2,
+      "99/137": 2,
+      "99/173": 2,
+      "100/113": 11,
+      "100/137": 11,
+      "100/173": 11
+    },
+    "control_first": {
+      "65/113": 1,
+      "65/137": 1,
+      "65/173": 1,
+      "66/False/113": 1,
+      "66/True/113": 33,
+      "66/False/137": 1,
+      "66/True/137": 33,
+      "66/False/173": 1,
+      "66/True/173": 33,
+      "90/113": 1,
+      "90/137": 1,
+      "90/173": 1,
+      "93/113": 2,
+      "93/137": 2,
+      "93/173": 1,
+      "94/113": 2,
+      "94/137": 2,
+      "94/173": 2,
+      "95/113": 2,
+      "95/137": 2,
+      "95/173": 1
+    },
+    "features": {
+      "91/true_only": {
+        "113": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 4,
+          "yes": 0,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "91/false_only": {
+        "113": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 4,
+          "yes": 1,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "91/both": {
+        "113": {
+          "first": 6,
+          "yes": 4,
+          "no": 5,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 6,
+          "yes": 4,
+          "no": 5,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 18,
+          "yes": 16,
+          "no": 17,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "99/gap-1": {
+        "113": {
+          "first": 2,
+          "yes": 1,
+          "no": 0,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 2,
+          "yes": 1,
+          "no": 0,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 2,
+          "yes": 1,
+          "no": 0,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "99/gap+1": {
+        "113": {
+          "first": 3,
+          "yes": 1,
+          "no": 2,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 3,
+          "yes": 1,
+          "no": 2,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 3,
+          "yes": 1,
+          "no": 2,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/shift-1": {
+        "113": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 4,
+          "yes": 2,
+          "no": 3,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/direct_threshold": {
+        "113": {
+          "first": 11,
+          "yes": 10,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 11,
+          "yes": 10,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 11,
+          "yes": 10,
+          "no": 1,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/direct_value": {
+        "113": {
+          "first": 11,
+          "yes": 10,
+          "no": 9,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 11,
+          "yes": 10,
+          "no": 9,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 11,
+          "yes": 10,
+          "no": 9,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/shift+0": {
+        "113": {
+          "first": 13,
+          "yes": 12,
+          "no": 11,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 13,
+          "yes": 12,
+          "no": 11,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 13,
+          "yes": 12,
+          "no": 11,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      },
+      "100/shift+1": {
+        "113": {
+          "first": 23,
+          "yes": 22,
+          "no": 20,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "137": {
+          "first": 23,
+          "yes": 22,
+          "no": 20,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        },
+        "173": {
+          "first": 23,
+          "yes": 22,
+          "no": 20,
+          "sources": [
+            "mutation",
+            "mutation"
+          ]
+        }
+      }
+    }
+  },
+  "learned_new": {
+    "union": 8,
+    "per_seed": [
+      8,
+      8,
+      8
+    ],
+    "ordered_pairs": 9,
+    "pairs32": 9,
+    "median": 2,
+    "unit": 6,
+    "controls": 21,
+    "structures": 1210,
+    "sources": {
+      "replay": 864,
+      "search": 2592
+    },
+    "decisions": {
+      "replace": 2321,
+      "skipped": 141,
+      "decline": 994
+    },
+    "preflight_attempts": 0,
+    "rejected": {
+      "box": 538
+    },
+    "attribution": {
+      "prefix": 21,
+      "mixed": 3
+    },
+    "first": {
+      "91/113": 2,
+      "91/137": 2,
+      "91/173": 2,
+      "99/113": 2,
+      "99/137": 2,
+      "99/173": 2,
+      "100/113": 2,
+      "100/137": 2,
+      "100/173": 2
+    },
+    "one_unit": {
+      "99/113": 2,
+      "99/137": 2,
+      "99/173": 2,
+      "100/113": 2,
+      "100/137": 2,
+      "100/173": 2
+    },
+    "control_first": {
+      "65/113": 1,
+      "65/137": 1,
+      "65/173": 1,
+      "66/False/113": 1,
+      "66/True/113": 5,
+      "66/False/137": 1,
+      "66/True/137": 5,
+      "66/False/173": 1,
+      "66/True/173": 5,
+      "90/113": 1,
+      "90/137": 1,
+      "90/173": 1,
+      "93/113": 1,
+      "93/137": 1,
+      "93/173": 1,
+      "94/113": 1,
+      "94/137": 1,
+      "94/173": 1,
+      "95/113": 1,
+      "95/137": 1,
+      "95/173": 1
+    },
+    "features": {
+      "91/true_only": {
+        "113": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "137": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "173": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "91/both": {
+        "113": {
+          "first": 9,
+          "yes": 7,
+          "no": 8,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "137": {
+          "first": 9,
+          "yes": 7,
+          "no": 8,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "173": {
+          "first": 9,
+          "yes": 7,
+          "no": 8,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "91/false_only": {
+        "113": {
+          "first": 13,
+          "yes": 11,
+          "no": 12,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "137": {
+          "first": 13,
+          "yes": 11,
+          "no": 12,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "173": {
+          "first": 13,
+          "yes": 11,
+          "no": 12,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "99/gap+1": {
+        "113": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "137": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "173": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "99/gap-1": {
+        "113": {
+          "first": 6,
+          "yes": 4,
+          "no": 5,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "137": {
+          "first": 6,
+          "yes": 4,
+          "no": 5,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "173": {
+          "first": 6,
+          "yes": 4,
+          "no": 5,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "100/direct_threshold": {
+        "113": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "137": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "173": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "100/direct_value": {
+        "113": {
+          "first": 52,
+          "yes": 9,
+          "no": 51,
+          "sources": [
+            "replay",
+            "search"
+          ]
+        },
+        "137": {
+          "first": 54,
+          "yes": 9,
+          "no": 53,
+          "sources": [
+            "replay",
+            "search"
+          ]
+        },
+        "173": {
+          "first": 55,
+          "yes": 9,
+          "no": 54,
+          "sources": [
+            "replay",
+            "search"
+          ]
+        }
+      },
+      "100/shift+1": {
+        "113": {
+          "first": 14,
+          "yes": 13,
+          "no": 7,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "137": {
+          "first": 14,
+          "yes": 13,
+          "no": 7,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "173": {
+          "first": 14,
+          "yes": 13,
+          "no": 7,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      }
+    }
+  },
+  "learned_expanded_new": {
+    "union": 8,
+    "per_seed": [
+      8,
+      8,
+      8
+    ],
+    "ordered_pairs": 9,
+    "pairs32": 9,
+    "median": 2,
+    "unit": 6,
+    "controls": 21,
+    "structures": 1285,
+    "sources": {
+      "replay": 864,
+      "search": 2592
+    },
+    "decisions": {
+      "replace": 2384,
+      "skipped": 65,
+      "decline": 1007
+    },
+    "preflight_attempts": 0,
+    "rejected": {
+      "box": 1046
+    },
+    "attribution": {
+      "prefix": 24
+    },
+    "first": {
+      "91/113": 2,
+      "91/137": 2,
+      "91/173": 2,
+      "99/113": 2,
+      "99/137": 2,
+      "99/173": 2,
+      "100/113": 2,
+      "100/137": 2,
+      "100/173": 2
+    },
+    "one_unit": {
+      "99/113": 2,
+      "99/137": 2,
+      "99/173": 2,
+      "100/113": 2,
+      "100/137": 2,
+      "100/173": 2
+    },
+    "control_first": {
+      "65/113": 1,
+      "65/137": 1,
+      "65/173": 1,
+      "66/False/113": 1,
+      "66/True/113": 3,
+      "66/False/137": 1,
+      "66/True/137": 3,
+      "66/False/173": 1,
+      "66/True/173": 3,
+      "90/113": 1,
+      "90/137": 1,
+      "90/173": 1,
+      "93/113": 1,
+      "93/137": 1,
+      "93/173": 1,
+      "94/113": 1,
+      "94/137": 1,
+      "94/173": 1,
+      "95/113": 1,
+      "95/137": 1,
+      "95/173": 1
+    },
+    "features": {
+      "91/true_only": {
+        "113": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "137": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "173": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "91/false_only": {
+        "113": {
+          "first": 12,
+          "yes": 10,
+          "no": 11,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "137": {
+          "first": 12,
+          "yes": 10,
+          "no": 11,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "173": {
+          "first": 12,
+          "yes": 10,
+          "no": 11,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "91/both": {
+        "113": {
+          "first": 18,
+          "yes": 16,
+          "no": 17,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "137": {
+          "first": 18,
+          "yes": 16,
+          "no": 17,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "173": {
+          "first": 18,
+          "yes": 16,
+          "no": 17,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "99/gap+1": {
+        "113": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "137": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "173": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "99/gap-1": {
+        "113": {
+          "first": 8,
+          "yes": 6,
+          "no": 7,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "137": {
+          "first": 8,
+          "yes": 6,
+          "no": 7,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "173": {
+          "first": 8,
+          "yes": 6,
+          "no": 7,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "100/direct_threshold": {
+        "113": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "137": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "173": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "100/direct_value": {
+        "113": {
+          "first": 26,
+          "yes": 2,
+          "no": 25,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "137": {
+          "first": 26,
+          "yes": 2,
+          "no": 25,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "173": {
+          "first": 26,
+          "yes": 2,
+          "no": 25,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "100/shift+1": {
+        "113": {
+          "first": 14,
+          "yes": 13,
+          "no": 10,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "137": {
+          "first": 14,
+          "yes": 13,
+          "no": 10,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "173": {
+          "first": 14,
+          "yes": 13,
+          "no": 10,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,618 @@
+{
+  "cold": {
+    "union": 2,
+    "per_seed": [
+      2,
+      2,
+      2
+    ],
+    "ordered_pairs": 3,
+    "pairs32": 3,
+    "median": 11,
+    "unit": 3,
+    "controls": 21,
+    "structures": 1463,
+    "sources": {
+      "search": 3456
+    },
+    "decisions": {
+      "replace": 2297,
+      "skipped": 109,
+      "decline": 1050
+    },
+    "preflight_attempts": 0,
+    "rejected": {
+      "box": 689
+    },
+    "attribution": {
+      "search": 6
+    },
+    "first": {
+      "99/19": 29,
+      "99/47": 11,
+      "99/83": 8
+    },
+    "one_unit": {
+      "99/19": 37,
+      "99/47": 11,
+      "99/83": 8
+    },
+    "control_first": {
+      "65/19": 1,
+      "65/47": 1,
+      "65/83": 1,
+      "66/False/19": 1,
+      "66/True/19": 3,
+      "66/False/47": 1,
+      "66/True/47": 6,
+      "66/False/83": 1,
+      "66/True/83": 3,
+      "90/19": 1,
+      "90/47": 1,
+      "90/83": 1,
+      "93/19": 3,
+      "93/47": 1,
+      "93/83": 1,
+      "94/19": 3,
+      "94/47": 1,
+      "94/83": 1,
+      "95/19": 1,
+      "95/47": 1,
+      "95/83": 1
+    },
+    "features": {
+      "99/gap-1": {
+        "19": {
+          "first": 37,
+          "yes": 33,
+          "no": 36,
+          "sources": [
+            "search",
+            "search"
+          ]
+        },
+        "47": {
+          "first": 12,
+          "yes": 9,
+          "no": 11,
+          "sources": [
+            "search",
+            "search"
+          ]
+        },
+        "83": {
+          "first": 8,
+          "yes": 6,
+          "no": 7,
+          "sources": [
+            "search",
+            "search"
+          ]
+        }
+      },
+      "99/gap+1": {
+        "19": {
+          "first": 41,
+          "yes": 37,
+          "no": 40,
+          "sources": [
+            "search",
+            "search"
+          ]
+        },
+        "47": {
+          "first": 11,
+          "yes": 9,
+          "no": 10,
+          "sources": [
+            "search",
+            "search"
+          ]
+        },
+        "83": {
+          "first": 15,
+          "yes": 11,
+          "no": 14,
+          "sources": [
+            "search",
+            "search"
+          ]
+        }
+      }
+    }
+  },
+  "individual": {
+    "union": 2,
+    "per_seed": [
+      2,
+      2,
+      2
+    ],
+    "ordered_pairs": 3,
+    "pairs32": 0,
+    "median": 34,
+    "unit": 3,
+    "controls": 21,
+    "structures": 1151,
+    "sources": {
+      "mutation": 864,
+      "search": 2592
+    },
+    "decisions": {
+      "replace": 2351,
+      "skipped": 35,
+      "decline": 1070
+    },
+    "preflight_attempts": 6043,
+    "rejected": {
+      "box": 645
+    },
+    "attribution": {
+      "search": 5,
+      "mixed": 1
+    },
+    "first": {
+      "99/19": 34,
+      "99/47": 34,
+      "99/83": 34
+    },
+    "one_unit": {
+      "99/19": 52,
+      "99/47": 38,
+      "99/83": 34
+    },
+    "control_first": {
+      "65/19": 1,
+      "65/47": 1,
+      "65/83": 1,
+      "66/True/19": 1,
+      "66/False/19": 3,
+      "66/False/47": 2,
+      "66/True/47": 3,
+      "66/False/83": 1,
+      "66/True/83": 2,
+      "90/19": 1,
+      "90/47": 1,
+      "90/83": 1,
+      "93/19": 1,
+      "93/47": 1,
+      "93/83": 1,
+      "94/19": 1,
+      "94/47": 1,
+      "94/83": 1,
+      "95/19": 1,
+      "95/47": 1,
+      "95/83": 1
+    },
+    "features": {
+      "99/gap+1": {
+        "19": {
+          "first": 52,
+          "yes": 47,
+          "no": 51,
+          "sources": [
+            "search",
+            "search"
+          ]
+        },
+        "47": {
+          "first": 44,
+          "yes": 41,
+          "no": 43,
+          "sources": [
+            "search",
+            "search"
+          ]
+        },
+        "83": {
+          "first": 34,
+          "yes": 2,
+          "no": 33,
+          "sources": [
+            "mutation",
+            "search"
+          ]
+        }
+      },
+      "99/gap-1": {
+        "19": {
+          "first": 62,
+          "yes": 60,
+          "no": 61,
+          "sources": [
+            "search",
+            "search"
+          ]
+        },
+        "47": {
+          "first": 38,
+          "yes": 36,
+          "no": 37,
+          "sources": [
+            "search",
+            "search"
+          ]
+        },
+        "83": {
+          "first": 46,
+          "yes": 43,
+          "no": 45,
+          "sources": [
+            "search",
+            "search"
+          ]
+        }
+      }
+    }
+  },
+  "paired": {
+    "union": 2,
+    "per_seed": [
+      2,
+      2,
+      2
+    ],
+    "ordered_pairs": 3,
+    "pairs32": 2,
+    "median": 30,
+    "unit": 3,
+    "controls": 21,
+    "structures": 953,
+    "sources": {
+      "mutation": 864,
+      "search": 2592
+    },
+    "decisions": {
+      "replace": 2349,
+      "skipped": 32,
+      "decline": 1075
+    },
+    "preflight_attempts": 6043,
+    "rejected": {
+      "box": 695
+    },
+    "attribution": {
+      "mixed": 3,
+      "search": 3
+    },
+    "first": {
+      "99/19": 30,
+      "99/47": 34,
+      "99/83": 4
+    },
+    "one_unit": {
+      "99/19": 34,
+      "99/47": 34,
+      "99/83": 34
+    },
+    "control_first": {
+      "65/19": 1,
+      "65/47": 1,
+      "65/83": 1,
+      "66/True/19": 1,
+      "66/False/19": 3,
+      "66/True/47": 3,
+      "66/False/47": 9,
+      "66/False/83": 1,
+      "66/True/83": 3,
+      "90/19": 1,
+      "90/47": 1,
+      "90/83": 1,
+      "93/19": 1,
+      "93/47": 1,
+      "93/83": 1,
+      "94/19": 1,
+      "94/47": 1,
+      "94/83": 1,
+      "95/19": 1,
+      "95/47": 1,
+      "95/83": 1
+    },
+    "features": {
+      "99/gap-1": {
+        "19": {
+          "first": 34,
+          "yes": 29,
+          "no": 33,
+          "sources": [
+            "mutation",
+            "search"
+          ]
+        },
+        "47": {
+          "first": 34,
+          "yes": 10,
+          "no": 33,
+          "sources": [
+            "mutation",
+            "search"
+          ]
+        },
+        "83": {
+          "first": 41,
+          "yes": 37,
+          "no": 40,
+          "sources": [
+            "search",
+            "search"
+          ]
+        }
+      },
+      "99/gap+1": {
+        "19": {
+          "first": 50,
+          "yes": 47,
+          "no": 49,
+          "sources": [
+            "search",
+            "search"
+          ]
+        },
+        "47": {
+          "first": 41,
+          "yes": 38,
+          "no": 40,
+          "sources": [
+            "search",
+            "search"
+          ]
+        },
+        "83": {
+          "first": 34,
+          "yes": 2,
+          "no": 33,
+          "sources": [
+            "mutation",
+            "search"
+          ]
+        }
+      }
+    }
+  },
+  "direct": {
+    "union": 2,
+    "per_seed": [
+      2,
+      2,
+      2
+    ],
+    "ordered_pairs": 3,
+    "pairs32": 3,
+    "median": 2,
+    "unit": 3,
+    "controls": 21,
+    "structures": 881,
+    "sources": {
+      "replay": 861,
+      "search": 2595
+    },
+    "decisions": {
+      "replace": 2302,
+      "skipped": 131,
+      "decline": 1023
+    },
+    "preflight_attempts": 0,
+    "rejected": {
+      "box": 391
+    },
+    "attribution": {
+      "prefix": 6
+    },
+    "first": {
+      "99/19": 2,
+      "99/47": 2,
+      "99/83": 2
+    },
+    "one_unit": {
+      "99/19": 2,
+      "99/47": 2,
+      "99/83": 2
+    },
+    "control_first": {
+      "65/19": 1,
+      "65/47": 1,
+      "65/83": 1,
+      "66/True/19": 1,
+      "66/False/19": 3,
+      "66/True/47": 1,
+      "66/False/47": 3,
+      "66/True/83": 1,
+      "66/False/83": 3,
+      "90/19": 1,
+      "90/47": 1,
+      "90/83": 1,
+      "93/19": 1,
+      "93/47": 1,
+      "93/83": 1,
+      "94/19": 1,
+      "94/47": 1,
+      "94/83": 1,
+      "95/19": 1,
+      "95/47": 1,
+      "95/83": 1
+    },
+    "features": {
+      "99/gap+1": {
+        "19": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "99/gap-1": {
+        "19": {
+          "first": 14,
+          "yes": 12,
+          "no": 13,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 14,
+          "yes": 12,
+          "no": 13,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 14,
+          "yes": 12,
+          "no": 13,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      }
+    }
+  },
+  "combined": {
+    "union": 2,
+    "per_seed": [
+      2,
+      2,
+      2
+    ],
+    "ordered_pairs": 3,
+    "pairs32": 3,
+    "median": 2,
+    "unit": 3,
+    "controls": 21,
+    "structures": 735,
+    "sources": {
+      "replay": 855,
+      "search": 2601
+    },
+    "decisions": {
+      "replace": 2401,
+      "decline": 1047,
+      "skipped": 8
+    },
+    "preflight_attempts": 0,
+    "rejected": {
+      "box": 647
+    },
+    "attribution": {
+      "prefix": 6
+    },
+    "first": {
+      "99/19": 2,
+      "99/47": 2,
+      "99/83": 2
+    },
+    "one_unit": {
+      "99/19": 2,
+      "99/47": 2,
+      "99/83": 2
+    },
+    "control_first": {
+      "65/19": 1,
+      "65/47": 1,
+      "65/83": 1,
+      "66/False/19": 1,
+      "66/True/19": 3,
+      "66/False/47": 1,
+      "66/True/47": 3,
+      "66/False/83": 1,
+      "66/True/83": 3,
+      "90/19": 1,
+      "90/47": 1,
+      "90/83": 1,
+      "93/19": 1,
+      "93/47": 1,
+      "93/83": 1,
+      "94/19": 1,
+      "94/47": 1,
+      "94/83": 1,
+      "95/19": 1,
+      "95/47": 1,
+      "95/83": 1
+    },
+    "features": {
+      "99/gap-1": {
+        "19": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 2,
+          "yes": 0,
+          "no": 1,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      },
+      "99/gap+1": {
+        "19": {
+          "first": 14,
+          "yes": 12,
+          "no": 13,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "47": {
+          "first": 14,
+          "yes": 12,
+          "no": 13,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        },
+        "83": {
+          "first": 14,
+          "yes": 12,
+          "no": 13,
+          "sources": [
+            "replay",
+            "replay"
+          ]
+        }
+      }
+    }
+  }
+}

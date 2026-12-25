@@ -1,0 +1,37 @@
+{
+  "manual": 450,
+  "rules": {
+    "65/WHERE": {
+      "graphs": 1320,
+      "assignments": 635414
+    },
+    "66/WHERE": {
+      "graphs": 1275,
+      "assignments": 621904
+    },
+    "90/WHERE": {
+      "graphs": 1329,
+      "assignments": 966375
+    },
+    "93/WHERE": {
+      "graphs": 1336,
+      "assignments": 1011486
+    },
+    "94/WHERE": {
+      "graphs": 1297,
+      "assignments": 1123179
+    },
+    "95/WHERE": {
+      "graphs": 1326,
+      "assignments": 1100124
+    },
+    "99/WHERE": {
+      "graphs": 290,
+      "assignments": 99803
+    }
+  },
+  "total": {
+    "graphs": 8173,
+    "assignments": 5558285
+  }
+}

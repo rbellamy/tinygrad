@@ -1,0 +1,16 @@
+{
+  "99/gap-1": {
+    "arm": "cold",
+    "cost": 8,
+    "seed": 83,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 255] name=v1 addrspace=ALU\n%1 = max %0 %0\n%2 = cmplt 1 %1\n%3 = where %2 %1 1",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 255] name=v1 addrspace=ALU\n%1 = max %0 %0\n%2 = cmplt 2 %1\n%3 = where %2 %1 1"
+  },
+  "99/gap+1": {
+    "arm": "cold",
+    "cost": 11,
+    "seed": 47,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-16 15] name=v1 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[-16 -1] name=v1001 addrspace=ALU\n%2 = mul %0 %1\n%3 = cmplt 8 %2\n%4 = where %3 %2 8",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-16 15] name=v1 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[-16 -1] name=v1001 addrspace=ALU\n%2 = mul %0 %1\n%3 = cmplt 7 %2\n%4 = where %3 %2 8"
+  }
+}
