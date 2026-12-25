@@ -1,0 +1,245 @@
+[
+  {
+    "rule": 65,
+    "label": "same",
+    "expect": true,
+    "isolated": true,
+    "winner": 65,
+    "uir": "%0 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%2 = where %0 %1 %1",
+    "out": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU"
+  },
+  {
+    "rule": 66,
+    "label": "True",
+    "expect": true,
+    "isolated": true,
+    "winner": 66,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%2 = where true %0 %1",
+    "out": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU"
+  },
+  {
+    "rule": 66,
+    "label": "False",
+    "expect": true,
+    "isolated": true,
+    "winner": 66,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%2 = where false %0 %1",
+    "out": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU"
+  },
+  {
+    "rule": 90,
+    "label": "swap",
+    "expect": true,
+    "isolated": true,
+    "winner": 90,
+    "uir": "%0 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%1 = cmpeq %0 false\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%3 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%4 = where %1 %2 %3",
+    "out": "%0 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%3 = where %0 %1 %2"
+  },
+  {
+    "rule": 93,
+    "label": "and",
+    "expect": true,
+    "isolated": true,
+    "winner": 93,
+    "uir": "%0 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=1 dtype=bool vmin_vmax=[0 1]\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%3 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%4 = where %1 %2 %3\n%5 = where %0 %4 %3",
+    "out": "%0 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=1 dtype=bool vmin_vmax=[0 1]\n%2 = and %0 %1\n%3 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%4 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%5 = where %2 %3 %4"
+  },
+  {
+    "rule": 94,
+    "label": "and_not",
+    "expect": true,
+    "isolated": true,
+    "winner": 94,
+    "uir": "%0 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=1 dtype=bool vmin_vmax=[0 1]\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%3 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%4 = where %1 %2 %3\n%5 = where %0 %4 %2",
+    "out": "%0 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=1 dtype=bool vmin_vmax=[0 1]\n%2 = cmpeq %1 false\n%3 = and %0 %2\n%4 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%5 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%6 = where %3 %4 %5"
+  },
+  {
+    "rule": 95,
+    "label": "or",
+    "expect": true,
+    "isolated": true,
+    "winner": 95,
+    "uir": "%0 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%2 = param [] slot=1 dtype=bool vmin_vmax=[0 1]\n%3 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%4 = where %2 %1 %3\n%5 = where %0 %1 %4",
+    "out": "%0 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=1 dtype=bool vmin_vmax=[0 1]\n%2 = or %0 %1\n%3 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%4 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%5 = where %2 %3 %4"
+  },
+  {
+    "rule": 91,
+    "label": "true_only",
+    "expect": true,
+    "isolated": true,
+    "winner": 91,
+    "uir": "%0 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%3 = where %0 %1 %2\n%4 = where %0 %3 %2",
+    "out": "%0 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%3 = where true %1 %2\n%4 = where %0 %3 %2"
+  },
+  {
+    "rule": 91,
+    "label": "true_only",
+    "expect": false,
+    "isolated": false,
+    "winner": 93,
+    "uir": "%0 = param [] slot=1 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%3 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%4 = where %1 %2 %3\n%5 = where %0 %4 %3",
+    "out": "%0 = param [] slot=1 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%2 = and %0 %1\n%3 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%4 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%5 = where %2 %3 %4"
+  },
+  {
+    "rule": 91,
+    "label": "false_only",
+    "expect": true,
+    "isolated": true,
+    "winner": 91,
+    "uir": "%0 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%3 = where %0 %2 %1\n%4 = where %0 %1 %3",
+    "out": "%0 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%3 = where false %2 %1\n%4 = where %0 %1 %3"
+  },
+  {
+    "rule": 91,
+    "label": "false_only",
+    "expect": false,
+    "isolated": false,
+    "winner": null,
+    "uir": "%0 = param [] slot=1 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%2 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%3 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%4 = where %2 %3 %1\n%5 = where %0 %1 %4",
+    "out": null
+  },
+  {
+    "rule": 91,
+    "label": "both",
+    "expect": true,
+    "isolated": true,
+    "winner": 91,
+    "uir": "%0 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%3 = where %0 %1 %2\n%4 = where %0 %2 %1\n%5 = where %0 %3 %4",
+    "out": "%0 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%3 = where true %1 %2\n%4 = where false %2 %1\n%5 = where %0 %3 %4"
+  },
+  {
+    "rule": 91,
+    "label": "both",
+    "expect": false,
+    "isolated": false,
+    "winner": null,
+    "uir": "%0 = param [] slot=1 dtype=bool vmin_vmax=[0 1]\n%1 = param [] slot=0 dtype=bool vmin_vmax=[0 1]\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%3 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%4 = where %1 %2 %3\n%5 = where %1 %3 %2\n%6 = where %0 %4 %5",
+    "out": null
+  },
+  {
+    "rule": 99,
+    "label": "gap-1",
+    "expect": true,
+    "isolated": true,
+    "winner": 99,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = cmplt 1 %0\n%2 = where %1 %0 1",
+    "out": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = max 1 %0"
+  },
+  {
+    "rule": 99,
+    "label": "gap-1",
+    "expect": false,
+    "isolated": false,
+    "winner": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = cmplt 1 %0\n%2 = where %1 %0 0",
+    "out": null
+  },
+  {
+    "rule": 99,
+    "label": "gap+1",
+    "expect": true,
+    "isolated": true,
+    "winner": 99,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = cmplt 1 %0\n%2 = where %1 %0 1",
+    "out": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = max 1 %0"
+  },
+  {
+    "rule": 99,
+    "label": "gap+1",
+    "expect": false,
+    "isolated": false,
+    "winner": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = cmplt 1 %0\n%2 = where %1 %0 2",
+    "out": null
+  },
+  {
+    "rule": 100,
+    "label": "direct_threshold",
+    "expect": true,
+    "isolated": true,
+    "winner": 100,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = cmplt %0 1\n%2 = where %1 1 %0",
+    "out": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = max %0 1"
+  },
+  {
+    "rule": 100,
+    "label": "direct_threshold",
+    "expect": false,
+    "isolated": false,
+    "winner": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = cmplt %0 1\n%2 = where %1 2 %0",
+    "out": null
+  },
+  {
+    "rule": 100,
+    "label": "direct_value",
+    "expect": true,
+    "isolated": true,
+    "winner": 100,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = cmplt %0 1\n%2 = where %1 1 %0",
+    "out": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = max %0 1"
+  },
+  {
+    "rule": 100,
+    "label": "direct_value",
+    "expect": false,
+    "isolated": false,
+    "winner": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = cmplt %0 1\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 2] name=y addrspace=ALU\n%3 = where %1 1 %2",
+    "out": null
+  },
+  {
+    "rule": 100,
+    "label": "shift-1",
+    "expect": true,
+    "isolated": true,
+    "winner": 100,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = cmplt %0 1\n%2 = add %0 -1\n%3 = where %1 0 %2",
+    "out": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = add %0 -1\n%2 = max %1 0"
+  },
+  {
+    "rule": 100,
+    "label": "shift-1",
+    "expect": false,
+    "isolated": false,
+    "winner": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = cmplt %0 1\n%2 = add %0 0\n%3 = where %1 0 %2",
+    "out": null
+  },
+  {
+    "rule": 100,
+    "label": "shift+0",
+    "expect": true,
+    "isolated": true,
+    "winner": 100,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = cmplt %0 1\n%2 = add %0 0\n%3 = where %1 1 %2",
+    "out": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = add %0 0\n%2 = max %1 1"
+  },
+  {
+    "rule": 100,
+    "label": "shift+0",
+    "expect": false,
+    "isolated": false,
+    "winner": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = cmplt %0 1\n%2 = add %0 1\n%3 = where %1 1 %2",
+    "out": null
+  },
+  {
+    "rule": 100,
+    "label": "shift+1",
+    "expect": true,
+    "isolated": true,
+    "winner": 100,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = cmplt %0 1\n%2 = add %0 1\n%3 = where %1 2 %2",
+    "out": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = add %0 1\n%2 = max %1 2"
+  },
+  {
+    "rule": 100,
+    "label": "shift+1",
+    "expect": false,
+    "isolated": false,
+    "winner": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-2 3] name=x addrspace=ALU\n%1 = cmplt %0 1\n%2 = add %0 2\n%3 = where %1 2 %2",
+    "out": null
+  }
+]
