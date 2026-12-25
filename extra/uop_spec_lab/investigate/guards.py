@@ -2,7 +2,7 @@
 from __future__ import annotations
 import argparse, json, math, random
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -39,10 +39,10 @@ class Axis:
 
 class Space:
     """A tied binding is one coordinate, even if used in multiple places in the expression."""
-    def __init__(self, p: UPat, op: Ops, enrich: Enrich | None=None):
+    def __init__(self, p: UPat, op: Ops, enrich: Enrich | None=None, *, prefer: DType | None=None):
         self.pattern = p
         dt = hint(p) or dtypes.weakint
-        self.base = next(construct(p,op,dt,int(p.src is not None),False)).root
+        self.base = next(construct(p,op,dt,int(p.src is not None),False,prefer=prefer)).root
         slots: dict[object,Axis] = {}
         def visit(u: UOp, pat: UPat | None, path: Address) -> None:
             if u.op in (Ops.PARAM,Ops.CONST):
@@ -133,18 +133,14 @@ def report(space: Space, rows: list[Observation], ordered: bool) -> Row:
     return out
 
 
-def campaign(space: Space, index: int, alone: Trace, full: Trace, seed: int, budget: int, guided: bool) -> Row:
+def proposals(space: Space, seed: int, budget: int, guided: bool, rows: list[Observation]) -> Iterator[Point]:
     # Both methods use the same shuffled starts. Only a reached callback can start a local sweep.
     rng = random.Random(seed)
     limit = min(space.size,budget*24)
     starts = iter(random.Random(seed).sample(range(space.size),limit))
     pending: list[Point] = []
     tried: set[Point] = set()
-    graphs: set[UOp] = set()
-    rows: list[Observation] = []
-    reject: Counter[str] = Counter()
-    errors: list[Row] = []
-    while len(rows)<budget and len(tried)<limit:
+    while len(tried)<limit:
         anchor = not pending
         if anchor:
             code = next(starts,None)
@@ -153,30 +149,10 @@ def campaign(space: Space, index: int, alone: Trace, full: Trace, seed: int, bud
         else: point = pending.pop()
         if point in tried: continue
         tried.add(point)
-        try:
-            u = space.build(point)
-            if u in graphs:
-                reject["duplicate"] += 1
-                continue
-            graphs.add(u)
-            if reason:=inadmissible(u):
-                reject[reason] += 1
-                continue
-            validated(u)
-            if not space.pattern.match(u,{}):
-                reject["structural_miss"] += 1
-                continue
-        except Exception as e:
-            reject[f"input_{type(e).__name__}"] += 1
-            continue
-        try:
-            single = alone.dispatch(u)
-            ordered = full.dispatch(u)
-            obs = Observation(point,action(single,index),action(ordered,index),ordered["winner"])
-        except Exception as e:
-            errors.append(dict(probe=len(rows),uir=validated(u),error=f"{type(e).__name__} {str(e)[:160]}"))
-            obs = Observation(point,"error","error",None)
-        rows.append(obs)
+        prev_count = len(rows)
+        yield point
+        if len(rows)==prev_count: continue
+        obs = rows[-1]
         if not guided or obs.ordered not in ("replace","decline"): continue
         if anchor:
             # Explore siblings on each axis. Cover adjacent values as well as nonlocal combinations.
@@ -195,6 +171,49 @@ def campaign(space: Space, index: int, alone: Trace, full: Trace, seed: int, bud
             if mid not in tried:
                 pending.append(mid)
                 break
+
+
+Suggest = Callable[[list[Observation]],Iterator[Point]]
+
+
+def campaign(space: Space, index: int, alone: Trace, full: Trace, seed: int, budget: int, guided: bool, *,
+             suggest: Suggest | None=None, check: Callable[[UOp],str | None]=inadmissible) -> Row:
+    limit = min(space.size,budget*24)
+    tried: set[Point] = set()
+    graphs: set[UOp] = set()
+    rows: list[Observation] = []
+    reject: Counter[str] = Counter()
+    errors: list[Row] = []
+    stream = suggest(rows) if suggest else proposals(space,seed,budget,guided,rows)
+    for point in stream:
+        if len(rows)>=budget or len(tried)>=limit: break
+        if point in tried: continue
+        tried.add(point)
+        try:
+            u = space.build(point)
+            if u in graphs:
+                reject["duplicate"] += 1
+                continue
+            graphs.add(u)
+            if reason:=check(u):
+                reject[reason] += 1
+                continue
+            validated(u)
+            if not space.pattern.match(u,{}):
+                reject["structural_miss"] += 1
+                continue
+        except Exception as e:
+            reject[f"input_{type(e).__name__}"] += 1
+            continue
+        try:
+            single = alone.dispatch(u)
+            ordered = full.dispatch(u)
+            obs = Observation(point,action(single,index),action(ordered,index),ordered["winner"])
+        except Exception as e:
+            errors.append(dict(probe=len(rows),uir=validated(u),error=f"{type(e).__name__} {str(e)[:160]}"))
+            obs = Observation(point,"error","error",None)
+        rows.append(obs)
+        if len(rows)>=budget or len(tried)>=limit: break
     return dict(tried=len(tried),rejected=dict(reject),errors=errors,isolated=report(space,rows,False),ordered=report(space,rows,True),
                 probes=[[r.point,r.isolated,r.ordered,r.winner] for r in rows])
 

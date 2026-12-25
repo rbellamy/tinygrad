@@ -50,7 +50,7 @@ class Candidate:
     reason: str
 
 
-def construct(pattern: UPat, op: Ops, dtype: DType, profile: int, reverse: bool) -> Iterator[Candidate]:
+def construct(pattern: UPat, op: Ops, dtype: DType, profile: int, reverse: bool, *, prefer: DType | None=None) -> Iterator[Candidate]:
     """Choose one derivation. Repeated pattern names share a UOp, but mutations edit a single occurrence."""
     names: dict[str,UOp] = {}
     edits: list[tuple[Address,str,UOp]] = []
@@ -64,7 +64,7 @@ def construct(pattern: UPat, op: Ops, dtype: DType, profile: int, reverse: bool)
             if p.name: names[p.name] = r
             return r
         if p.is_any or (p.src is not None and not p.strict_length): raise ValueError("unsupported alternative or variable arity")
-        dt = p.match_dtype[0] if p.match_dtype else dt
+        if p.match_dtype: dt = prefer if prefer is not None and prefer in p.match_dtype else p.match_dtype[0]
         if p.name and p.name in names:
             edits.append((path,"unbind",param(100,dt)))
             return names[p.name]
@@ -90,7 +90,10 @@ def construct(pattern: UPat, op: Ops, dtype: DType, profile: int, reverse: bool)
                 if profile==4 and n==2: src = (UOp(kind,src),src[0])
             else:
                 children = p.src[-1 if reverse else 0]
-                child_dt = (hint(children[0]) or dtype) if kind in GroupOp.Comparison else dt
+                child_dt = dt
+                if kind in GroupOp.Comparison:
+                    child_dt = next((t for c in children if (t:=hint(c)) is not None),dtype)
+                    if prefer is not None and any(prefer in (c.match_dtype or ()) for c in children): child_dt = prefer
                 src = tuple(build(child,child_dt,path+(j,)) for j,child in enumerate(children))
             node = UOp(kind,src,arg=dt if kind is Ops.CAST else None)
             if path: edits.append((path,"subtree",param(100,node.dtype)))
@@ -148,7 +151,8 @@ def plan(pm: PatternMatcher, ids: Iterable[int]) -> dict[str,Row]:
 
 class Trace:
     """Collect callback returns without mutating the original matcher. Check each result against stock dispatch."""
-    def __init__(self, pm: PatternMatcher, indices: Iterable[int]):
+    def __init__(self, pm: PatternMatcher, indices: Iterable[int], ctx: Any=None):
+        self.ctx = ctx
         self.calls: list[tuple[int,UOp | None]] = []
         ids = list(indices)
         self.stock = pm if ids==list(range(len(pm.patterns))) else PatternMatcher([pm.patterns[i] for i in ids])
@@ -163,8 +167,8 @@ class Trace:
 
     def dispatch(self, root: UOp) -> Row:
         self.calls.clear()
-        ret = self.traced.rewrite(root)
-        if ret is not self.stock.rewrite(root): raise ValueError("instrumentation changed result")
+        ret = self.traced.rewrite(root,self.ctx)
+        if ret is not self.stock.rewrite(root,self.ctx): raise ValueError("instrumentation changed result")
         calls = [(i,"decline" if r is None else "identity" if r is root else "replace") for i,r in self.calls]
         return dict(calls=calls,winner=self.calls[-1][0] if ret is not None else None)
 
