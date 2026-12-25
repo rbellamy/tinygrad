@@ -9,7 +9,7 @@ from typing import Any
 
 from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
-from tinygrad.uop.ops import GroupOp, Ops, PatternMatcher, UPat, graph_rewrite
+from tinygrad.uop.ops import AxisType, GroupOp, Ops, PatternMatcher, UPat, graph_rewrite
 from tinygrad.uop.spec import spec_tensor, type_verify
 from tinygrad.uop.uir import render_uir
 from . import SELECTABLE, read_uir, source
@@ -57,6 +57,12 @@ def construct(pattern: UPat, op: Ops, dtype: DType, profile: int, reverse: bool)
     values = iter(PROFILES[profile])
     slots = iter(range(100))
     def build(p: UPat, dt: DType, path: Address) -> UOp:
+        # Use one extent for a RANGE whose pattern accepts a repeated source.
+        if p.op==(Ops.RANGE,) and p.src and not p.strict_length and not p.is_any and not p.required_len:
+            end = build(next(iter(p.src[0])),dtypes.weakint,path+(0,))
+            r = UOp.range(end,next(slots),AxisType.LOOP)
+            if p.name: names[p.name] = r
+            return r
         if p.is_any or (p.src is not None and not p.strict_length): raise ValueError("unsupported alternative or variable arity")
         dt = p.match_dtype[0] if p.match_dtype else dt
         if p.name and p.name in names:
