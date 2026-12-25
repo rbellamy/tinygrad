@@ -116,3 +116,34 @@ def test_restored_axes_are_replay_only():
     r = report["groups"][selected[0].key]["runs"]["37"]
     assert any(source=="search" and poison in read_uir(ev["uir"]).toposort()
                for source,ev in zip(r["sources"],r["evidence"],strict=True))
+
+
+def test_native_slot_instantiation_and_roundtrip(monkeypatch):
+    from extra.rewrite_investigator import guards
+    from extra.rewrite_investigator.oracle import evidence
+    from extra.rewrite_investigator.rules import Trace, validated
+
+    # The two unconstrained literal occurrences begin with the same interned
+    # CONST. They must still be independent; both uses of x must remain tied.
+    x = UPat.var("x")
+    p = UPat(Ops.ADD,src=(UPat(Ops.MUL,src=(x,UPat.cvar("a"))),UPat(Ops.ADD,src=(x,UPat.cvar("b")))))
+    space = Space(p,Ops.ADD)
+    assert len(space.axes)==3 and len(space.axes[0].paths)==2
+    rng = random.Random(109)
+    for _ in range(100):
+        point = space.decode(rng.randrange(space.size))
+        bindings = {a.placeholder:a.values[i] for a,i in zip(space.axes,point,strict=True)}
+        graph = space.build(point)
+        assert graph is space.template.substitute(bindings)
+        assert space.coordinates(graph)==point
+        assert p.match(graph,{})
+    calls = []
+    def counted(root):
+        calls.append(root)
+        return validated(root)
+    monkeypatch.setattr(guards,"validated",counted)
+    pm = PatternMatcher([(p,lambda x,a,b:None)])
+    tracer = Trace(pm,[0])
+    result = guards.campaign(space,0,tracer,tracer,19,64,False,record=lambda u,s,o,text:evidence(u,s,o,0,uir=text))
+    assert len(calls)==len(set(calls))==len(result["probes"])
+    assert len(result["evidence"])==len(calls)

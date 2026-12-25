@@ -18,10 +18,11 @@ def replay(report: Row, key: str, seed: int, probe: int, limit: int=4096) -> Row
     run = group["runs"][str(seed)]
     old = next(e for e in run["evidence"] if e["probe"]==probe)
     root = read_uir(old["uir"])
-    validated(root)
+    text = validated(root)
+    if text!=old["uir"]: raise ValueError("noncanonical recorded input")
     alone,full = Trace(pm,[index]),Trace(pm,range(len(pm.patterns)))
     results,errors = dispatch_pair(root,index,alone,full)
-    ev = evidence(root,alone.last_result,full.last_result,limit)
+    ev = evidence(root,alone.last_result,full.last_result,limit,uir=text)
     for phase in errors: ev[f"{phase}_check"] = dict(status="dispatch-error",assignments=0)
     _,isolated,ordered,winner = run["probes"][probe]
     expected = [isolated,ordered,winner]

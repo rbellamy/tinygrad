@@ -3,9 +3,8 @@ from __future__ import annotations
 import itertools
 from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops
-from .guards import Point, Space, inadmissible
+from .guards import Point, Space, hazards
 from .integer import assignments, evaluate
-from .sampling import checked
 
 
 def shared_inputs(space: Space) -> list[Point]:
@@ -31,9 +30,9 @@ def shared_inputs(space: Space) -> list[Point]:
 
 
 def certify(u: UOp) -> str | None:
-    reason = checked(u)
-    if reason!="possible_overflow" or inadmissible(u) is not None: return reason
+    reason,overflow = hazards(u,signed=True)
+    if reason or not overflow: return reason
     try:
         for env in assignments(u,limit=4096): evaluate(u,env)
-    except (ArithmeticError,ValueError,KeyError,TypeError): return reason
+    except (ArithmeticError,ValueError,KeyError,TypeError): return "possible_overflow"
     return None

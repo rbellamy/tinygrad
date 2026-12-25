@@ -4,19 +4,18 @@ import argparse, hashlib, json, subprocess
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
-from functools import partial
 from pathlib import Path
 from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.helpers import getenv
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from . import ROOT, SELECTABLE, read_uir, source
-from .corpus import Corpus, Curator, Entry, probe, unique
+from .corpus import Corpus, Curator, Entry, unique
 from .guards import Point, Space
 from .oracle import evidence, supported
 from .relations import proposals, relation_banks
-from .rules import Row, Trace, at, validated
-from .sampling import POLICIES, make_space
+from .rules import Row, Trace, validated
+from .sampling import POLICIES, make_space, search
 from .shared import certify, shared_inputs
 from .transfer import Fragments, transplant
 from .vocabulary import Miner, Vocabulary
@@ -59,23 +58,8 @@ def targets(pm: PatternMatcher, stage: str, ops: set[Ops], ids: list[int], types
             for dt in types]
 
 
-def gate_options(slot: int) -> list[UOp]:
-    flag = UOp.param(slot,dtypes.bool,(),vmin_vmax=(0,1))
-    options = [UOp.const(False),UOp.const(True),flag,flag.logical_not()]
-    for lo,hi in ((-1,1),(0,3)):
-        v = UOp.variable(f"cond{slot}_{lo+1}_{hi}",lo,hi)
-        for k in (-1,0,1,2): options.extend((v<UOp.const(k),UOp.const(k)<v,v.eq(k)))
-    return options
-
-
 def domain(p: UPat, op: Ops, dtype: DType, vocab: Vocabulary | None) -> Space:
-    space = make_space(p,op,dtype,POLICIES["no_retain"],vocab)
-    for j,axis in enumerate(space.axes):
-        node = at(space.base,axis.paths[0])
-        if node.op is Ops.PARAM and node.dtype==dtypes.bool: axis.values = gate_options(j)
-        elif node.op is Ops.PARAM and node.dtype==dtypes.weakint:
-            axis.values = list(dict.fromkeys([*axis.values,UOp.variable("shared",-1,1)]))
-    return space
+    return make_space(p,op,dtype,POLICIES["no_retain"],vocab,scalar=True)
 
 
 def admissible(u: UOp) -> str | None:
@@ -172,11 +156,11 @@ def run(pm: PatternMatcher, selected: list[Target], *, seeds: list[int], budget:
                 mutations.extend(edits)
                 attempts += n
             label = f"live/{seed}"
-            result = probe(space,t.index,alone,full,seed,budget,entries,mutations,admissible,
-                           partial(evidence,limit=limit),search_sizes)
+            result = search(space,t.index,alone,full,seed,budget,archive=(e.graphs for e in entries),mutations=mutations,
+                            check=admissible,record=lambda u,s,o,text:evidence(u,s,o,limit,uir=text),sizes=search_sizes)
             result["projection_attempts"] = attempts
-            group["runs"][str(seed)] = result
             pairs.extend(curator.observe(space,result,label))
+            group["runs"][str(seed)] = dict(result)
         group["changes"] = curator.changes(entries)
         valid_prior = [e for e in entries if len(e.graphs)==2 and [curator.observed.get(g) for g in e.graphs]==["replace","decline"]]
         updates[t.key] = curator.select([*pairs,*valid_prior],limit=keep,importing=True) if curator.observed else entries

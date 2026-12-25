@@ -15,17 +15,24 @@ from tinygrad.codegen import compile as compiler, prepare, rangeify
 
 
 @contextmanager
-def harvest(focus: UPat, matcher: PatternMatcher) -> Iterator[list[tuple[str,UOp,UOp]]]:
-    """Collect actual preparation graphs including consumers, even when the pass introduces the selected UOp."""
-    original = prepare.graph_rewrite
-    graphs: list[tuple[str,UOp,UOp]] = []
+def watch_passes(modules: tuple, observe: Callable[[str,PatternMatcher,UOp,UOp],None]) -> Iterator[None]:
     def capture(sink: UOp, pm: PatternMatcher, *args: Any, **kw: Any) -> UOp:
         result = original(sink,pm,*args,**kw)
-        if pm is matcher and any(focus.match(u,{}) for graph in (sink,result) for u in graph.toposort()):
-            graphs.append((kw.get("name",""),sink,result))
+        observe(kw.get("name",""),pm,sink,result)
         return result
-    with patch.object(prepare,"graph_rewrite",capture):
-        yield graphs
+    original = cg.graph_rewrite
+    with ExitStack() as stack:
+        for module in modules: stack.enter_context(patch.object(module,"graph_rewrite",capture))
+        yield
+
+
+@contextmanager
+def harvest(focus: UPat, matcher: PatternMatcher) -> Iterator[list[tuple[str,UOp,UOp]]]:
+    """Collect actual preparation graphs including consumers, even when the pass introduces the selected UOp."""
+    graphs: list[tuple[str,UOp,UOp]] = []
+    def record(name: str, pm: PatternMatcher, src: UOp, dst: UOp) -> None:
+        if pm is matcher and any(focus.match(u,{}) for graph in (src,dst) for u in graph.toposort()): graphs.append((name,src,dst))
+    with watch_passes((prepare,),record): yield graphs
 
 
 def snapshot(root: UOp, focus: UPat) -> dict[str, Any]:
@@ -44,7 +51,7 @@ def trace(focus: UPat, workload: str, size: int = 0, measure: int = 0, *,
     from .workloads import example, execute, fingerprint, validate
     samples: list[dict[str, float]] = []
     boundaries: list[dict[str, Any]] = []
-    original, coalesce = cg.graph_rewrite, cg.memory_coalescing
+    coalesce = cg.memory_coalescing
 
     def record(stage: str, src: UOp, dst: UOp) -> UOp:
         if on_input is not None: on_input(stage,src)
@@ -53,9 +60,8 @@ def trace(focus: UPat, workload: str, size: int = 0, measure: int = 0, *,
             boundaries.append(dict(stage=stage, before=before, after=after, changed=src is not dst))
         return dst
 
-    def traced(sink: UOp, *args: Any, **kw: Any) -> UOp:
-        result = original(sink,*args,**kw)
-        return record(kw["name"],sink,result) if kw.get("name") else result
+    def traced(name: str, pm: PatternMatcher, src: UOp, dst: UOp) -> None:
+        if name: record(name,src,dst)
 
     def grouped(sink: UOp, ren: Any) -> UOp:
         return record("memory_coalescing",sink,coalesce(sink,ren))
@@ -67,11 +73,8 @@ def trace(focus: UPat, workload: str, size: int = 0, measure: int = 0, *,
         with ExitStack() as stack:
             stack.enter_context(patch.object(cg,"to_program_cache",{}))
             stack.enter_context(patch.object(compiler,"to_program_cache",cg.to_program_cache))
-            from . import workloads as fixtures
-            stack.enter_context(patch.object(fixtures,"to_program_cache",cg.to_program_cache))
             if observe:
-                for module in (cg,compiler,prepare,rangeify):
-                    stack.enter_context(patch.object(module,"graph_rewrite",traced))
+                stack.enter_context(watch_passes((cg,compiler,prepare,rangeify),traced))
                 stack.enter_context(patch.object(cg,"memory_coalescing",grouped))
             start = perf_counter_ns()
             program = Tensor.compile(fn)

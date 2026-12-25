@@ -2,15 +2,16 @@
 from __future__ import annotations
 import math, random
 from collections import Counter
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
+from functools import cache
 
 from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, UPat
 from . import read_uir
-from .guards import Enrich, Observation, Point, Space, campaign, change, inadmissible, proposals, random_codes
-from .rules import Row, Trace, at, validated
+from .guards import Enrich, Observation, Point, Record, Space, campaign, change, contrast, hazards, proposals, random_codes
+from .rules import Row, Trace, at
 
 
 @dataclass(frozen=True)
@@ -33,19 +34,29 @@ def boundaries(dt: DType) -> list[int]:
 
 
 def checked(u: UOp) -> str | None:
-    if reason:=inadmissible(u): return reason
-    for node in u.toposort():
-        if node.dtype in dtypes.sints and (node.vmin<node.dtype.min or node.vmax>node.dtype.max): return "possible_overflow"
-    return None
+    reason,overflow = hazards(u,signed=True)
+    return reason or ("possible_overflow" if overflow else None)
 
 
-def make_space(p: UPat, op: Ops, dtype: DType, policy: Policy, enrich: Enrich | None) -> Space:
+def gate_options(slot: int) -> list[UOp]:
+    flag = UOp.param(slot,dtypes.bool,(),vmin_vmax=(0,1))
+    options = [UOp.const(False),UOp.const(True),flag,flag.logical_not()]
+    for lo,hi in ((-1,1),(0,3)):
+        v = UOp.variable(f"cond{slot}_{lo+1}_{hi}",lo,hi)
+        for k in (-1,0,1,2): options.extend((v<UOp.const(k),UOp.const(k)<v,v.eq(k)))
+    return options
+
+
+def make_space(p: UPat, op: Ops, dtype: DType, policy: Policy, enrich: Enrich | None, *, scalar: bool=False) -> Space:
     """The original domain is a prefix of each axis. A bare integer CONST gets its width from its consumer."""
     space = Space(p,op,enrich if policy.expanded else None,prefer=dtype)
-    for axis in space.axes:
+    for j,axis in enumerate(space.axes):
         path = axis.paths[0]
         node = at(space.base,path)
-        if node.op is not Ops.CONST or type(node.arg) is not int or not axis.paths[0]: continue
+        if scalar and node.op is Ops.PARAM:
+            if node.dtype==dtypes.bool: axis.values = gate_options(j)
+            elif node.dtype==dtypes.weakint: axis.values = list(dict.fromkeys([*axis.values,UOp.variable("shared",-1,1)]))
+        if node.op is not Ops.CONST or type(node.arg) is not int or not path: continue
         types = {s.dtype for s in at(space.base,path[:-1]).src if s.dtype in dtypes.ints}
         dt = next(iter(types)) if len(types)==1 else dtype
         if dt not in dtypes.ints: continue
@@ -69,80 +80,70 @@ def locate(space: Space, text: str) -> Point | None:
     except (ValueError,IndexError): return None
 
 
-def productive(space: Space, result: Row, limit: int) -> list[str]:
-    """Keep complete pairs first, followed by distinct target decisions and input structures."""
-    order = [result["ordered"][k] for k in ("replace","decline") if k in result["ordered"]]
-    rows = result["probes"]
-    seen: set[tuple] = set()
-    saved: list[str] = []
-    for n in dict.fromkeys([*order,*range(len(rows))]):
-        if len(saved)>=limit: break
-        point,_,action,_ = rows[n]
-        if action not in ("replace","decline"): continue
-        u = space.build(tuple(point))
-        key = action,topology(u)
-        if key in seen: continue
-        saved.append(validated(u))
-        seen.add(key)
-    return saved
-
-
 class Schedule:
-    def __init__(self, fixed: Space, space: Space, policy: Policy, seed: int, budget: int, archive: Iterable[str]=()):
+    """The replay, original-prefix and mutation arms feed one fresh search stream."""
+    def __init__(self, fixed: Space, space: Space, policy: Policy, seed: int, budget: int, archive: Iterable[str | tuple[str,...]]=(),
+                 mutations: Iterable[Point]=(), sizes: tuple[int,...] | None=None):
         self.fixed,self.space,self.policy,self.seed,self.budget = fixed,space,policy,seed,budget
-        self.archive = list(archive)
+        self.archive,self.mutations,self.sizes = archive,mutations,sizes
         self.stats: Counter[str] = Counter()
+        self.rejected: Counter[str] = Counter()
+        self.sources: dict[Point,str] = {}
 
     def __call__(self, rows: list[Observation]) -> Iterator[Point]:
-        original = self.fixed if self.policy.retain else self.space
         seen: set[Point] = set()
-        if self.policy.retain:
-            quota = self.budget//4
-            for text in self.archive:
-                if len(rows)>=quota: break
-                pt = locate(self.space,text)
-                if pt is None or pt in seen:
-                    self.stats["unavailable"] += 1
-                    continue
-                seen.add(pt)
-                before = len(rows)
-                yield pt
-                if len(rows)>before: self.stats["replayed"] += 1
-            # Preserve early useful probes even when expansion changes all random Cartesian indices.
-            warm: list[Observation] = []
-            for pt in proposals(original,self.seed,self.budget,True,warm):
-                if len(rows)>=quota: break
+        quota = self.budget//4
+        def emit(points: Iterable[Point], source: str) -> Iterator[Point]:
+            for pt in points:
                 if pt in seen: continue
                 seen.add(pt)
+                self.sources[pt] = source
                 before = len(rows)
                 yield pt
-                if len(rows)>before:
-                    warm.append(rows[-1])
-                    self.stats["prefix"] += 1
-        if not self.policy.priority:
-            yield from proposals(self.space,self.seed,self.budget,True,rows)
-            return
-        yield from self.prioritize(rows,seen)
+                if len(rows)>before: self.stats[source] += 1
+        for entry in self.archive:
+            try: coords = [locate(self.space,g) for g in ((entry,) if isinstance(entry,str) else entry)]
+            except (ValueError,KeyError,IndexError,TypeError,AssertionError,RuntimeError):
+                self.rejected["unreadable"] += 1
+                continue
+            if None in coords:
+                self.rejected["unavailable"] += 1
+                continue
+            pending = list(dict.fromkeys(p for p in coords if p is not None and p not in seen))
+            if len(rows)+len(pending)<=quota: yield from emit(pending,"replay")
+        if self.policy.retain:
+            warm: list[Observation] = []
+            for pt in proposals(self.fixed,self.seed,self.budget,True,warm):
+                if len(rows)>=quota: break
+                before = len(rows)
+                yield from emit((pt,),"prefix")
+                if len(rows)>before: warm.append(rows[-1])
+        yield from emit(self.mutations,"mutation")
+        yield from self.prioritize(rows,seen,self.sizes,ranked=self.policy.priority)
 
-    def prioritize(self, rows: list[Observation], tried: set[Point], sizes: tuple[int,...] | None=None) -> Iterator[Point]:
+    def prioritize(self, rows: list[Observation], tried: set[Point], sizes: tuple[int,...] | None=None, *, ranked: bool=True) -> Iterator[Point]:
         rng = random.Random(self.seed)
         space = self.space
         sizes = sizes if sizes is not None else tuple(len(a.values) for a in space.axes)
-        forms = [[topology(u) for u in a.values] for a in space.axes]
+        forms: list[list[int]] = []
+        for a in space.axes:
+            ids: dict[tuple | Ops,int] = {}
+            forms.append([ids.setdefault(topology(u),len(ids)) for u in a.values])
         numbers = [{v.arg:k for k,v in enumerate(a.values[:n]) if v.op is Ops.CONST and type(v.arg) is int} for a,n in zip(space.axes,sizes)]
         def fresh(pt: Point) -> bool: return all(i<n for i,n in zip(pt,sizes,strict=True))
+        @cache
         def shape(pt: Point) -> tuple: return tuple(f[i] for f,i in zip(forms,pt))
         def outcome(row: Observation) -> tuple: return row.isolated,row.ordered,row.winner
         structures: Counter[tuple] = Counter()
         outcomes: Counter[tuple] = Counter()
-        visits: Counter[tuple[int,int]] = Counter()
+        visits = [[0]*len(a.values) for a in space.axes]
         expanded: Counter[Point] = Counter()
         # Queue siblings of reached callbacks. Rank sparse outcomes ahead of already common ones.
         queue: dict[Point,tuple[Observation,int]] = {}
         def observe(row: Observation) -> None:
             structures[shape(row.point)] += 1
             outcomes[outcome(row)] += 1
-            visits.update(enumerate(row.point))
+            for j,i in enumerate(row.point): visits[j][i] += 1
             if row.ordered not in ("replace","decline"): return
             for j,a in enumerate(space.axes):
                 v = a.values[row.point[j]]
@@ -158,9 +159,18 @@ class Schedule:
                 for ix in rng.sample(range(sizes[j]),min(4,sizes[j])):
                     pt = change(row.point,j,ix)
                     if pt not in tried and fresh(pt): queue.setdefault(pt,(row,1))
+            if not ranked:
+                for prev in reversed(rows[:recorded]):
+                    if {row.ordered,prev.ordered}!={"replace","decline"}: continue
+                    rank = contrast(space,row.point,prev.point)
+                    if rank is None or rank[0]!=0 or rank[1]<2: continue
+                    j = rank[2]
+                    pt = change(row.point,j,(row.point[j]+prev.point[j])//2)
+                    if pt not in tried and fresh(pt): queue[pt] = (row,0)
+                    break
 
         def novelty(pt: Point) -> tuple:
-            return structures[shape(pt)],sum(visits[t] for t in enumerate(pt))
+            return structures[shape(pt)],sum(v[i] for v,i in zip(visits,pt))
         def priority(pt: Point) -> tuple:
             parent,dist = queue[pt]
             return outcomes[outcome(parent)],expanded[parent.point],dist,novelty(pt)
@@ -176,11 +186,11 @@ class Schedule:
             while len(pool)<20 and (n:=next(starts,None)) is not None:
                 if (pt:=space.decode(n,sizes)) not in tried: pool[pt] = None
             if queue and (step%3!=0 or not pool):
-                point = min(queue,key=priority)
+                point = min(queue,key=priority) if ranked else next(reversed(queue))
                 expanded[queue[point][0].point] += 1
                 self.stats["sibling"] += 1
             elif pool:
-                point = min(pool,key=novelty)
+                point = min(pool,key=novelty) if ranked else next(iter(pool))
                 self.stats["discovery"] += 1
             else: break
             pool.pop(point,None)
@@ -190,9 +200,13 @@ class Schedule:
             yield point
 
 
-def sample(space: Space, fixed: Space, policy: Policy, index: int, alone: Trace, full: Trace, seed: int, budget: int,
-           archive: Iterable[str]=()) -> Row:
-    scheduler = Schedule(fixed,space,policy,seed,budget,archive)
-    result = campaign(space,index,alone,full,seed,budget,True,suggest=scheduler,check=checked)
-    result["schedule"] = dict(scheduler.stats)
+def search(space: Space, index: int, alone: Trace, full: Trace, seed: int, budget: int, *,
+           fixed: Space | None=None, policy: Policy=POLICIES["no_retain"], archive: Iterable[str | tuple[str,...]]=(),
+           mutations: Iterable[Point]=(), sizes: tuple[int,...] | None=None,
+           check: Callable[[UOp],str | None]=checked, record: Record | None=None) -> Row:
+    schedule = Schedule(fixed or space,space,policy,seed,budget,archive,mutations,sizes)
+    result = campaign(space,index,alone,full,seed,budget,True,suggest=schedule,check=check,record=record)
+    result["sources"] = [schedule.sources.get(tuple(r[0]),"search") for r in result["probes"]]
+    result["unavailable"] = dict(schedule.rejected)
+    if fixed is not None: result["schedule"] = dict(schedule.stats)
     return result
