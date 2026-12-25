@@ -1,0 +1,72 @@
+{
+  "91/true_only": {
+    "arm": "covered",
+    "cost": 2,
+    "seed": 19,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-1 1] name=cond0 addrspace=ALU\n%1 = cmplt -1 %0\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v1 addrspace=ALU\n%3 = add %2 4\n%4 = param [] slot=-1 dtype=weakint vmin_vmax=[0 3] name=v2 addrspace=ALU\n%5 = param [] slot=-1 dtype=weakint vmin_vmax=[1 3] name=v1002 addrspace=ALU\n%6 = add %4 %5\n%7 = mul %6 2\n%8 = where %1 %3 %7\n%9 = where %1 %8 %7",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 3] name=cond0 addrspace=ALU\n%1 = cmplt %0 -1\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[-1 1] name=cond0 addrspace=ALU\n%3 = cmplt -1 %2\n%4 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v1 addrspace=ALU\n%5 = add %4 4\n%6 = param [] slot=-1 dtype=weakint vmin_vmax=[0 3] name=v2 addrspace=ALU\n%7 = param [] slot=-1 dtype=weakint vmin_vmax=[1 3] name=v1002 addrspace=ALU\n%8 = add %6 %7\n%9 = mul %8 2\n%10 = where %3 %5 %9\n%11 = where %1 %10 %9"
+  },
+  "91/false_only": {
+    "arm": "covered",
+    "cost": 4,
+    "seed": 19,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-1 1] name=cond0 addrspace=ALU\n%1 = cmplt -1 %0\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v1 addrspace=ALU\n%3 = add %2 4\n%4 = param [] slot=-1 dtype=weakint vmin_vmax=[0 3] name=v2 addrspace=ALU\n%5 = param [] slot=-1 dtype=weakint vmin_vmax=[1 3] name=v1002 addrspace=ALU\n%6 = add %4 %5\n%7 = mul %6 2\n%8 = where %1 %7 %3\n%9 = where %1 %3 %8",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 3] name=cond0 addrspace=ALU\n%1 = cmplt %0 -1\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v1 addrspace=ALU\n%3 = add %2 4\n%4 = param [] slot=-1 dtype=weakint vmin_vmax=[-1 1] name=cond0 addrspace=ALU\n%5 = cmplt -1 %4\n%6 = param [] slot=-1 dtype=weakint vmin_vmax=[0 3] name=v2 addrspace=ALU\n%7 = param [] slot=-1 dtype=weakint vmin_vmax=[1 3] name=v1002 addrspace=ALU\n%8 = add %6 %7\n%9 = mul %8 2\n%10 = where %5 %9 %3\n%11 = where %1 %3 %10"
+  },
+  "91/both": {
+    "arm": "covered",
+    "cost": 6,
+    "seed": 19,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-1 1] name=cond0 addrspace=ALU\n%1 = cmplt -1 %0\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v1 addrspace=ALU\n%3 = add %2 4\n%4 = param [] slot=-1 dtype=weakint vmin_vmax=[0 3] name=v2 addrspace=ALU\n%5 = param [] slot=-1 dtype=weakint vmin_vmax=[1 3] name=v1002 addrspace=ALU\n%6 = add %4 %5\n%7 = mul %6 2\n%8 = where %1 %3 %7\n%9 = where %1 %7 %3\n%10 = where %1 %8 %9",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 3] name=cond0 addrspace=ALU\n%1 = cmplt %0 -1\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[-1 1] name=cond0 addrspace=ALU\n%3 = cmplt -1 %2\n%4 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v1 addrspace=ALU\n%5 = add %4 4\n%6 = param [] slot=-1 dtype=weakint vmin_vmax=[0 3] name=v2 addrspace=ALU\n%7 = param [] slot=-1 dtype=weakint vmin_vmax=[1 3] name=v1002 addrspace=ALU\n%8 = add %6 %7\n%9 = mul %8 2\n%10 = where %3 %5 %9\n%11 = where %3 %9 %5\n%12 = where %1 %10 %11"
+  },
+  "99/gap-1": {
+    "arm": "covered",
+    "cost": 2,
+    "seed": 19,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v1 addrspace=ALU\n%1 = add %0 4\n%2 = cmplt 16 %1\n%3 = where %2 %1 16",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v1 addrspace=ALU\n%1 = add %0 4\n%2 = cmplt 16 %1\n%3 = where %2 %1 15"
+  },
+  "99/gap+1": {
+    "arm": "covered",
+    "cost": 3,
+    "seed": 19,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v1 addrspace=ALU\n%1 = add %0 4\n%2 = cmplt 16 %1\n%3 = where %2 %1 16",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v1 addrspace=ALU\n%1 = add %0 4\n%2 = cmplt 16 %1\n%3 = where %2 %1 17"
+  },
+  "100/shift-1": {
+    "arm": "covered",
+    "cost": 4,
+    "seed": 19,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v0 addrspace=ALU\n%1 = add %0 4\n%2 = cmplt %1 -8\n%3 = add %1 -1\n%4 = where %2 -9 %3",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v0 addrspace=ALU\n%1 = add %0 4\n%2 = cmplt %1 -8\n%3 = add %1 0\n%4 = where %2 -9 %3"
+  },
+  "100/direct_threshold": {
+    "arm": "covered",
+    "cost": 6,
+    "seed": 19,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v0 addrspace=ALU\n%1 = add %0 4\n%2 = cmplt %1 -8\n%3 = where %2 -8 %1",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v0 addrspace=ALU\n%1 = add %0 4\n%2 = cmplt %1 -8\n%3 = where %2 -9 %1"
+  },
+  "100/direct_value": {
+    "arm": "covered",
+    "cost": 7,
+    "seed": 19,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v0 addrspace=ALU\n%1 = add %0 4\n%2 = cmplt %1 -8\n%3 = where %2 -8 %1",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v0 addrspace=ALU\n%1 = add %0 4\n%2 = cmplt %1 -8\n%3 = param [] slot=-1 dtype=weakint vmin_vmax=[0 3] name=v3 addrspace=ALU\n%4 = param [] slot=-1 dtype=weakint vmin_vmax=[1 3] name=v1003 addrspace=ALU\n%5 = add %3 %4\n%6 = mul %5 2\n%7 = where %2 -8 %6"
+  },
+  "100/shift+0": {
+    "arm": "covered",
+    "cost": 9,
+    "seed": 19,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v0 addrspace=ALU\n%1 = add %0 4\n%2 = cmplt %1 -8\n%3 = add %1 0\n%4 = where %2 -8 %3",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v0 addrspace=ALU\n%1 = add %0 4\n%2 = cmplt %1 -8\n%3 = add %1 -1\n%4 = where %2 -8 %3"
+  },
+  "100/shift+1": {
+    "arm": "covered",
+    "cost": 19,
+    "seed": 19,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v0 addrspace=ALU\n%1 = add %0 4\n%2 = cmplt %1 -8\n%3 = add %1 1\n%4 = where %2 -7 %3",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v0 addrspace=ALU\n%1 = add %0 4\n%2 = cmplt %1 -8\n%3 = add %1 -1\n%4 = where %2 -7 %3"
+  }
+}
