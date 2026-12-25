@@ -1,0 +1,443 @@
+[
+  {
+    "key": "18/DIV",
+    "feature": "self",
+    "predict": true,
+    "isolated": true,
+    "winner": 18,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=y addrspace=ALU\n%1 = div %0 %0"
+  },
+  {
+    "key": "19/DIV",
+    "feature": "one",
+    "predict": true,
+    "isolated": true,
+    "winner": 19,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = div %0 1"
+  },
+  {
+    "key": "20/DIV",
+    "feature": "negate",
+    "predict": true,
+    "isolated": true,
+    "winner": 20,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = div %0 -1"
+  },
+  {
+    "key": "22/MOD",
+    "feature": "same modulus",
+    "predict": true,
+    "isolated": true,
+    "winner": 22,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mod %0 7\n%2 = mod %1 7"
+  },
+  {
+    "key": "34/MOD",
+    "feature": "self",
+    "predict": true,
+    "isolated": true,
+    "winner": 34,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=y addrspace=ALU\n%1 = mod %0 %0"
+  },
+  {
+    "key": "111/MOD",
+    "feature": "extent",
+    "predict": true,
+    "isolated": true,
+    "winner": 111,
+    "line": null,
+    "uir": "%0 = range 13 slot=0\n%1 = mod %0 13"
+  },
+  {
+    "key": "112/DIV",
+    "feature": "extent",
+    "predict": true,
+    "isolated": true,
+    "winner": 67,
+    "line": null,
+    "uir": "%0 = range 13 slot=0\n%1 = div %0 13"
+  },
+  {
+    "key": "102/DIV",
+    "feature": "outer sign",
+    "predict": true,
+    "isolated": true,
+    "winner": 102,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = div %0 3\n%2 = div %1 2"
+  },
+  {
+    "key": "102/DIV",
+    "feature": "outer sign",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = div %0 3\n%2 = div %1 -2"
+  },
+  {
+    "key": "102/DIV",
+    "feature": "signed product",
+    "predict": true,
+    "isolated": true,
+    "winner": 102,
+    "line": null,
+    "uir": "%0 = param [] slot=3 dtype=i8 vmin_vmax=[-120 120]\n%1 = div %0 8\n%2 = div %1 15"
+  },
+  {
+    "key": "102/DIV",
+    "feature": "signed product",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": null,
+    "uir": "%0 = param [] slot=3 dtype=i8 vmin_vmax=[-120 120]\n%1 = div %0 8\n%2 = div %1 16"
+  },
+  {
+    "key": "121/DIV",
+    "feature": "outer sign",
+    "predict": true,
+    "isolated": true,
+    "winner": 121,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = div %0 3\n%2 = add %1 1\n%3 = div %2 2"
+  },
+  {
+    "key": "121/DIV",
+    "feature": "outer sign",
+    "predict": false,
+    "isolated": false,
+    "winner": 122,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = div %0 3\n%2 = add %1 1\n%3 = div %2 -2"
+  },
+  {
+    "key": "121/DIV",
+    "feature": "negative inner",
+    "predict": true,
+    "isolated": true,
+    "winner": 121,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = div %0 -3\n%2 = add %1 1\n%3 = div %2 2"
+  },
+  {
+    "key": "121/DIV",
+    "feature": "negative inner",
+    "predict": false,
+    "isolated": false,
+    "winner": 122,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = div %0 -3\n%2 = add %1 1\n%3 = div %2 -2"
+  },
+  {
+    "key": "122/DIV",
+    "feature": "positive residue",
+    "predict": true,
+    "isolated": true,
+    "winner": 122,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = add %0 4\n%2 = div %1 4"
+  },
+  {
+    "key": "122/DIV",
+    "feature": "positive residue",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = add %0 3\n%2 = div %1 4"
+  },
+  {
+    "key": "122/DIV",
+    "feature": "negative residue",
+    "predict": true,
+    "isolated": true,
+    "winner": 122,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = add %0 -4\n%2 = div %1 -4"
+  },
+  {
+    "key": "122/DIV",
+    "feature": "negative residue",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = add %0 -3\n%2 = div %1 -4"
+  },
+  {
+    "key": "123/DIV",
+    "feature": "nested modulus",
+    "predict": true,
+    "isolated": true,
+    "winner": 123,
+    "line": 23,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mod %0 12\n%2 = div %1 4"
+  },
+  {
+    "key": "123/DIV",
+    "feature": "nested modulus",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": 87,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mod %0 13\n%2 = div %1 4"
+  },
+  {
+    "key": "123/DIV",
+    "feature": "multiple",
+    "predict": true,
+    "isolated": true,
+    "winner": 123,
+    "line": 31,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mul %0 3\n%2 = div %1 3"
+  },
+  {
+    "key": "123/DIV",
+    "feature": "multiple",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": 87,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mul %0 2\n%2 = div %1 3"
+  },
+  {
+    "key": "123/DIV",
+    "feature": "factor",
+    "predict": true,
+    "isolated": true,
+    "winner": 123,
+    "line": 64,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mul %0 4\n%2 = div %1 8"
+  },
+  {
+    "key": "123/DIV",
+    "feature": "factor",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": 87,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mul %0 3\n%2 = div %1 8"
+  },
+  {
+    "key": "123/DIV",
+    "feature": "common divisor",
+    "predict": true,
+    "isolated": true,
+    "winner": 123,
+    "line": 75,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mul %0 2\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=y addrspace=ALU\n%3 = mul %2 2\n%4 = div %1 %3"
+  },
+  {
+    "key": "123/DIV",
+    "feature": "common divisor",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": 87,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mul %0 2\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=y addrspace=ALU\n%3 = mul %2 3\n%4 = div %1 %3"
+  },
+  {
+    "key": "123/DIV",
+    "feature": "remainder",
+    "predict": true,
+    "isolated": true,
+    "winner": 123,
+    "line": 90,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mul %0 5\n%2 = div %1 4"
+  },
+  {
+    "key": "123/DIV",
+    "feature": "remainder",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": 87,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mul %0 3\n%2 = div %1 4"
+  },
+  {
+    "key": "123/DIV",
+    "feature": "narrow residue",
+    "predict": true,
+    "isolated": true,
+    "winner": 123,
+    "line": 48,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 3] name=v addrspace=ALU\n%1 = mul %0 3\n%2 = div %1 4"
+  },
+  {
+    "key": "123/DIV",
+    "feature": "narrow residue",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": 87,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 3] name=v addrspace=ALU\n%1 = mul %0 3\n%2 = div %1 4"
+  },
+  {
+    "key": "122/MOD",
+    "feature": "positive residue",
+    "predict": true,
+    "isolated": true,
+    "winner": 122,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = add %0 4\n%2 = mod %1 4"
+  },
+  {
+    "key": "122/MOD",
+    "feature": "positive residue",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = add %0 3\n%2 = mod %1 4"
+  },
+  {
+    "key": "122/MOD",
+    "feature": "negative residue",
+    "predict": true,
+    "isolated": true,
+    "winner": 122,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = add %0 -4\n%2 = mod %1 -4"
+  },
+  {
+    "key": "122/MOD",
+    "feature": "negative residue",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": null,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = add %0 -3\n%2 = mod %1 -4"
+  },
+  {
+    "key": "123/MOD",
+    "feature": "nested modulus",
+    "predict": true,
+    "isolated": true,
+    "winner": 123,
+    "line": 28,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mod %0 12\n%2 = mod %1 4"
+  },
+  {
+    "key": "123/MOD",
+    "feature": "nested modulus",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": 87,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mod %0 13\n%2 = mod %1 4"
+  },
+  {
+    "key": "123/MOD",
+    "feature": "multiple",
+    "predict": true,
+    "isolated": true,
+    "winner": 123,
+    "line": 47,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mul %0 3\n%2 = mod %1 3"
+  },
+  {
+    "key": "123/MOD",
+    "feature": "multiple",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": 87,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mul %0 2\n%2 = mod %1 3"
+  },
+  {
+    "key": "123/MOD",
+    "feature": "factor",
+    "predict": true,
+    "isolated": true,
+    "winner": 123,
+    "line": 64,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mul %0 4\n%2 = mod %1 8"
+  },
+  {
+    "key": "123/MOD",
+    "feature": "factor",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": 87,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mul %0 3\n%2 = mod %1 8"
+  },
+  {
+    "key": "123/MOD",
+    "feature": "common divisor",
+    "predict": true,
+    "isolated": true,
+    "winner": 123,
+    "line": 75,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mul %0 2\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=y addrspace=ALU\n%3 = mul %2 2\n%4 = mod %1 %3"
+  },
+  {
+    "key": "123/MOD",
+    "feature": "common divisor",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": 87,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mul %0 2\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=y addrspace=ALU\n%3 = mul %2 3\n%4 = mod %1 %3"
+  },
+  {
+    "key": "123/MOD",
+    "feature": "remainder",
+    "predict": true,
+    "isolated": true,
+    "winner": 123,
+    "line": 90,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mul %0 5\n%2 = mod %1 4"
+  },
+  {
+    "key": "123/MOD",
+    "feature": "remainder",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": 87,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=x addrspace=ALU\n%1 = mul %0 3\n%2 = mod %1 4"
+  },
+  {
+    "key": "123/MOD",
+    "feature": "narrow residue",
+    "predict": true,
+    "isolated": true,
+    "winner": 123,
+    "line": 47,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 3] name=v addrspace=ALU\n%1 = mul %0 3\n%2 = mod %1 4"
+  },
+  {
+    "key": "123/MOD",
+    "feature": "narrow residue",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": 87,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 3] name=v addrspace=ALU\n%1 = mul %0 3\n%2 = mod %1 4"
+  },
+  {
+    "key": "123/MOD",
+    "feature": "constant quotient",
+    "predict": true,
+    "isolated": true,
+    "winner": 123,
+    "line": 13,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 3] name=v addrspace=ALU\n%1 = mod %0 4"
+  },
+  {
+    "key": "123/MOD",
+    "feature": "constant quotient",
+    "predict": false,
+    "isolated": false,
+    "winner": null,
+    "line": 87,
+    "uir": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 4] name=v addrspace=ALU\n%1 = mod %0 4"
+  }
+]
