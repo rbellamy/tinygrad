@@ -1,0 +1,65 @@
+{
+  "base": "366f9f05225e01c4e4db29446b175497f0806869",
+  "python": "3.11.18",
+  "catalog": "c051117b2cc8c38916c34c28687e187b93b3cb042479d092f25224aa635cf664",
+  "modes": {
+    "1": {
+      "exit": 0,
+      "files": {
+        "fixed": {
+          "file": "fixed.json",
+          "sha256": "0acb67be9bbedbda229aa5a37da60e9954c40a75a0f8885079d87aa4b2e7b0cb"
+        },
+        "combined": {
+          "file": "combined.json",
+          "sha256": "fc9b698b419d9bcaee6f2a847793e69212792f8d07c4fde275b215579f3bdce9"
+        },
+        "no_retain": {
+          "file": "no_retain.json",
+          "sha256": "4be91ba326046f140a9da09d7a8eb872b23dd12680161ae2135aa5083c0d966e"
+        },
+        "no_priority": {
+          "file": "no_priority.json",
+          "sha256": "39eefeb5d0d1fe10bfc161216d37dd8a346254f682e0ee6275750388a7834072"
+        },
+        "no_edges": {
+          "file": "no_edges.json",
+          "sha256": "23f1760bf7ed4f080894b756a9c5dc96a3c641b95383b2197466807ff867b0b3"
+        },
+        "all": {
+          "file": "all.json",
+          "sha256": "b5e119cc1a62f655d1704bbf9d57a398cb180009b5f93d22bfab71fce1d51d89"
+        }
+      }
+    },
+    "0": {
+      "exit": 0,
+      "files": {
+        "fixed": {
+          "file": "fixed.json",
+          "sha256": "0acb67be9bbedbda229aa5a37da60e9954c40a75a0f8885079d87aa4b2e7b0cb"
+        },
+        "combined": {
+          "file": "combined.json",
+          "sha256": "fc9b698b419d9bcaee6f2a847793e69212792f8d07c4fde275b215579f3bdce9"
+        },
+        "no_retain": {
+          "file": "no_retain.json",
+          "sha256": "4be91ba326046f140a9da09d7a8eb872b23dd12680161ae2135aa5083c0d966e"
+        },
+        "no_priority": {
+          "file": "no_priority.json",
+          "sha256": "39eefeb5d0d1fe10bfc161216d37dd8a346254f682e0ee6275750388a7834072"
+        },
+        "no_edges": {
+          "file": "no_edges.json",
+          "sha256": "23f1760bf7ed4f080894b756a9c5dc96a3c641b95383b2197466807ff867b0b3"
+        },
+        "all": {
+          "file": "all.json",
+          "sha256": "b5e119cc1a62f655d1704bbf9d57a398cb180009b5f93d22bfab71fce1d51d89"
+        }
+      }
+    }
+  }
+}
