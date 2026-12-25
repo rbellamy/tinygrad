@@ -1,0 +1,532 @@
+{
+  "offset": 84,
+  "pairs": [
+    {
+      "rule": 4,
+      "mechanism": "power",
+      "dtype": "u8",
+      "positive": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 88,
+        "operations": [
+          "CONST",
+          "SHL"
+        ]
+      },
+      "negative": {
+        "isolated": false,
+        "ordered": "decline",
+        "winner": null,
+        "operations": []
+      }
+    },
+    {
+      "rule": 5,
+      "mechanism": "power",
+      "dtype": "u8",
+      "positive": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 89,
+        "operations": [
+          "CONST",
+          "SHR"
+        ]
+      },
+      "negative": {
+        "isolated": false,
+        "ordered": "decline",
+        "winner": 91,
+        "operations": []
+      }
+    },
+    {
+      "rule": 6,
+      "mechanism": "power",
+      "dtype": "i8",
+      "positive": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 90,
+        "operations": [
+          "CONST",
+          "CMPLT",
+          "CONST",
+          "CONST",
+          "MUL",
+          "ADD",
+          "WHERE",
+          "CAST",
+          "ADD",
+          "CONST",
+          "SHR"
+        ]
+      },
+      "negative": {
+        "isolated": false,
+        "ordered": "decline",
+        "winner": null,
+        "operations": []
+      }
+    },
+    {
+      "rule": 6,
+      "mechanism": "power",
+      "dtype": "u8",
+      "positive": {
+        "isolated": true,
+        "ordered": "skipped",
+        "winner": 89,
+        "operations": [
+          "CONST",
+          "CONST",
+          "CONST",
+          "MUL",
+          "ADD",
+          "CONST",
+          "WHERE",
+          "CAST",
+          "ADD",
+          "CONST",
+          "SHR"
+        ]
+      },
+      "negative": {
+        "isolated": false,
+        "ordered": "decline",
+        "winner": 91,
+        "operations": []
+      }
+    },
+    {
+      "rule": 7,
+      "mechanism": "dividend",
+      "dtype": "i8",
+      "positive": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 91,
+        "operations": [
+          "CAST",
+          "CONST",
+          "MUL",
+          "CONST",
+          "SHR",
+          "CAST"
+        ]
+      },
+      "negative": {
+        "isolated": false,
+        "ordered": "decline",
+        "winner": null,
+        "operations": []
+      }
+    },
+    {
+      "rule": 7,
+      "mechanism": "divisor",
+      "dtype": "i8",
+      "positive": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 91,
+        "operations": [
+          "CAST",
+          "CONST",
+          "MUL",
+          "CONST",
+          "SHR",
+          "CAST"
+        ]
+      },
+      "negative": {
+        "isolated": false,
+        "ordered": "decline",
+        "winner": null,
+        "operations": []
+      }
+    },
+    {
+      "rule": 7,
+      "mechanism": "width",
+      "dtype": "u8",
+      "positive": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 91,
+        "operations": [
+          "CAST",
+          "CONST",
+          "MUL",
+          "CONST",
+          "SHR",
+          "CAST"
+        ]
+      },
+      "negative": {
+        "isolated": false,
+        "ordered": "decline",
+        "winner": null,
+        "operations": []
+      }
+    },
+    {
+      "rule": 8,
+      "mechanism": "dividend",
+      "dtype": "i8",
+      "positive": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 92,
+        "operations": [
+          "CAST",
+          "CONST",
+          "MUL",
+          "CONST",
+          "SHR",
+          "CAST",
+          "MUL",
+          "CONST",
+          "MUL",
+          "ADD"
+        ]
+      },
+      "negative": {
+        "isolated": false,
+        "ordered": "decline",
+        "winner": null,
+        "operations": []
+      }
+    },
+    {
+      "rule": 8,
+      "mechanism": "divisor",
+      "dtype": "i8",
+      "positive": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 92,
+        "operations": [
+          "CAST",
+          "CONST",
+          "MUL",
+          "CONST",
+          "SHR",
+          "CAST",
+          "MUL",
+          "CONST",
+          "MUL",
+          "ADD"
+        ]
+      },
+      "negative": {
+        "isolated": false,
+        "ordered": "decline",
+        "winner": null,
+        "operations": []
+      }
+    },
+    {
+      "rule": 8,
+      "mechanism": "width",
+      "dtype": "u8",
+      "positive": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 92,
+        "operations": [
+          "CAST",
+          "CONST",
+          "MUL",
+          "CONST",
+          "SHR",
+          "CAST",
+          "MUL",
+          "CONST",
+          "MUL",
+          "ADD"
+        ]
+      },
+      "negative": {
+        "isolated": false,
+        "ordered": "decline",
+        "winner": null,
+        "operations": []
+      }
+    },
+    {
+      "rule": 11,
+      "mechanism": "limit",
+      "dtype": "u8",
+      "positive": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 95,
+        "operations": [
+          "CONST",
+          "MUL",
+          "ADD",
+          "CAST",
+          "CMPLT"
+        ]
+      },
+      "negative": {
+        "isolated": false,
+        "ordered": "skipped",
+        "winner": 67,
+        "operations": []
+      }
+    },
+    {
+      "rule": 12,
+      "mechanism": "limit",
+      "dtype": "u8",
+      "positive": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 96,
+        "operations": [
+          "CONST",
+          "ADD",
+          "CAST",
+          "CMPLT"
+        ]
+      },
+      "negative": {
+        "isolated": false,
+        "ordered": "skipped",
+        "winner": 67,
+        "operations": []
+      }
+    },
+    {
+      "rule": 11,
+      "mechanism": "limit",
+      "dtype": "i8",
+      "positive": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 95,
+        "operations": [
+          "CONST",
+          "CONST",
+          "MUL",
+          "ADD",
+          "CAST",
+          "CMPLT"
+        ]
+      },
+      "negative": {
+        "isolated": false,
+        "ordered": "skipped",
+        "winner": 67,
+        "operations": []
+      }
+    },
+    {
+      "rule": 12,
+      "mechanism": "limit",
+      "dtype": "i8",
+      "positive": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 96,
+        "operations": [
+          "CONST",
+          "ADD",
+          "CAST",
+          "CMPLT"
+        ]
+      },
+      "negative": {
+        "isolated": false,
+        "ordered": "skipped",
+        "winner": 67,
+        "operations": []
+      }
+    },
+    {
+      "rule": 13,
+      "mechanism": "gap1",
+      "dtype": "i8",
+      "positive": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 97,
+        "operations": [
+          "ADD",
+          "CAST",
+          "CMPEQ"
+        ]
+      },
+      "negative": {
+        "isolated": false,
+        "ordered": "decline",
+        "winner": null,
+        "operations": []
+      }
+    },
+    {
+      "rule": 13,
+      "mechanism": "gap3",
+      "dtype": "i8",
+      "positive": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 97,
+        "operations": [
+          "ADD",
+          "CAST",
+          "CMPEQ"
+        ]
+      },
+      "negative": {
+        "isolated": false,
+        "ordered": "decline",
+        "winner": null,
+        "operations": []
+      }
+    }
+  ],
+  "controls": [
+    {
+      "rule": 7,
+      "name": "zero",
+      "case": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 91,
+        "operations": [
+          "CONST",
+          "CAST"
+        ]
+      }
+    },
+    {
+      "rule": 7,
+      "name": "direct",
+      "case": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 91,
+        "operations": [
+          "CONST",
+          "MUL",
+          "CONST",
+          "SHR"
+        ]
+      }
+    },
+    {
+      "rule": 7,
+      "name": "preshift",
+      "case": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 91,
+        "operations": [
+          "CONST",
+          "SHR",
+          "CONST",
+          "MUL",
+          "SHR"
+        ]
+      }
+    },
+    {
+      "rule": 7,
+      "name": "widen",
+      "case": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 91,
+        "operations": [
+          "CAST",
+          "CONST",
+          "MUL",
+          "CONST",
+          "SHR",
+          "CAST"
+        ]
+      }
+    },
+    {
+      "rule": 8,
+      "name": "zero",
+      "case": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 92,
+        "operations": [
+          "CONST",
+          "CAST",
+          "MUL",
+          "CONST",
+          "MUL",
+          "ADD"
+        ]
+      }
+    },
+    {
+      "rule": 8,
+      "name": "direct",
+      "case": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 92,
+        "operations": [
+          "CONST",
+          "MUL",
+          "CONST",
+          "SHR",
+          "MUL",
+          "CONST",
+          "MUL",
+          "ADD"
+        ]
+      }
+    },
+    {
+      "rule": 8,
+      "name": "preshift",
+      "case": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 92,
+        "operations": [
+          "CONST",
+          "SHR",
+          "CONST",
+          "MUL",
+          "SHR",
+          "MUL",
+          "CONST",
+          "MUL",
+          "ADD"
+        ]
+      }
+    },
+    {
+      "rule": 8,
+      "name": "widen",
+      "case": {
+        "isolated": true,
+        "ordered": "replace",
+        "winner": 92,
+        "operations": [
+          "CAST",
+          "CONST",
+          "MUL",
+          "CONST",
+          "SHR",
+          "CAST",
+          "MUL",
+          "CONST",
+          "MUL",
+          "ADD"
+        ]
+      }
+    }
+  ]
+}
