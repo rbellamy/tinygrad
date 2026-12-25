@@ -1,0 +1,692 @@
+{
+  "107/CMPLT": {
+    "fixed": {
+      "size": 1127,
+      "counts": {
+        "skipped": 953,
+        "decline": 117,
+        "replace": 57
+      },
+      "pairs": {
+        "coefficient": {
+          "replace": [
+            17,
+            12
+          ],
+          "decline": [
+            0,
+            12
+          ]
+        }
+      },
+      "failures": []
+    },
+    "patterns": {
+      "size": 3243,
+      "counts": {
+        "skipped": 2368,
+        "decline": 773,
+        "replace": 102
+      },
+      "pairs": {
+        "coefficient": {
+          "replace": [
+            102,
+            0
+          ],
+          "decline": [
+            13,
+            0
+          ]
+        },
+        "residual interval": {
+          "replace": [
+            143,
+            16
+          ],
+          "decline": [
+            143,
+            12
+          ]
+        }
+      },
+      "failures": []
+    },
+    "traces": {
+      "size": 2093,
+      "counts": {
+        "skipped": 1597,
+        "decline": 393,
+        "replace": 103
+      },
+      "pairs": {
+        "coefficient": {
+          "replace": [
+            102,
+            0
+          ],
+          "decline": [
+            13,
+            0
+          ]
+        },
+        "common factor": {
+          "replace": [
+            124,
+            16
+          ],
+          "decline": [
+            126,
+            16
+          ]
+        },
+        "residual interval": {
+          "replace": [
+            76,
+            17
+          ],
+          "decline": [
+            76,
+            15
+          ]
+        }
+      },
+      "failures": []
+    },
+    "combined": {
+      "size": 3933,
+      "counts": {
+        "skipped": 2827,
+        "decline": 990,
+        "replace": 116
+      },
+      "pairs": {
+        "coefficient": {
+          "replace": [
+            102,
+            0
+          ],
+          "decline": [
+            13,
+            0
+          ]
+        },
+        "common factor": {
+          "replace": [
+            124,
+            16
+          ],
+          "decline": [
+            126,
+            16
+          ]
+        },
+        "residual interval": {
+          "replace": [
+            143,
+            16
+          ],
+          "decline": [
+            143,
+            12
+          ]
+        }
+      },
+      "failures": []
+    }
+  },
+  "123/DIV": {
+    "fixed": {
+      "size": 2401,
+      "counts": {
+        "possible_zero": 588,
+        "decline": 946,
+        "skipped": 792,
+        "replace": 75
+      },
+      "pairs": {
+        "75": {
+          "replace": [
+            17,
+            23
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "31": {
+          "replace": [
+            17,
+            39
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "90": {
+          "replace": [
+            18,
+            39
+          ],
+          "decline": [
+            18,
+            1
+          ]
+        },
+        "64": {
+          "replace": [
+            17,
+            41
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        }
+      },
+      "failures": []
+    },
+    "patterns": {
+      "size": 19881,
+      "counts": {
+        "possible_zero": 10434,
+        "decline": 6506,
+        "skipped": 2677,
+        "replace": 263,
+        "assertion": 1
+      },
+      "pairs": {
+        "75": {
+          "replace": [
+            17,
+            23
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "31": {
+          "replace": [
+            17,
+            39
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "90": {
+          "replace": [
+            18,
+            39
+          ],
+          "decline": [
+            18,
+            1
+          ]
+        },
+        "23": {
+          "replace": [
+            59,
+            39
+          ],
+          "decline": [
+            59,
+            1
+          ]
+        },
+        "64": {
+          "replace": [
+            17,
+            41
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "48": {
+          "replace": [
+            143,
+            42
+          ],
+          "decline": [
+            143,
+            1
+          ]
+        }
+      },
+      "failures": [
+        [
+          114,
+          114
+        ]
+      ]
+    },
+    "traces": {
+      "size": 8281,
+      "counts": {
+        "possible_zero": 2457,
+        "decline": 4015,
+        "skipped": 1527,
+        "replace": 282
+      },
+      "pairs": {
+        "75": {
+          "replace": [
+            17,
+            23
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "31": {
+          "replace": [
+            17,
+            39
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "90": {
+          "replace": [
+            18,
+            39
+          ],
+          "decline": [
+            18,
+            1
+          ]
+        },
+        "48": {
+          "replace": [
+            128,
+            40
+          ],
+          "decline": [
+            128,
+            1
+          ]
+        },
+        "64": {
+          "replace": [
+            17,
+            41
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        }
+      },
+      "failures": []
+    },
+    "combined": {
+      "size": 29241,
+      "counts": {
+        "possible_zero": 14535,
+        "decline": 10580,
+        "skipped": 3694,
+        "replace": 431,
+        "assertion": 1
+      },
+      "pairs": {
+        "75": {
+          "replace": [
+            17,
+            23
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "31": {
+          "replace": [
+            17,
+            39
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "90": {
+          "replace": [
+            18,
+            39
+          ],
+          "decline": [
+            18,
+            1
+          ]
+        },
+        "23": {
+          "replace": [
+            59,
+            39
+          ],
+          "decline": [
+            59,
+            1
+          ]
+        },
+        "48": {
+          "replace": [
+            128,
+            40
+          ],
+          "decline": [
+            128,
+            1
+          ]
+        },
+        "64": {
+          "replace": [
+            17,
+            41
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        }
+      },
+      "failures": [
+        [
+          114,
+          114
+        ]
+      ]
+    }
+  },
+  "123/MOD": {
+    "fixed": {
+      "size": 2401,
+      "counts": {
+        "possible_zero": 588,
+        "decline": 946,
+        "replace": 237,
+        "skipped": 630
+      },
+      "pairs": {
+        "13": {
+          "replace": [
+            36,
+            1
+          ],
+          "decline": [
+            36,
+            3
+          ]
+        },
+        "75": {
+          "replace": [
+            17,
+            23
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "47": {
+          "replace": [
+            17,
+            39
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "90": {
+          "replace": [
+            18,
+            39
+          ],
+          "decline": [
+            18,
+            1
+          ]
+        },
+        "64": {
+          "replace": [
+            17,
+            41
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        }
+      },
+      "failures": []
+    },
+    "patterns": {
+      "size": 19881,
+      "counts": {
+        "possible_zero": 10434,
+        "decline": 6549,
+        "replace": 1899,
+        "skipped": 998,
+        "assertion": 1
+      },
+      "pairs": {
+        "13": {
+          "replace": [
+            36,
+            1
+          ],
+          "decline": [
+            36,
+            3
+          ]
+        },
+        "75": {
+          "replace": [
+            17,
+            23
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "47": {
+          "replace": [
+            17,
+            39
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "90": {
+          "replace": [
+            18,
+            39
+          ],
+          "decline": [
+            18,
+            1
+          ]
+        },
+        "28": {
+          "replace": [
+            59,
+            39
+          ],
+          "decline": [
+            59,
+            1
+          ]
+        },
+        "64": {
+          "replace": [
+            17,
+            41
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        }
+      },
+      "failures": [
+        [
+          114,
+          114
+        ]
+      ]
+    },
+    "traces": {
+      "size": 8281,
+      "counts": {
+        "possible_zero": 2457,
+        "decline": 4038,
+        "replace": 889,
+        "skipped": 897
+      },
+      "pairs": {
+        "13": {
+          "replace": [
+            36,
+            1
+          ],
+          "decline": [
+            36,
+            3
+          ]
+        },
+        "75": {
+          "replace": [
+            17,
+            23
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "47": {
+          "replace": [
+            17,
+            39
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "90": {
+          "replace": [
+            18,
+            39
+          ],
+          "decline": [
+            18,
+            1
+          ]
+        },
+        "64": {
+          "replace": [
+            17,
+            41
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        }
+      },
+      "failures": []
+    },
+    "combined": {
+      "size": 29241,
+      "counts": {
+        "possible_zero": 14535,
+        "decline": 10643,
+        "replace": 2875,
+        "skipped": 1187,
+        "assertion": 1
+      },
+      "pairs": {
+        "13": {
+          "replace": [
+            36,
+            1
+          ],
+          "decline": [
+            36,
+            3
+          ]
+        },
+        "75": {
+          "replace": [
+            17,
+            23
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "47": {
+          "replace": [
+            17,
+            39
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        },
+        "90": {
+          "replace": [
+            18,
+            39
+          ],
+          "decline": [
+            18,
+            1
+          ]
+        },
+        "28": {
+          "replace": [
+            59,
+            39
+          ],
+          "decline": [
+            59,
+            1
+          ]
+        },
+        "64": {
+          "replace": [
+            17,
+            41
+          ],
+          "decline": [
+            17,
+            1
+          ]
+        }
+      },
+      "failures": [
+        [
+          114,
+          114
+        ]
+      ]
+    }
+  }
+}

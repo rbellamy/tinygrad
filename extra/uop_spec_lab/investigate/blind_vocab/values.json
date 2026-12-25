@@ -1,0 +1,12 @@
+{
+  "manual": {
+    "graphs": 9,
+    "defined": 27865
+  },
+  "guarded_search": {
+    "graphs": 1796,
+    "defined": 6053415,
+    "overflow_graphs": 328,
+    "undefined": 933205
+  }
+}

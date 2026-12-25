@@ -1,0 +1,219 @@
+{
+  "fixed": {
+    "counts": {
+      "ordered_pairs": 4,
+      "isolated_pairs": 6,
+      "early": 2,
+      "adjacent": 0,
+      "replace": 624,
+      "probes": 1929,
+      "attempts": 1961,
+      "new": 0,
+      "skipped": 1140,
+      "possible_overflow": 47,
+      "decline": 165
+    },
+    "shapes": 32,
+    "mechanisms": [
+      "104/divisor sign",
+      "107/coefficient"
+    ],
+    "sites": [],
+    "paired_sites": [],
+    "first": {
+      "33/CMPLT": [
+        null,
+        null,
+        null
+      ],
+      "103/CMPLT": [
+        null,
+        null,
+        null
+      ],
+      "104/CMPLT": [
+        null,
+        null,
+        61
+      ],
+      "107/CMPLT": [
+        32,
+        26,
+        66
+      ],
+      "108/CMPLT": [
+        null,
+        null,
+        null
+      ],
+      "109/CMPLT": [
+        null,
+        null,
+        null
+      ]
+    }
+  },
+  "patterns": {
+    "counts": {
+      "ordered_pairs": 5,
+      "isolated_pairs": 6,
+      "early": 2,
+      "adjacent": 0,
+      "replace": 829,
+      "probes": 1929,
+      "attempts": 1958,
+      "new": 1545,
+      "skipped": 796,
+      "possible_overflow": 277,
+      "decline": 304
+    },
+    "shapes": 426,
+    "mechanisms": [
+      "104/divisor sign",
+      "107/coefficient"
+    ],
+    "sites": [],
+    "paired_sites": [],
+    "first": {
+      "33/CMPLT": [
+        null,
+        null,
+        null
+      ],
+      "103/CMPLT": [
+        null,
+        null,
+        null
+      ],
+      "104/CMPLT": [
+        7,
+        13,
+        36
+      ],
+      "107/CMPLT": [
+        67,
+        65,
+        null
+      ],
+      "108/CMPLT": [
+        null,
+        null,
+        null
+      ],
+      "109/CMPLT": [
+        null,
+        null,
+        null
+      ]
+    }
+  },
+  "traces": {
+    "counts": {
+      "ordered_pairs": 6,
+      "isolated_pairs": 6,
+      "early": 3,
+      "adjacent": 0,
+      "replace": 821,
+      "probes": 1929,
+      "attempts": 1958,
+      "new": 1188,
+      "skipped": 831,
+      "possible_overflow": 283,
+      "decline": 277
+    },
+    "shapes": 234,
+    "mechanisms": [
+      "104/divisor sign",
+      "107/coefficient",
+      "107/residual interval"
+    ],
+    "sites": [],
+    "paired_sites": [],
+    "first": {
+      "33/CMPLT": [
+        null,
+        null,
+        null
+      ],
+      "103/CMPLT": [
+        null,
+        null,
+        null
+      ],
+      "104/CMPLT": [
+        3,
+        46,
+        32
+      ],
+      "107/CMPLT": [
+        67,
+        58,
+        4
+      ],
+      "108/CMPLT": [
+        null,
+        null,
+        null
+      ],
+      "109/CMPLT": [
+        null,
+        null,
+        null
+      ]
+    }
+  },
+  "combined": {
+    "counts": {
+      "ordered_pairs": 5,
+      "isolated_pairs": 6,
+      "early": 2,
+      "adjacent": 0,
+      "replace": 866,
+      "probes": 1929,
+      "attempts": 1959,
+      "new": 1635,
+      "skipped": 784,
+      "possible_overflow": 315,
+      "decline": 279
+    },
+    "shapes": 483,
+    "mechanisms": [
+      "104/divisor sign",
+      "107/coefficient"
+    ],
+    "sites": [],
+    "paired_sites": [],
+    "first": {
+      "33/CMPLT": [
+        null,
+        null,
+        null
+      ],
+      "103/CMPLT": [
+        null,
+        null,
+        null
+      ],
+      "104/CMPLT": [
+        16,
+        10,
+        94
+      ],
+      "107/CMPLT": [
+        78,
+        75,
+        null
+      ],
+      "108/CMPLT": [
+        null,
+        null,
+        null
+      ],
+      "109/CMPLT": [
+        null,
+        null,
+        null
+      ]
+    }
+  }
+}

@@ -12,6 +12,10 @@ Use [rewrite coverage](rules.py) for scalar ALU patterns. From the fork root, ru
 
 Run `PYTHONPATH=. python3.11 -m extra.uop_spec_lab.investigate.guards --rule 122 --seeds 19`. For a family use `--ops DIV MOD` instead of a rule index. The [search](guards.py) compares uniform sampling with local changes around inputs that reach the target. It prints verified UIR for each paired replacement and decline. Use `--save /tmp/guards.json` for probe coordinates, target decisions, and winning registrations. The [blind study](blind_guards/README.md) compares against the manual examples and checks the values of successful rewrites.
 
+## Discover the input vocabulary
+
+Run `PYTHONPATH=. python3.11 -m extra.uop_spec_lab.investigate.vocabulary --ops CMPLT --mine /tmp/vocabulary.json` on the CPU LLVM backend. Then run the same module with `--ops CMPLT --catalog /tmp/vocabulary.json --save /tmp/probes.json`. The [controlled comparison](blind_vocab/README.md) measures graph diversity, actual guard contrasts, and which behaviors are representable within the new domain. The [miner](vocabulary.py) records source registrations and compiler pass inputs for each fragment.
+
 ## Walk through a finding
 
 Run these commands from the fork root with Python 3.11. Use the ordinary tinygrad checkout. The first steps need no generator or external parser.

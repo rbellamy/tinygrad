@@ -1,0 +1,190 @@
+{
+  "fixed": {
+    "counts": {
+      "ordered_pairs": 6,
+      "isolated_pairs": 6,
+      "early": 6,
+      "adjacent": 6,
+      "decline": 506,
+      "replace": 96,
+      "skipped": 166,
+      "probes": 768,
+      "attempts": 868,
+      "new": 0
+    },
+    "shapes": 31,
+    "mechanisms": [],
+    "sites": [
+      "123/DIV@31",
+      "123/DIV@64",
+      "123/DIV@75",
+      "123/DIV@90",
+      "123/MOD@13",
+      "123/MOD@47",
+      "123/MOD@64",
+      "123/MOD@75",
+      "123/MOD@90"
+    ],
+    "paired_sites": [
+      "123/DIV@31",
+      "123/DIV@64",
+      "123/DIV@75",
+      "123/DIV@90",
+      "123/MOD@13",
+      "123/MOD@47",
+      "123/MOD@64",
+      "123/MOD@75",
+      "123/MOD@90"
+    ],
+    "first": {
+      "123/DIV": [
+        2,
+        22,
+        2
+      ],
+      "123/MOD": [
+        2,
+        22,
+        2
+      ]
+    }
+  },
+  "patterns": {
+    "counts": {
+      "ordered_pairs": 6,
+      "isolated_pairs": 6,
+      "early": 5,
+      "adjacent": 6,
+      "decline": 565,
+      "skipped": 96,
+      "replace": 107,
+      "probes": 768,
+      "attempts": 1154,
+      "new": 634
+    },
+    "shapes": 386,
+    "mechanisms": [],
+    "sites": [
+      "123/DIV@75",
+      "123/MOD@13",
+      "123/MOD@64",
+      "123/MOD@75"
+    ],
+    "paired_sites": [
+      "123/DIV@75",
+      "123/MOD@13",
+      "123/MOD@64",
+      "123/MOD@75"
+    ],
+    "first": {
+      "123/DIV": [
+        15,
+        43,
+        12
+      ],
+      "123/MOD": [
+        8,
+        2,
+        5
+      ]
+    }
+  },
+  "traces": {
+    "counts": {
+      "ordered_pairs": 6,
+      "isolated_pairs": 6,
+      "early": 3,
+      "adjacent": 2,
+      "decline": 597,
+      "skipped": 95,
+      "replace": 76,
+      "probes": 768,
+      "attempts": 933,
+      "new": 589
+    },
+    "shapes": 287,
+    "mechanisms": [],
+    "sites": [
+      "123/DIV@64",
+      "123/DIV@75",
+      "123/DIV@90",
+      "123/MOD@13",
+      "123/MOD@47",
+      "123/MOD@64",
+      "123/MOD@75",
+      "123/MOD@90"
+    ],
+    "paired_sites": [
+      "123/DIV@64",
+      "123/DIV@75",
+      "123/DIV@90",
+      "123/MOD@13",
+      "123/MOD@47",
+      "123/MOD@64",
+      "123/MOD@75",
+      "123/MOD@90"
+    ],
+    "first": {
+      "123/DIV": [
+        38,
+        54,
+        85
+      ],
+      "123/MOD": [
+        4,
+        15,
+        12
+      ]
+    }
+  },
+  "combined": {
+    "counts": {
+      "ordered_pairs": 6,
+      "isolated_pairs": 6,
+      "early": 4,
+      "adjacent": 3,
+      "decline": 616,
+      "skipped": 78,
+      "replace": 74,
+      "probes": 768,
+      "attempts": 1103,
+      "new": 687
+    },
+    "shapes": 470,
+    "mechanisms": [],
+    "sites": [
+      "123/DIV@31",
+      "123/DIV@64",
+      "123/DIV@75",
+      "123/DIV@90",
+      "123/MOD@13",
+      "123/MOD@47",
+      "123/MOD@64",
+      "123/MOD@75",
+      "123/MOD@90"
+    ],
+    "paired_sites": [
+      "123/DIV@31",
+      "123/DIV@64",
+      "123/DIV@75",
+      "123/DIV@90",
+      "123/MOD@13",
+      "123/MOD@47",
+      "123/MOD@64",
+      "123/MOD@75",
+      "123/MOD@90"
+    ],
+    "first": {
+      "123/DIV": [
+        22,
+        89,
+        66
+      ],
+      "123/MOD": [
+        14,
+        4,
+        2
+      ]
+    }
+  }
+}

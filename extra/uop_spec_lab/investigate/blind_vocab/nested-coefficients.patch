@@ -1,0 +1,58 @@
+diff --git a/test/null/test_uop_symbolic.py b/test/null/test_uop_symbolic.py
+index a537353..e9c40af 100644
+--- a/test/null/test_uop_symbolic.py
++++ b/test/null/test_uop_symbolic.py
+@@ -568,6 +568,17 @@ class TestSymbolic(unittest.TestCase):
+     d = Variable("d", 1, 10)
+     self.helper_test_variable((3*a+9*b)//(3*d), -40, 40, "((a+(b*3))//d)")
+
++  def test_nested_coefficients_root_first(self):
++    x = Variable("x", 1, 2)
++    self.assertIs(graph_rewrite(x*3*4, sym, bottom_up=True), x*12)
++
++  def test_nested_coefficients_divmod(self):
++    x, y = Variable("x", 1, 2), Variable("y", 1, 2)
++    for op in (Ops.DIV, Ops.MOD):
++      with self.subTest(op=op):
++        u = (x*2*2).alu(op, y*2*2)
++        self.assertIs(graph_rewrite(u, sym, bottom_up=True), graph_rewrite(u, sym))
++
+   def test_symbolic_gcd_div(self):
+     a = Variable("a", -10, 10)
+     b = Variable("b", -10, 10)
+diff --git a/tinygrad/uop/divandmod.py b/tinygrad/uop/divandmod.py
+index a97ebbc..9b008f8 100644
+--- a/tinygrad/uop/divandmod.py
++++ b/tinygrad/uop/divandmod.py
+@@ -1,7 +1,6 @@
+ import functools, itertools, math
+ from tinygrad.uop.ops import PatternMatcher, UPat, Ops, UOp
+ from tinygrad.dtype import dtypes
+-from tinygrad.helpers import unwrap
+
+ # NOTE: this cache is only on index UOps
+ @functools.cache
+@@ -71,7 +70,9 @@ def fold_divmod_general(d: UOp) -> UOp|None:
+   # divide_by_gcd: x//y -> (x//gcd)//(y//gcd)
+   gcd = UOp.gcd(*all_uops, y).simplify()
+   if not (gcd.op is Ops.CONST and gcd.val==1):
+-    ret = unwrap(x.divide_exact(gcd)).alu(d.op, unwrap(y.divide_exact(gcd)))
++    # A simplified gcd can span multiple factors that divide_exact cannot cancel yet.
++    if (a:=x.divide_exact(gcd)) is None or (b:=y.divide_exact(gcd)) is None: return None
++    ret = a.alu(d.op, b)
+     return ret*gcd if d.op is Ops.MOD else ret
+
+   # factor_remainder: (d*x+y)//d -> x+y//d
+diff --git a/tinygrad/uop/symbolic.py b/tinygrad/uop/symbolic.py
+index b65b44b..4e1371a 100644
+--- a/tinygrad/uop/symbolic.py
++++ b/tinygrad/uop/symbolic.py
+@@ -167,7 +167,7 @@ sym_simple = pm_data_invalid + PatternMatcher([
+    if (dt:=promo_dtype(a.src)) not in dtypes.weaks else None),
+   # ** two stage ALU folding **
+   *((UPat.var("x", dtypes.wints if op is Ops.ADD else None).alu(op, UPat.cvar("c1")).alu(op, UPat.cvar("c2")).named("f"),
+-     lambda f,x,c1,c2: x.alu(f.op,c1.alu(f.op,c2)) if fits(x, exec_alu(f.op, dtypes.weakint, [c1.vmin, c2.vmin])) else None)
++     lambda f,x,c1,c2: x.alu(f.op,fold_const_alu(c1.alu(f.op,c2))) if fits(x, exec_alu(f.op, dtypes.weakint, [c1.vmin, c2.vmin])) else None)
+     for op in GroupOp.Associative),
+   # bool MUL is AND, ADD/MAX is OR. prevents other rules to rewrite bool ADD/MUL incorrectly
+   (UPat.var('x', dtype=dtypes.bool) * UPat.var('y', dtype=dtypes.bool), lambda x,y: x&y),

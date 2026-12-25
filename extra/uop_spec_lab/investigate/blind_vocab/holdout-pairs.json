@@ -1,0 +1,74 @@
+{
+  "fixed/104/divisor sign": {
+    "run": "fixed/83",
+    "rule": "104/CMPLT",
+    "replace": 44,
+    "decline": 60,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-128 127] name=v0 addrspace=ALU\n%1 = div %0 2\n%2 = cmplt %1 -17",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-128 127] name=v0 addrspace=ALU\n%1 = div %0 -1\n%2 = cmplt %1 -17"
+  },
+  "fixed/107/coefficient": {
+    "run": "fixed/19",
+    "rule": "107/CMPLT",
+    "replace": 13,
+    "decline": 95,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=v0 addrspace=ALU\n%1 = mul %0 3\n%2 = cmplt %1 16",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 63] name=v0 addrspace=ALU\n%1 = cmplt %0 16"
+  },
+  "patterns/104/divisor sign": {
+    "run": "patterns/19",
+    "rule": "104/CMPLT",
+    "replace": 3,
+    "decline": 6,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=v0 addrspace=ALU\n%1 = and %0 %0\n%2 = div %1 4\n%3 = cmplt %2 15",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=v0 addrspace=ALU\n%1 = and %0 %0\n%2 = div %1 -5\n%3 = cmplt %2 15"
+  },
+  "patterns/107/coefficient": {
+    "run": "patterns/19",
+    "rule": "107/CMPLT",
+    "replace": 66,
+    "decline": 59,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-16 -1] name=v0 addrspace=ALU\n%1 = mul %0 5\n%2 = cmplt %1 -17",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 15] name=v0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[-16 15] name=v1000 addrspace=ALU\n%2 = xor %0 %1\n%3 = xor %2 %1\n%4 = cmplt %3 -17"
+  },
+  "traces/104/divisor sign": {
+    "run": "traces/19",
+    "rule": "104/CMPLT",
+    "replace": 2,
+    "decline": 1,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-128 127] name=v0 addrspace=ALU\n%1 = div %0 1\n%2 = cmplt %1 -16",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-128 127] name=v0 addrspace=ALU\n%1 = div %0 -3\n%2 = cmplt %1 -16"
+  },
+  "traces/107/coefficient": {
+    "run": "traces/19",
+    "rule": "107/CMPLT",
+    "replace": 66,
+    "decline": 11,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 3] name=v0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[1 3] name=v1000 addrspace=ALU\n%2 = add %0 %1\n%3 = mul %2 2\n%4 = cmplt %3 3",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-16 15] name=v0 addrspace=ALU\n%1 = cmplt %0 3"
+  },
+  "traces/107/residual interval": {
+    "run": "traces/47",
+    "rule": "107/CMPLT",
+    "replace": 119,
+    "decline": 20,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-1 1] name=v0 addrspace=ALU\n%1 = add 4 %0\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[0 1] name=v1000 addrspace=ALU\n%3 = mul %2 5\n%4 = add %1 %3\n%5 = cmplt %4 7",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 63] name=v0 addrspace=ALU\n%1 = mul %0 4\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[1 63] name=v1000 addrspace=ALU\n%3 = add %1 %2\n%4 = cmplt %3 7"
+  },
+  "combined/104/divisor sign": {
+    "run": "combined/19",
+    "rule": "104/CMPLT",
+    "replace": 15,
+    "decline": 2,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-1 1] name=v0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 1] name=v1000 addrspace=ALU\n%2 = or %0 %1\n%3 = div %2 1\n%4 = cmplt %3 7",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-1 1] name=v0 addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[0 1] name=v1000 addrspace=ALU\n%2 = or %0 %1\n%3 = div %2 -4\n%4 = cmplt %3 7"
+  },
+  "combined/107/coefficient": {
+    "run": "combined/19",
+    "rule": "107/CMPLT",
+    "replace": 77,
+    "decline": 76,
+    "yes": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 15] name=v0 addrspace=ALU\n%1 = mul %0 2\n%2 = cmplt %1 9",
+    "no": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-1 1] name=v0 addrspace=ALU\n%1 = xor %0 2\n%2 = xor %1 3\n%3 = cmplt %2 9"
+  }
+}
