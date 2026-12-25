@@ -49,7 +49,7 @@ def score(folder: Path, arm: str, seeds: tuple[int,...]) -> tuple[Row,Row]:
     examples: Row = {}
     for key,g in data["groups"].items():
         i = int(key.split("/")[0])
-        s = domain(i,arm not in ("cold","direct"))[0] if folder.name=="frozen" else extended(i,"expanded" in arm)[0]
+        s = domain(i,arm not in ("cold","direct"))[0] if folder.name=="frozen" else extended(i,"expanded" in arm,folder.name=="balanced")[0]
         assert [len(a.values) for a in s.axes]==g["axes"]
         for seed in seeds:
             trial = f"{i}/{seed}"
@@ -97,7 +97,8 @@ def report(folder: Path) -> None:
     scores: Row = {}
     examples: Row = {}
     for seeds in ((SEEDS,) if folder.name=="frozen" else (SEEDS,NEW)):
-        methods = {"frozen":ARMS,"followup":POLICIES,"retained":("covered","covered_expanded")}
+        methods = {"frozen":ARMS,"followup":POLICIES,"retained":("covered","covered_expanded"),
+                   "balanced":("balanced","balanced_expanded")}
         for arm in methods[folder.name]:
             key = arm if seeds==SEEDS else f"{arm}_new"
             s,eg = score(folder,arm,seeds)
@@ -110,4 +111,4 @@ def report(folder: Path) -> None:
 
 
 if __name__=="__main__":
-    for name in ("frozen","followup","retained"): report(HERE/name)
+    for name in ("frozen","followup","retained","balanced"): report(HERE/name)

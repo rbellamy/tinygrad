@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterator
 from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops
 from .guards import Point, Space
+from .integer import varies
 from .transfer import at
 
 
@@ -73,3 +74,25 @@ def proposals(space: Space, banks: list[list[Point]], seed: int, quota: int,
             selected.append(pt)
             if len(selected)==quota: return selected,tried
     return selected,tried
+
+
+def active_proposals(space: Space, banks: list[list[Point]], seed: int, quota: int,
+                     check: Callable[[UOp],str | None]) -> tuple[list[Point],int]:
+    """Prefer complete blocks in which each root condition can take both values."""
+    order = list(range(len(banks)))
+    random.Random(seed).shuffle(order)
+    blocks: list[list[Point]] = []
+    tried = 0
+    for index in order:
+        valid = []
+        for pt in banks[index]:
+            tried += 1
+            u = space.build(pt)
+            if check(u) is None and varies(u.src[0]): valid.append(pt)
+        blocks.append(valid)
+    ranked = sorted(blocks,key=len,reverse=True)
+    selected = list(dict.fromkeys(pt for block in ranked for pt in block))[:quota]
+    if selected: return selected,tried
+    # Constant guards cannot vary.
+    fallback,n = proposals(space,banks,seed,quota,check)
+    return fallback,tried+n

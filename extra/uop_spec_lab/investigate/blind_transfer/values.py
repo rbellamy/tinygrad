@@ -34,7 +34,7 @@ def run(folder: Path) -> dict:
             i = int(name.split("/")[0])
             single = PatternMatcher([sym.patterns[i]])
             arm = data["arm"]
-            s = domain(i,arm not in ("cold","direct"))[0] if folder.name=="frozen" else extended(i,"expanded" in arm)[0]
+            s = domain(i,arm not in ("cold","direct"))[0] if folder.name=="frozen" else extended(i,"expanded" in arm,folder.name=="balanced")[0]
             assert [len(a.values) for a in s.axes]==group["axes"]
             for r in group["runs"].values():
                 for point,_,action,winner in r["probes"]:
@@ -50,5 +50,5 @@ def run(folder: Path) -> dict:
 
 if __name__=="__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("phase",choices=("frozen","followup","retained"))
+    cli.add_argument("phase",choices=("frozen","followup","retained","balanced"))
     print(json.dumps(run(HERE/cli.parse_args().phase),indent=2))

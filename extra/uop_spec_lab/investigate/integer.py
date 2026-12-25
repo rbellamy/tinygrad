@@ -2,6 +2,7 @@
 from __future__ import annotations
 import itertools, math, operator
 from collections.abc import Callable, Iterator
+from functools import lru_cache
 from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops
 
@@ -34,3 +35,12 @@ def assignments(u: UOp, limit: int | None=None) -> Iterator[dict[UOp,int]]:
     bounds = [range(int(v.vmin),int(v.vmax)+1) for v in params]
     if any(not b for b in bounds) or (limit is not None and math.prod(map(len,bounds))>limit): raise ValueError("unusable domain")
     for vs in itertools.product(*bounds): yield dict(zip(params,vs,strict=True))
+
+
+@lru_cache(4096)
+def varies(gate: UOp) -> bool:
+    seen = set()
+    for env in assignments(gate,limit=4096):
+        seen.add(bool(evaluate(gate,env)))
+        if len(seen)==2: return True
+    return False

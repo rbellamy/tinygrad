@@ -1,24 +1,14 @@
 """A stricter semantic check over already recorded contrasts. No new matcher calls."""
 from __future__ import annotations
 import json
-from functools import lru_cache
 from pathlib import Path
 from tinygrad import UOp
 from ..guards import contrast
-from ..integer import assignments, evaluate
+from ..integer import varies
 from .audit import label
 from .manual import cases
 from .repeat import NEW, extended
 from .run import HERE, SEEDS, domain
-
-
-@lru_cache(None)
-def varies(gate: UOp) -> bool:
-    seen = set()
-    for env in assignments(gate,limit=4096):
-        seen.add(bool(evaluate(gate,env)))
-        if len(seen)==2: return True
-    return False
 
 
 def scan(folder: Path, name: str) -> dict:
@@ -27,7 +17,7 @@ def scan(folder: Path, name: str) -> dict:
     for key,group in data["groups"].items():
         i = int(key.split("/")[0])
         if i not in (91,99,100): continue
-        s = domain(i,name not in ("cold","direct"))[0] if folder.name=="frozen" else extended(i,"expanded" in name)[0]
+        s = domain(i,name not in ("cold","direct"))[0] if folder.name=="frozen" else extended(i,"expanded" in name,folder.name=="balanced")[0]
         for seed,r in group["runs"].items():
             accepted: list[tuple[int,tuple[int,...],UOp]] = []
             declined: list[tuple[int,tuple[int,...],UOp]] = []
@@ -46,7 +36,7 @@ def scan(folder: Path, name: str) -> dict:
 if __name__=="__main__":
     assert all(varies(y.src[0]) and varies(n.src[0]) for _,_,y,n in cases() if n is not None)
     report = {}
-    for phase in ("frozen","followup","retained"):
+    for phase in ("frozen","followup","retained","balanced"):
         for arm in json.loads((HERE/f"{phase}-scores.json").read_text()):
             if arm.endswith("_new"): continue
             runs = report[arm] = scan(HERE/phase,arm)
