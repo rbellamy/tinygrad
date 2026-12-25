@@ -1,0 +1,26 @@
+{
+  "102/DIV": {
+    "graphs": 101,
+    "assignments": 2650
+  },
+  "121/DIV": {
+    "graphs": 152,
+    "assignments": 6752
+  },
+  "122/DIV": {
+    "graphs": 317,
+    "assignments": 11919
+  },
+  "122/MOD": {
+    "graphs": 328,
+    "assignments": 11900
+  },
+  "123/DIV": {
+    "graphs": 28,
+    "assignments": 1074
+  },
+  "123/MOD": {
+    "graphs": 97,
+    "assignments": 2130
+  }
+}

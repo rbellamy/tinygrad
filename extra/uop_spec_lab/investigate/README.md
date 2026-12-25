@@ -8,6 +8,10 @@ Start with an operation, a native pattern or a graph. Follow a finding to the ac
 
 Use [rewrite coverage](rules.py) for scalar ALU patterns. From the fork root, run `PYTHONPATH=. python3.11 -m extra.uop_spec_lab.investigate.rules --rule 37 --plan /tmp/rule.json`. Then run the same module with `--replay /tmp/rule.json --save /tmp/trace.json --explore /tmp/pairs.json --graphs /tmp/graphs.json`. The last two options are independent follow-ups. The [blind bitwise study](blind_rules/README.md) explains which registered rule wins, how to interpret a matching decline and why traversal order matters.
 
+## Find when a matching callback changes its decision
+
+Run `PYTHONPATH=. python3.11 -m extra.uop_spec_lab.investigate.guards --rule 122 --seeds 19`. For a family use `--ops DIV MOD` instead of a rule index. The [search](guards.py) compares uniform sampling with local changes around inputs that reach the target. It prints verified UIR for each paired replacement and decline. Use `--save /tmp/guards.json` for probe coordinates, target decisions, and winning registrations. The [blind study](blind_guards/README.md) compares against the manual examples and checks the values of successful rewrites.
+
 ## Walk through a finding
 
 Run these commands from the fork root with Python 3.11. Use the ordinary tinygrad checkout. The first steps need no generator or external parser.
