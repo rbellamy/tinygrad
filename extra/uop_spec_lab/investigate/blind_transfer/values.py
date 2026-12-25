@@ -50,5 +50,5 @@ def run(folder: Path) -> dict:
 
 if __name__=="__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("phase",choices=("frozen","followup"))
+    cli.add_argument("phase",choices=("frozen","followup","retained"))
     print(json.dumps(run(HERE/cli.parse_args().phase),indent=2))

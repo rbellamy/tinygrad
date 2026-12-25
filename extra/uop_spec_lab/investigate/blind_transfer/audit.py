@@ -97,7 +97,8 @@ def report(folder: Path) -> None:
     scores: Row = {}
     examples: Row = {}
     for seeds in ((SEEDS,) if folder.name=="frozen" else (SEEDS,NEW)):
-        for arm in (ARMS if folder.name=="frozen" else POLICIES):
+        methods = {"frozen":ARMS,"followup":POLICIES,"retained":("covered","covered_expanded")}
+        for arm in methods[folder.name]:
             key = arm if seeds==SEEDS else f"{arm}_new"
             s,eg = score(folder,arm,seeds)
             scores[key] = s
@@ -109,4 +110,4 @@ def report(folder: Path) -> None:
 
 
 if __name__=="__main__":
-    for name in ("frozen","followup"): report(HERE/name)
+    for name in ("frozen","followup","retained"): report(HERE/name)

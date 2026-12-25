@@ -21,6 +21,29 @@ def unique(entries: Iterable[Entry]) -> list[str]:
     return list(dict.fromkeys(g for e in entries for g in e.graphs))
 
 
+def contrast_cover(space: Space, result: Row, source: str) -> list[Entry]:
+    """Keep participants of a bounded construction block before topology-based compaction.
+
+    One recorded pair per previously uncovered graph suffices. Other pairs can be recovered
+    from the same graph set on replay, including variants with identical topology.
+    """
+    rows = [(tuple(p),a) for (p,_,a,_),kind in zip(result["probes"],result["sources"],strict=True)
+            if kind in ("mutation","replay") and a in ("replace","decline")]
+    edges = []
+    for j,(a,act) in enumerate(rows):
+        for k,(b,other) in enumerate(rows[:j]):
+            if act==other or (rank:=contrast(space,a,b)) is None: continue
+            yes,no = (a,b) if act=="replace" else (b,a)
+            edges.append((j,rank,k,yes,no))
+    used: set[Point] = set()
+    pairs: list[Entry] = []
+    for _,_,_,yes,no in sorted(edges):
+        if yes in used and no in used: continue
+        pairs.append(Entry(source,(validated(space.build(yes)),validated(space.build(no)))))
+        used.update((yes,no))
+    return pairs
+
+
 class Corpus:
     """Versioned snapshot. Write once per batch so one trial cannot teach another within a batch."""
     def __init__(self, file: Path):
