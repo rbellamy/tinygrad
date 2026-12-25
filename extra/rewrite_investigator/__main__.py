@@ -27,10 +27,8 @@ def main() -> int:
     args = parser.parse_args()
     module = import_module("."+COMMANDS[args.command][0],__package__)
     if args.command=="fuzz": return module.main(args.args)
-    if args.command=="replay":
-        sys.argv = [f"{parser.prog} {args.command}",*args.args]
-        return module.main()
     sys.argv = [f"{parser.prog} {args.command}",*args.args]
+    if args.command=="replay": return module.main()
     if args.command in ("comparisons","partition"):
         from . import fuzz
         fuzz.main(module.campaign,module.__doc__,getattr(module,"review",None))

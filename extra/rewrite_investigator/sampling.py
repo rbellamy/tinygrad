@@ -4,14 +4,13 @@ import math, random
 from collections import Counter
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
-from typing import Any
 
 from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, UPat
 from . import read_uir
 from .guards import Enrich, Observation, Point, Space, campaign, change, inadmissible, proposals, random_codes
-from .rules import Row, Trace, validated
+from .rules import Row, Trace, at, validated
 
 
 @dataclass(frozen=True)
@@ -44,39 +43,29 @@ def make_space(p: UPat, op: Ops, dtype: DType, policy: Policy, enrich: Enrich | 
     """The original domain is a prefix of each axis. A bare integer CONST gets its width from its consumer."""
     space = Space(p,op,enrich if policy.expanded else None,prefer=dtype)
     for axis in space.axes:
-        node = space.base
-        for j in axis.paths[0]:
-            parent = node
-            node = parent.src[j]
+        path = axis.paths[0]
+        node = at(space.base,path)
         if node.op is not Ops.CONST or type(node.arg) is not int or not axis.paths[0]: continue
-        types = {s.dtype for s in parent.src if s.dtype in dtypes.ints}
+        types = {s.dtype for s in at(space.base,path[:-1]).src if s.dtype in dtypes.ints}
         dt = next(iter(types)) if len(types)==1 else dtype
         if dt not in dtypes.ints: continue
         axis.values = [v for v in axis.values if dt.min<=v.arg<=dt.max]
         if policy.edges: axis.values = list(dict.fromkeys(axis.values+[UOp.const(n) for n in boundaries(dt)]))
-    space.size = math.prod(len(a.values) for a in space.axes)
     return space
 
 
-def topology(root: UOp) -> tuple:
-    names: dict[UOp,int] = {}
-    def visit(u: UOp) -> Any:
-        if u.op is Ops.PARAM: return u.op,names.setdefault(u,len(names))
-        if u.op is Ops.CONST: return u.op
-        return u.op,tuple(visit(x) for x in u.src)
-    return visit(root)
+def topology(root: UOp) -> tuple | Ops:
+    nodes: dict[UOp,tuple | Ops] = {}
+    params: dict[UOp,int] = {}
+    def visit(u: UOp) -> tuple | Ops:
+        if u.op is Ops.PARAM: return u.op,params.setdefault(u,len(params))
+        return u.op if u.op is Ops.CONST else (u.op,tuple(nodes[x] for x in u.src))
+    return root.topovisit(visit,nodes)
 
 
 def locate(space: Space, text: str) -> Point | None:
     root = read_uir(text)
-    coords = []
-    try:
-        for axis in space.axes:
-            u = root
-            for j in axis.paths[0]: u = u.src[j]
-            coords.append(axis.values.index(u))
-        point = tuple(coords)
-        return point if space.build(point) is root else None
+    try: return space.coordinates(root)
     except (ValueError,IndexError): return None
 
 
@@ -135,11 +124,13 @@ class Schedule:
             return
         yield from self.prioritize(rows,seen)
 
-    def prioritize(self, rows: list[Observation], tried: set[Point]) -> Iterator[Point]:
+    def prioritize(self, rows: list[Observation], tried: set[Point], sizes: tuple[int,...] | None=None) -> Iterator[Point]:
         rng = random.Random(self.seed)
         space = self.space
+        sizes = sizes if sizes is not None else tuple(len(a.values) for a in space.axes)
         forms = [[topology(u) for u in a.values] for a in space.axes]
-        numbers = [{v.arg:k for k,v in enumerate(a.values) if v.op is Ops.CONST and type(v.arg) is int} for a in space.axes]
+        numbers = [{v.arg:k for k,v in enumerate(a.values[:n]) if v.op is Ops.CONST and type(v.arg) is int} for a,n in zip(space.axes,sizes)]
+        def fresh(pt: Point) -> bool: return all(i<n for i,n in zip(pt,sizes,strict=True))
         def shape(pt: Point) -> tuple: return tuple(f[i] for f,i in zip(forms,pt))
         def outcome(row: Observation) -> tuple: return row.isolated,row.ordered,row.winner
         structures: Counter[tuple] = Counter()
@@ -163,10 +154,10 @@ class Schedule:
                         for delta in (-1,0,1):
                             if (ix:=numbers[j].get(x+delta)) is not None:
                                 pt = change(row.point,j,ix)
-                                if pt not in tried: queue[pt] = (row,0)
-                for ix in rng.sample(range(len(a.values)),min(4,len(a.values))):
+                                if pt not in tried and fresh(pt): queue[pt] = (row,0)
+                for ix in rng.sample(range(sizes[j]),min(4,sizes[j])):
                     pt = change(row.point,j,ix)
-                    if pt not in tried: queue.setdefault(pt,(row,1))
+                    if pt not in tried and fresh(pt): queue.setdefault(pt,(row,1))
 
         def novelty(pt: Point) -> tuple:
             return structures[shape(pt)],sum(visits[t] for t in enumerate(pt))
@@ -175,7 +166,7 @@ class Schedule:
             return outcomes[outcome(parent)],expanded[parent.point],dist,novelty(pt)
 
         pool: dict[Point,None] = {}
-        starts = iter(random_codes(rng,space.size,self.budget*24))
+        starts = iter(random_codes(rng,math.prod(sizes),self.budget*24))
         recorded = 0
         step = 0
         while True:
@@ -183,7 +174,7 @@ class Schedule:
                 observe(rows[recorded])
                 recorded += 1
             while len(pool)<20 and (n:=next(starts,None)) is not None:
-                if (pt:=space.decode(n)) not in tried: pool[pt] = None
+                if (pt:=space.decode(n,sizes)) not in tried: pool[pt] = None
             if queue and (step%3!=0 or not pool):
                 point = min(queue,key=priority)
                 expanded[queue[point][0].point] += 1

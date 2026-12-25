@@ -6,7 +6,7 @@ from collections.abc import Callable, Iterable, Iterator
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from tinygrad.uop.ops import Ops, UOp
-from .guards import Observation, Point, Record, Space, campaign, contrast
+from .guards import Observation, Point, Record, Space, campaign, contrasts
 from .rules import Row, Trace, validated
 from .sampling import POLICIES, Schedule, checked, locate, topology
 
@@ -19,29 +19,6 @@ class Entry:
 
 def unique(entries: Iterable[Entry]) -> list[str]:
     return list(dict.fromkeys(g for e in entries for g in e.graphs))
-
-
-def contrast_cover(space: Space, result: Row, source: str) -> list[Entry]:
-    """Keep participants of a bounded construction block before topology-based compaction.
-
-    One recorded pair per previously uncovered graph suffices. Other pairs can be recovered
-    from the same graph set on replay, including variants with identical topology.
-    """
-    rows = [(tuple(p),a) for (p,_,a,_),kind in zip(result["probes"],result["sources"],strict=True)
-            if kind in ("mutation","replay") and a in ("replace","decline")]
-    edges = []
-    for j,(a,act) in enumerate(rows):
-        for k,(b,other) in enumerate(rows[:j]):
-            if act==other or (rank:=contrast(space,a,b)) is None: continue
-            yes,no = (a,b) if act=="replace" else (b,a)
-            edges.append((j,rank,k,yes,no))
-    used: set[Point] = set()
-    pairs: list[Entry] = []
-    for _,_,_,yes,no in sorted(edges):
-        if yes in used and no in used: continue
-        pairs.append(Entry(source,(validated(space.build(yes)),validated(space.build(no)))))
-        used.update((yes,no))
-    return pairs
 
 
 class Corpus:
@@ -91,7 +68,7 @@ class Curator:
         self.best: dict[tuple,tuple[tuple,Entry]] = {}
         self.observed: dict[str,str] = {}
 
-    def observe(self, space: Space, result: Row, source: str) -> None:
+    def observe(self, space: Space, result: Row, source: str) -> list[Entry]:
         rows = result["probes"]
         points = [tuple(r[0]) for r in rows]
         roots = [space.build(pt) for pt in points]
@@ -101,7 +78,6 @@ class Curator:
             e = Entry(source,tuple(texts[j] for j in indices))
             score = (*cost,sum(map(len,e.graphs)),e.graphs,source)
             if key not in self.best or score<self.best[key][0]: self.best[key] = score,e
-        declines = [j for j,r in enumerate(rows) if r[2]=="decline"]
         for j,(_,isolated,ordered,winner) in enumerate(rows):
             self.observed[texts[j]] = ordered
             if ordered=="error": continue
@@ -109,13 +85,25 @@ class Curator:
             width = max((int(v.vmax)-int(v.vmin) for v in roots[j].toposort() if v.op is Ops.PARAM),default=0)
             keep(("decision",isolated,ordered,winner),(1,-width),j)
             keep(("shape",ordered,shapes[j]),(2,0),j)
-            if ordered!="replace": continue
-            for k in declines:
-                if (rank:=contrast(space,points[j],points[k])) is None: continue
-                axis = rank[2]
-                values = [space.axes[axis].values[p[axis]] for p in (points[j],points[k])]
-                sign = tuple((v.vmin<0,v.vmax>0) for v in values)
-                keep(("edit",axis,shapes[j],shapes[k],sign),(0,*rank),j,k)
+        labels = [r[2] for r in rows]
+        sources = result.get("sources",[])
+        edges = []
+        for j,k,rank in contrasts(space,points,labels):
+            if sources and all(sources[i] in ("mutation","replay") for i in (j,k)): edges.append((j,rank,k))
+            if labels[j]!="replace": j,k = k,j
+            axis = rank[2]
+            values = [space.axes[axis].values[points[i][axis]] for i in (j,k)]
+            sign = tuple((v.vmin<0,v.vmax>0) for v in values)
+            keep(("edit",axis,shapes[j],shapes[k],sign),(0,*rank),j,k)
+        # Keep complete replay/mutation contrasts before topology compaction.
+        used: set[int] = set()
+        pairs = []
+        for j,_,k in sorted(edges):
+            if j in used and k in used: continue
+            if labels[j]!="replace": j,k = k,j
+            pairs.append(Entry(source,(texts[j],texts[k])))
+            used.update((j,k))
+        return pairs
 
     def select(self, prior: Iterable[Entry]=(), limit: int=32, *, importing: bool=False) -> list[Entry]:
         """A pair is indivisible. Retire previously useful pairs whose fresh observations contradict them."""
@@ -141,9 +129,10 @@ class Curator:
 
 
 class Replay(Schedule):
-    def __init__(self, space: Space, seed: int, budget: int, entries: list[Entry], mutations: Iterable[Point]=()):
+    def __init__(self, space: Space, seed: int, budget: int, entries: list[Entry], mutations: Iterable[Point]=(),
+                 fresh_sizes: tuple[int,...] | None=None):
         super().__init__(space,space,POLICIES["no_retain"],seed,budget)
-        self.entries,self.mutations = entries,mutations
+        self.entries,self.mutations,self.fresh_sizes = entries,mutations,fresh_sizes
         self.sources: dict[Point,str] = {}
         self.rejected: Counter[str] = Counter()
 
@@ -168,12 +157,13 @@ class Replay(Schedule):
             seen.add(pt)
             self.sources[pt] = "mutation"
             yield pt
-        yield from self.prioritize(rows,seen)
+        yield from self.prioritize(rows,seen,self.fresh_sizes)
 
 
 def probe(space: Space, index: int, alone: Trace, full: Trace, seed: int, budget: int, entries: list[Entry],
-          mutations: Iterable[Point]=(), check: Callable[[UOp],str | None]=checked, record: Record | None=None) -> Row:
-    schedule = Replay(space,seed,budget,entries,mutations)
+          mutations: Iterable[Point]=(), check: Callable[[UOp],str | None]=checked, record: Record | None=None,
+          fresh_sizes: tuple[int,...] | None=None) -> Row:
+    schedule = Replay(space,seed,budget,entries,mutations,fresh_sizes)
     result = campaign(space,index,alone,full,seed,budget,True,suggest=schedule,check=check,record=record)
     result["sources"] = [schedule.sources.get(tuple(r[0]),"search") for r in result["probes"]]
     result["unavailable"] = dict(schedule.rejected)

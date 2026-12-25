@@ -9,14 +9,10 @@ from tinygrad.uop.ops import Ops
 from . import read_uir
 from .corpus import Entry, unique
 from .guards import Point, Space, change
-from .rules import Address
+from .integer import ambiguous
+from .rules import at
 
 Edit = tuple[int,int,int]
-
-
-def at(root: UOp, path: Address) -> UOp:
-    for j in path: root = root.src[j]
-    return root
 
 
 def aligned(a: UOp, b: UOp) -> Iterator[tuple[UOp,UOp]]:
@@ -29,26 +25,18 @@ def aligned(a: UOp, b: UOp) -> Iterator[tuple[UOp,UOp]]:
 
 def rename(root: UOp, slot: int) -> UOp:
     """Separate donor parameters by slot while preserving sharing within the transplanted expression."""
-    names: dict[UOp,UOp] = {}
-    def visit(u: UOp) -> UOp:
-        if u in names: return names[u]
-        if u.op is Ops.PARAM:
-            number = len(names)
-            if u.dtype==dtypes.weakint: v = UOp.variable(f"donor{slot}p{number}",int(u.vmin),int(u.vmax))
-            else: v = UOp.param(10000+slot*100+number,u.dtype,(),vmin_vmax=(u.vmin,u.vmax))
-            names[u] = v
-            return v
-        return u.replace(src=tuple(visit(n) for n in u.src)) if u.src else u
-    return visit(root)
+    return root.substitute({u: UOp.variable(f"donor{slot}p{i}",int(u.vmin),int(u.vmax)) if u.dtype==dtypes.weakint else
+                            UOp.param(10000+slot*100+i,u.dtype,(),vmin_vmax=(u.vmin,u.vmax))
+                            for i,u in enumerate(v for v in root.toposort() if v.op is Ops.PARAM)})
 
 
 class Fragments:
     def __init__(self, entries: Iterable[Entry], excluded: set[Ops]):
         data = list(entries)
-        self.roots = {s:read_uir(s) for s in unique(data)}
+        self.roots = {s:u for s in unique(data) if not ambiguous(u:=read_uir(s))}
         self.nodes = dict.fromkeys(n for u in self.roots.values() for n in u.toposort() if n.op is not Ops.STACK)
         if any(n.op in excluded for n in self.nodes): raise ValueError("held-out opcode in transfer inputs")
-        self.pairs = list(dict.fromkeys(pair for e in data if len(e.graphs)==2
+        self.pairs = list(dict.fromkeys(pair for e in data if len(e.graphs)==2 and all(s in self.roots for s in e.graphs)
                                         for pair in aligned(*(self.roots[s] for s in e.graphs))))
 
     @lru_cache(None)
@@ -65,13 +53,14 @@ class Fragments:
             axis.values = list(dict.fromkeys([*axis.values,*values]))
             pos = {u:i for i,u in enumerate(axis.values)}
             edits.extend((slot,pos[x],pos[y]) for x,y in pairs)
-        space.size = math.prod(len(axis.values) for axis in space.axes)
         return edits
 
 
-def transplant(space: Space, edits: list[Edit], seed: int, quota: int, check: Callable[[UOp],str | None]) -> tuple[list[Point],list[Point],int]:
+def transplant(space: Space, edits: list[Edit], seed: int, quota: int, check: Callable[[UOp],str | None],
+               *, sizes: tuple[int,...] | None=None) -> tuple[list[Point],list[Point],int]:
     """Match the same two donors with shared vs independent contexts. Never invoke a matcher here."""
     rng = random.Random(seed)
+    size = space.size if sizes is None else math.prod(sizes)
     shuffled = edits.copy()
     rng.shuffle(shuffled)
     paired: list[Point] = []
@@ -82,7 +71,7 @@ def transplant(space: Space, edits: list[Edit], seed: int, quota: int, check: Ca
         if rng.getrandbits(1): x,y = y,x
         for _ in range(32):
             tried += 1
-            a,b = (space.decode(rng.randrange(space.size)) for _ in range(2))
+            a,b = (space.decode(rng.randrange(size),sizes) for _ in range(2))
             left,other,independent = change(a,j,x),change(a,j,y),change(b,j,y)
             if other==independent or left in paired or other in paired or left in separate or independent in separate: continue
             if any(check(space.build(pt)) for pt in (left,other,independent)): continue

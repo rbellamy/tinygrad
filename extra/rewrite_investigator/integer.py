@@ -33,16 +33,36 @@ def evaluate(u: UOp, env: dict[UOp,int]) -> int:
     return v
 
 
+def parameters(u: UOp) -> list[UOp]: return [v for v in u.toposort() if v.op is Ops.PARAM]
+
+
+def ambiguous(u: UOp) -> bool:
+    # Weak symbolic variables bind by name; scalar arguments bind by slot. Distinct UOps
+    # describing the same binding do not establish independent input coordinates.
+    params = parameters(u)
+    return len(params)!=len({(v.arg.addrspace,v.arg.slot if v.arg.slot>=0 else v.arg.name) for v in params})
+
+
+def bounds(v: UOp) -> range:
+    lo,hi = (v.arg.val,v.arg.val) if v.is_bound_var else v.arg.vmin_vmax or (v.dtype.min,v.dtype.max)
+    if not v.dtype.min<=lo<=hi<=v.dtype.max: raise ValueError("unusable parameter bounds")
+    return range(int(lo),int(hi)+1)
+
+
+def cardinality(u: UOp) -> int: return math.prod(b.stop-b.start for b in map(bounds,parameters(u)))
+
+
 def assignments(u: UOp, limit: int | None=None) -> Iterator[dict[UOp,int]]:
-    params = [v for v in u.toposort() if v.op is Ops.PARAM]
-    widths = [int(v.vmax)-int(v.vmin)+1 for v in params]
-    if any(w<=0 for w in widths) or (limit is not None and math.prod(widths)>limit): raise ValueError("unusable domain")
-    bounds = [range(int(v.vmin),int(v.vmax)+1) for v in params]
-    for vs in itertools.product(*bounds): yield dict(zip(params,vs,strict=True))
+    if ambiguous(u): raise ValueError("ambiguous parameter bindings")
+    params = parameters(u)
+    ranges = [bounds(v) for v in params]
+    if limit is not None and math.prod(b.stop-b.start for b in ranges)>limit: raise ValueError("unusable domain")
+    for vs in itertools.product(*ranges): yield dict(zip(params,vs,strict=True))
 
 
 @lru_cache(4096)
-def varies(gate: UOp) -> bool:
+def varies(gate: UOp, root: UOp | None=None) -> bool:
+    if ambiguous(gate if root is None else root): return False
     seen = set()
     for env in assignments(gate,limit=4096):
         seen.add(bool(evaluate(gate,env)))

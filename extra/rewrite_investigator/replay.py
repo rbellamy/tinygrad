@@ -4,9 +4,8 @@ import argparse, json
 from pathlib import Path
 from . import SELECTABLE, read_uir
 from .campaign import FAILURES, pattern_id
-from .guards import action
 from .oracle import evidence
-from .rules import Row, Trace, validated
+from .rules import Row, Trace, dispatch_pair, validated
 
 
 def replay(report: Row, key: str, seed: int, probe: int, limit: int=4096) -> Row:
@@ -20,17 +19,9 @@ def replay(report: Row, key: str, seed: int, probe: int, limit: int=4096) -> Row
     old = next(e for e in run["evidence"] if e["probe"]==probe)
     root = read_uir(old["uir"])
     validated(root)
-    results,errors,outputs = {},{},[]
-    for phase,indices in (("isolated",[index]),("ordered",range(len(pm.patterns)))):
-        trace = Trace(pm,indices)
-        try:
-            raw = trace.dispatch(root)
-            results[phase] = dict(action=action(raw,index),winner=raw["winner"],calls=raw["calls"])
-        except Exception as exc:
-            errors[phase] = f"{type(exc).__name__}: {exc}"
-            results[phase] = dict(action="error",winner=None)
-        outputs.append(trace.last_result)
-    ev = evidence(root,outputs[0],outputs[1],limit)
+    alone,full = Trace(pm,[index]),Trace(pm,range(len(pm.patterns)))
+    results,errors = dispatch_pair(root,index,alone,full)
+    ev = evidence(root,alone.last_result,full.last_result,limit)
     for phase in errors: ev[f"{phase}_check"] = dict(status="dispatch-error",assignments=0)
     _,isolated,ordered,winner = run["probes"][probe]
     expected = [isolated,ordered,winner]
