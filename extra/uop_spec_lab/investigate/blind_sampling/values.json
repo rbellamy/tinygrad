@@ -1,0 +1,44 @@
+{
+  "manual": {
+    "graphs": 24,
+    "assignments": 2352
+  },
+  "search": {
+    "4": {
+      "graphs": 302,
+      "assignments": 192091
+    },
+    "5": {
+      "graphs": 361,
+      "assignments": 690642
+    },
+    "6": {
+      "graphs": 155,
+      "assignments": 30555
+    },
+    "7": {
+      "graphs": 637,
+      "assignments": 451230
+    },
+    "8": {
+      "graphs": 968,
+      "assignments": 958561
+    },
+    "11": {
+      "graphs": 692,
+      "assignments": 945096
+    },
+    "12": {
+      "graphs": 725,
+      "assignments": 1025709
+    },
+    "13": {
+      "graphs": 119,
+      "assignments": 74842
+    }
+  },
+  "total": {
+    "graphs": 3959,
+    "assignments": 4368726
+  }
+}
