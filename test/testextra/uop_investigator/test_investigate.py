@@ -4,7 +4,7 @@ from dataclasses import asdict
 from tinygrad import UOp
 from tinygrad.uop.ops import GroupOp, Ops, PatternMatcher, UPat, graph_rewrite
 from tinygrad.uop.uir import render_uir
-from extra.rewrite_investigator import PASSES, Case, examples, investigate, read_uir
+from extra.uop_investigator import PASSES, Case, examples, investigate, read_uir
 
 
 class TestInvestigate(unittest.TestCase):
@@ -86,7 +86,7 @@ class TestInvestigate(unittest.TestCase):
 
     def test_pipeline_preserves_caches(self):
         import tinygrad.codegen as cg
-        from extra.rewrite_investigator.pipeline import trace
+        from extra.uop_investigator.pipeline import trace
         original = cg.to_program_cache, cg.graph_rewrite, cg.memory_coalescing
         data = trace(UPat(Ops.LOAD),"map",measure=1)
         self.assertTrue(data["numpy_checked"])

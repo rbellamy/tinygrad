@@ -76,7 +76,7 @@ For each cohort, run both the control and the reduced tool with a fresh process,
 same tinygrad revision, and no corpus, transfer, or bundled input:
 
 ```sh
-UPAT_COMPILE=1 python -m extra.rewrite_investigator fuzz \
+UPAT_COMPILE=1 python -m extra.uop_investigator fuzz \
   --ops MAX --dtype weakint int8 --seed 29 --seed 71 \
   --budget 128 --oracle-limit 256 --report /tmp/max.json
 ```
@@ -215,3 +215,103 @@ every campaign shape. The original compiler and corpora are unchanged.
 Mypy and Ruff pass. The existing held-out history and cold-independence
 tests remain, and the new slot/validation regression tests the optimization
 against native substitution rather than historical outcomes.
+
+## Native structural derivation and naming pass
+
+Control: fork commit `6cddb7f50c933da1da5acf109e8b4d2dc1fcb2b5`
+(`tools/rewrite-investigator-core`). The tool is now
+`extra.uop_investigator` because its boundaries include specification,
+graph inspection, execution and compiler workloads, not only rewrites.
+For the historical control commands above, use the previous module path
+`extra.rewrite_investigator`. Report and corpus formats, both checked-in
+corpora, and tinygrad compiler source are unchanged.
+
+The input-domain module now owns native UPat construction, path identities,
+binding constraints and device-value domains. Native GroupOp arities and
+spec_tensor source patterns provide arity/dtype suggestions; explicit
+target source layouts supply minimum arity for other operations. Fixed
+arguments and native constructors handle argument-bearing operations.
+Disjunctions, permutations and repeated sources are bounded native
+structural choices, rather than unsupported categories. Mandatory named
+leaf constraints intersect; the selected UPat derivation and subtree
+aliases determine the search axes, rather than walking an unselected
+alternative again. A bounded type/alternative fallback verifies prospective
+base graphs and removes repeated failed candidates. The miner uses native
+subpattern traversal even through disjunctions and repeats.
+
+This is not an inversion of procedural spec predicates, an exhaustive
+constraint solver or a semantic oracle. Native constraints are construction
+suggestions checked by the verifier and live pattern. Structural planning
+does not call the target matcher. The independent reference and deliberately
+malformed arity controls are unchanged. Tests include an unseen native
+spec registration with an intentionally forbidden callback, a mixed
+disjunction, a source prefix/repeat, conflicting and tied leaf bindings,
+tied compound subgraphs and a non-ALU structural witness.
+
+### Matched cold campaigns
+
+Same five cohorts, two seeds, two preferred dtypes, 128 probes per
+target and seed, 256 oracle assignments per replacement, no corpus:
+
+| Cohort | Targets | Exercised, core → native | Accepted probes, core → native | Ordered contrast targets |
+| --- | ---: | ---: | ---: | ---: |
+| MAX | 28 | 16 → 22 | 4,096 → 5,632 | 7 → 7 |
+| ADD / MUL | 90 | 54 → 70 | 13,340 → 17,436 | 10 → 13 |
+| CMPEQ / CMPNE | 54 | 26 → 38 | 5,856 → 8,928 | 6 → 6 |
+| WHERE | 40 | 22 → 28 | 4,832 → 6,368 | 6 → 6 |
+| CMPLT / DIV / MOD | 98 | 58 → 76 | 13,796 → 18,404 | 27 → 27 |
+| Total | 310 | 176 → 234 | 41,920 → 56,768 | 56 → 59 |
+
+52 gained targets had previously unsupported alternative/repeated-source
+patterns; two had a missing Boolean source constraint on an unconstrained
+WHERE; four had incompatible default operand dtypes, resolved by the same
+bounded derivation fallback. Unsupported targets fall from 134 to 76.
+All prior isolated and ordered target/seed replacement, decline, identity,
+and contrast observations are preserved. 158 of 176 previously exercised
+target reports are structurally identical; 18 WHERE reports change due to
+the live vocabulary. The observed ordered replacement/decline/contrast
+target counts are 131/97/56 → 170/119/59; target/seed counts are
+260/193/109 → 338/237/115. Both versions have zero ordered dispatch
+errors and zero monitored oracle discrepancies; both retain 20 isolated
+errors. No ambiguous bindings in the cold runs.
+
+Across the same 780 legacy guard/vocabulary target/seed/policy runs, no
+previously reached replacement, decline, identity or contrast disappears.
+The bitwise structural plan moves from 518 to 614 cases, preserving all
+old input/expectation pairs and both traversal-order observations. There
+are 298 independently predicted structural hits and 316 near misses,
+all correctly classified by live UPat matching in that cohort.
+
+### Matched performance
+
+Python 3.11, CPU:LLVM, SPEC=1, CHECK_OOB=0, PYTHONHASHSEED=0,
+UPAT_COMPILE=1. Alternate versions in fresh processes; same full MAX
+campaign as above, omit --report. The larger campaign is not a fixed
+amount of work, so also use the same 16 exercised target keys on both
+versions, selected by the prior control report. For that separate
+benchmark, call the public campaign run/targets API, mine the live
+non-MAX vocabulary, with identical seeds/limit/budget and empty prior.
+
+| Workload | Core seconds (three trials) | Native seconds (three trials) | Medians |
+| --- | --- | --- | --- |
+| Full MAX | 5.971, 6.903, 6.395 | 7.799, 7.220, 7.151 | 6.395 → 7.220 |
+| Same 16 targets | 6.775, 5.687, 6.578 | 6.522, 6.701, 5.750 | 6.578 → 6.522 |
+
+Full campaign wall time rises ~12.9% with 37.5% more probes, increasing
+accepted-probe throughput by ~21.8%. The common-target workload has
+identical summaries across all six trials and effectively unchanged
+runtime. These are investigator timings, not generated-kernel timings.
+
+67 tests and 304 subtests pass in each UPat mode. Mypy and Ruff pass.
+
+### Size
+
+24 production modules: physical Python lines 3,111 → 3,193;
+nonblank lines 2,705 → 2,777; handwritten code excluding standalone
+comments and docstrings 2,609 → 2,679. This pass **adds 70 lines**
+(2.68%) overall. It eliminates per-operation source type special cases
+and duplicates of target structural traversal, while adding the generic
+alternative, binding and fallback derivation support that exercises
+58 more targets. The larger structural domain is a capability gain,
+not a net line-count reduction. Independent reference code was not
+collapsed into the compiler under test to make the count smaller.

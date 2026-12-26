@@ -4,12 +4,12 @@ import pytest
 from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from tinygrad.uop.symbolic import sym
-from extra.rewrite_investigator.campaign import TYPES, catalog, domain, pattern_id, read_bundled, restore, run, statistics, targets
-from extra.rewrite_investigator.corpus import Corpus, Entry
-from extra.rewrite_investigator.guards import inadmissible, random_codes
-from extra.rewrite_investigator.oracle import compare
-from extra.rewrite_investigator.rules import validated
-from extra.rewrite_investigator.vocabulary import Vocabulary
+from extra.uop_investigator.campaign import TYPES, catalog, domain, pattern_id, read_bundled, restore, run, statistics, targets
+from extra.uop_investigator.corpus import Corpus, Entry
+from extra.uop_investigator.guards import inadmissible, random_codes
+from extra.uop_investigator.oracle import compare
+from extra.uop_investigator.rules import validated
+from extra.uop_investigator.vocabulary import Vocabulary
 
 P = UPat(Ops.MAX,src=(UPat.var("x"),UPat.cvar("k")))
 
@@ -79,7 +79,7 @@ def test_bundled_seeds_reconstruct_and_replay():
 
 def test_end_to_end_cli(tmp_path):
     corpus,report=tmp_path/"corpus.json",tmp_path/"report.json"
-    module=[sys.executable,"-m","extra.rewrite_investigator"]
+    module=[sys.executable,"-m","extra.uop_investigator"]
     cmd=[*module,"fuzz","--rule","91","--dtype","weakint","--budget","16","--bundled","--corpus",str(corpus),"--report",str(report)]
     assert subprocess.run(cmd,capture_output=True,text=True).returncode==0
     data=json.loads(report.read_text())

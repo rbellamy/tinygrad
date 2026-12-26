@@ -17,7 +17,7 @@ COMMANDS = {
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__, prog="python -m extra.rewrite_investigator")
+    parser = argparse.ArgumentParser(description=__doc__, prog="python -m extra.uop_investigator")
     parser.add_argument("command",choices=COMMANDS,help="command (use COMMAND --help for options)")
     parser.add_argument("args",nargs=argparse.REMAINDER)
     if len(sys.argv)==1:

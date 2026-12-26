@@ -1,9 +1,9 @@
 """Controls for template discovery and guard search, independent of the chosen holdout."""
 from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
-from extra.rewrite_investigator.guards import Space, inadmissible, run
-from extra.rewrite_investigator.rules import validated
-from extra.rewrite_investigator.vocabulary import Miner, Vocabulary, bind, compare, template
+from extra.uop_investigator.guards import Space, inadmissible, run
+from extra.uop_investigator.rules import validated
+from extra.uop_investigator.vocabulary import Miner, Vocabulary, bind, compare, template
 
 
 def test_canonical_graphs_and_aliases() -> None:

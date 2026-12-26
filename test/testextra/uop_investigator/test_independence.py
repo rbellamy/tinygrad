@@ -3,11 +3,11 @@ import itertools, random
 import pytest
 from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
-from extra.rewrite_investigator.campaign import run, targets
-from extra.rewrite_investigator.guards import Space, contrasts
-from extra.rewrite_investigator.integer import ambiguous, assignments, evaluate, varies
-from extra.rewrite_investigator.oracle import compare
-from extra.rewrite_investigator.rules import action
+from extra.uop_investigator.campaign import run, targets
+from extra.uop_investigator.guards import Space, contrasts
+from extra.uop_investigator.integer import ambiguous, assignments, evaluate, varies
+from extra.uop_investigator.oracle import compare
+from extra.uop_investigator.rules import action
 
 P = UPat(Ops.MAX,src=(UPat.var("x"),UPat.cvar("k")))
 
@@ -63,7 +63,7 @@ def test_cold_campaign_detects_unseen_mutants(threshold):
         reports,_ = run(pm,selected,seeds=[37],budget=128,prior={},vocabulary=None,relations=False)
         rows = reports["groups"][selected[0].key]["runs"]["37"]
         assert "first" in rows["ordered"]
-        from extra.rewrite_investigator import read_uir
+        from extra.uop_investigator import read_uir
         failures = 0
         for ev in rows["evidence"]:
             root = read_uir(ev["uir"])
@@ -95,9 +95,9 @@ def test_identity_is_not_a_decline():
 
 
 def test_restored_axes_are_replay_only():
-    from extra.rewrite_investigator import read_uir
-    from extra.rewrite_investigator.corpus import Entry
-    from extra.rewrite_investigator.rules import validated
+    from extra.uop_investigator import read_uir
+    from extra.uop_investigator.corpus import Entry
+    from extra.uop_investigator.rules import validated
     pm = PatternMatcher([(P,lambda x,k:x.maximum(k)+0 if k.arg>=0 else None)])
     selected = targets(pm,"control",{Ops.MAX},[],["weakint"])
     # This compatible graph has a private axis option from a misleading historical source.
@@ -119,9 +119,9 @@ def test_restored_axes_are_replay_only():
 
 
 def test_native_slot_instantiation_and_roundtrip(monkeypatch):
-    from extra.rewrite_investigator import guards
-    from extra.rewrite_investigator.oracle import evidence
-    from extra.rewrite_investigator.rules import Trace, validated
+    from extra.uop_investigator import guards
+    from extra.uop_investigator.oracle import evidence
+    from extra.uop_investigator.rules import Trace, validated
 
     # The two unconstrained literal occurrences begin with the same interned
     # CONST. They must still be independent; both uses of x must remain tied.
@@ -147,3 +147,63 @@ def test_native_slot_instantiation_and_roundtrip(monkeypatch):
     result = guards.campaign(space,0,tracer,tracer,19,64,False,record=lambda u,s,o,text:evidence(u,s,o,0,uir=text))
     assert len(calls)==len(set(calls))==len(result["probes"])
     assert len(result["evidence"])==len(calls)
+
+
+def test_native_spec_is_a_structure_source_not_an_oracle(monkeypatch):
+    from extra.uop_investigator import domains
+    from extra.uop_investigator.rules import construct, validated
+    def forbidden(**kwargs): raise AssertionError("spec callback invoked during derivation")
+    spec = UPat(Ops.WHERE,src=(UPat(dtype=dtypes.bool),UPat(dtype=(dtypes.int8,dtypes.int16)),UPat(dtype=dtypes.int8)))
+    monkeypatch.setattr(domains,"spec_tensor",PatternMatcher([(spec,forbidden)]))
+    assert domains.signature(Ops.WHERE,dtypes.int32)==(dtypes.bool,dtypes.int8,dtypes.int8)
+    root = next(construct(UPat(Ops.WHERE),Ops.WHERE,dtypes.int32,0,False)).root
+    assert tuple(u.dtype for u in root.src)==(dtypes.bool,dtypes.int8,dtypes.int8)
+    assert root.dtype==dtypes.int8
+    validated(root)  # independent admission still uses the actual tensor spec
+
+
+def test_native_repetition_prefix_and_independent_alternatives():
+    # The first valid combination is neither "all first" nor "all last".
+    left = UPat.any(UPat(Ops.SINK),UPat.var("left"))
+    right = UPat.any(UPat.var("right"),UPat(Ops.SINK))
+    for pattern in (UPat(Ops.ADD,src=(left,right)),UPat(Ops.ADD,src=(UPat.var("left"),),allow_any_len=True),
+                    UPat(Ops.ADD,src=UPat()),UPat(Ops.WHERE,src=UPat())):
+        op = pattern.op[0]
+        space = Space(pattern,op)
+        assert pattern.match(space.base,{})
+        assert len(space.base.src)==(3 if op is Ops.WHERE else 2)
+        if op is Ops.WHERE: assert space.base.src[0].dtype==dtypes.bool
+        for point in itertools.islice(itertools.product(*(range(len(a.values)) for a in space.axes)),8):
+            root = space.build(point)
+            assert pattern.match(root,{})
+
+
+def test_native_binding_intersection_and_tied_subtree():
+    # A later literal restriction constrains the first wildcard occurrence.
+    p = UPat(Ops.ADD,src=(UPat.var("same"),UPat.cvar("same",arg=2)))
+    s = Space(p,Ops.ADD)
+    assert s.base.src[0] is s.base.src[1] is UOp.const(2)
+    assert not s.axes
+    # Named compound bindings share each internal slot, even an unnamed literal.
+    sub = UPat(Ops.MUL,src=(UPat.var("x"),UPat.cvar()),name="shared")
+    p = UPat(Ops.ADD,src=(sub,sub))
+    s = Space(p,Ops.ADD)
+    assert len(s.axes)==2
+    for point in itertools.islice(itertools.product(*(range(len(a.values)) for a in s.axes)),64):
+        root = s.build(point)
+        assert root.src[0] is root.src[1] and p.match(root,{})
+    with pytest.raises(ValueError,match="incompatible binding"):
+        Space(UPat(Ops.ADD,src=(UPat.cvar("x",arg=1),UPat.cvar("x",arg=2))),Ops.ADD)
+
+
+def test_native_fixed_prefix_outside_alu():
+    from extra.uop_investigator.domains import construct
+    from extra.uop_investigator.rules import validated
+    from extra.uop_investigator.oracle import supported
+    # No investigator opcode recipe for AFTER: the native target supplies the
+    # prefix and the tensor spec admits the scalar graph. The scalar oracle
+    # still correctly declines this effect-ordering domain.
+    pattern = UPat(Ops.AFTER,src=(UPat.var("value"),UPat.var("dependency")),allow_any_len=True)
+    root = next(construct(pattern,Ops.AFTER,dtypes.weakint,0,False)).root
+    assert pattern.match(root,{}) and validated(root)
+    assert not supported(root)

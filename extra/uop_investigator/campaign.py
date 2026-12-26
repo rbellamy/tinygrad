@@ -117,8 +117,6 @@ def run(pm: PatternMatcher, selected: list[Target], *, seeds: list[int], budget:
             space = domain(p,op,TYPES[t.dtype],vocabulary)
             if any(not a.values for a in space.axes): raise ValueError("empty construction axis")
             if not supported(space.base): raise ValueError("not in the scalar integer/boolean domain")
-            if not space.pattern.match(space.base,{}): raise ValueError("constructed root does not match")
-            validated(space.base)
         except Exception as exc:
             group["unsupported"] = f"{type(exc).__name__}: {str(exc)[:160]}"
             continue

@@ -11,7 +11,8 @@ from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, UPat
 from . import read_uir
 from .guards import Enrich, Observation, Point, Record, Space, campaign, change, contrast, hazards, proposals, random_codes
-from .rules import Row, Trace, at
+from .domains import at
+from .rules import Row, Trace
 
 
 @dataclass(frozen=True)

@@ -1,4 +1,4 @@
-"""Investigate native tinygrad rules on small graphs without installing generated code."""
+"""Investigate native UOp graphs, compiler behavior, specifications and execution."""
 from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable, Mapping

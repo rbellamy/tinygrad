@@ -6,7 +6,7 @@ from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops
 from .guards import Point, Space
 from .integer import cardinality, varies
-from .rules import at
+from .domains import at
 
 
 def relation_banks(space: Space, count: int=8) -> list[list[Point]]:

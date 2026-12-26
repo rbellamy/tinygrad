@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from tinygrad.uop.ops import Ops, UPat
 from tinygrad.codegen.multi import multi_pm
-from extra.rewrite_investigator import fuzz
+from extra.uop_investigator import fuzz
 
 
 @dataclass(frozen=True)
@@ -44,5 +44,5 @@ class TestFuzz(unittest.TestCase):
             fuzz.shrink(fuzz.Input("x","y",(1,)),lambda s:True,chunk=2,simpler=lambda x:[])
 
     def test_disabled_capture_does_not_patch_compiler(self):
-        with patch("extra.rewrite_investigator.fuzz.harvest",side_effect=AssertionError):
+        with patch("extra.uop_investigator.fuzz.harvest",side_effect=AssertionError):
             self.assertEqual(self.probe.observe("first",lambda:3,None),3)

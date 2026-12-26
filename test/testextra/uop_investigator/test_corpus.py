@@ -2,16 +2,16 @@ from pathlib import Path
 import pytest
 from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
-from extra.rewrite_investigator.corpus import Corpus, Curator, Entry, unique
-from extra.rewrite_investigator.shared import certify
-from extra.rewrite_investigator.rules import Trace
-from extra.rewrite_investigator.sampling import POLICIES, checked, make_space, search
+from extra.uop_investigator.corpus import Corpus, Curator, Entry, unique
+from extra.uop_investigator.shared import certify
+from extra.uop_investigator.rules import Trace
+from extra.uop_investigator.sampling import POLICIES, checked, make_space, search
 
 
 def test_snapshot_and_stale_writer(tmp_path: Path) -> None:
     name = tmp_path/"scratch"/"inputs.json"
     a,b = Corpus(name),Corpus(name)
-    a.data = Corpus(Path(__file__).resolve().parents[3] / "extra/rewrite_investigator/seeds/learned.json").data
+    a.data = Corpus(Path(__file__).resolve().parents[3] / "extra/uop_investigator/seeds/learned.json").data
     a.save()
     with pytest.raises(RuntimeError): b.save()
     assert not name.with_suffix(".json.lock").exists()
