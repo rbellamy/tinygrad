@@ -40,18 +40,14 @@ def samples(seed: int, rounds: int, draw: Callable[[random.Random,int],Iterable[
 def shrink(sample: S, fails: Callable[[S],bool], *, chunk: int, simpler: Callable[[Any],Iterable[Any]]) -> S:
   """Delete complete groups, then try domain-preserving replacements for each surviving element."""
   if chunk < 1 or not sample.values or len(sample.values)%chunk: raise ValueError("Expected complete groups")
+  def pick(options: Iterable[tuple]) -> S:
+    return next((s for xs in options if fails(s:=replace(sample,values=xs))),sample)
   while len(sample.values)>chunk:
-    shorter = (replace(sample,values=tuple(x for i,x in enumerate(sample.values) if i not in indices))
-         for indices in combinations(range(len(sample.values)),chunk))
-    found = next((s for s in shorter if fails(s)),None)
-    if found is None: break
-    sample = found
+    vals = sample.values
+    sample = pick(tuple(x for i,x in enumerate(vals) if i not in cut) for cut in combinations(range(len(vals)),chunk))
+    if sample.values is vals: break
   for i,x in enumerate(sample.values):
-    for value in simpler(x):
-      candidate = replace(sample,values=sample.values[:i]+(value,)+sample.values[i+1:])
-      if fails(candidate):
-        sample = candidate
-        break
+    sample = pick(sample.values[:i]+(v,)+sample.values[i+1:] for v in simpler(x))
   return sample
 
 @dataclass(frozen=True)

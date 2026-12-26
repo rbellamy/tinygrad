@@ -7,7 +7,7 @@ from tinygrad.uop.spec import spec_tensor, type_verify
 from extra.uop_investigator import roundtrip
 from extra.uop_investigator.domains import Unresolved, synthesize
 from extra.uop_investigator.guards import Space
-from extra.uop_investigator.sampling import make_space, POLICIES
+from extra.uop_investigator.guards import make_space, POLICIES
 
 
 def admit(p: UPat, root: UOp) -> None:
@@ -167,7 +167,7 @@ def test_fixed_native_literal_supplies_joint_value_constraints(anchor):
 def test_donor_pairs_use_same_projection_engine_without_callback_or_corpus_decisions():
     from extra.uop_investigator.corpus import Entry
     from extra.uop_investigator.campaign import admissible, domain
-    from extra.uop_investigator.relations import Fragments, propose
+    from extra.uop_investigator.vocabulary import Fragments, propose
     from extra.uop_investigator.rules import validated
     p = UPat(Ops.MAX,src=(UPat.var("x"),UPat.cvar("k")))
     space = domain(p,Ops.MAX,dtypes.weakint,None)

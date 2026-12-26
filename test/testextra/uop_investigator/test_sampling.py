@@ -2,7 +2,7 @@
 from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from extra.uop_investigator.guards import campaign
-from extra.uop_investigator.sampling import POLICIES, Trace, boundaries, checked, make_space, search
+from extra.uop_investigator.guards import POLICIES, Trace, boundaries, checked, make_space, search
 from extra.uop_investigator.rules import validated
 from extra.uop_investigator.corpus import Curator, unique
 
