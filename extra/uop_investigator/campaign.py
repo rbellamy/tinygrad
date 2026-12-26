@@ -11,13 +11,12 @@ from tinygrad.helpers import getenv
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from . import ROOT, SELECTABLE, read_uir, source
 from .corpus import Corpus, Curator, Entry, unique
-from .guards import Point, Space
-from .oracle import evidence, supported
-from .relations import proposals, relation_banks
+from .guards import Space
+from .oracle import certify, evidence, supported
+from .relations import Mutations
 from .rules import Row, Trace, validated
 from .sampling import POLICIES, make_space, search
-from .shared import certify, shared_inputs
-from .transfer import Fragments, transplant
+from .transfer import Fragments
 from .vocabulary import Miner, Vocabulary
 
 HERE = Path(__file__).resolve().parent
@@ -58,8 +57,8 @@ def targets(pm: PatternMatcher, stage: str, ops: set[Ops], ids: list[int], types
             for dt in types]
 
 
-def domain(p: UPat, op: Ops, dtype: DType, vocab: Vocabulary | None) -> Space:
-    return make_space(p,op,dtype,POLICIES["no_retain"],vocab,scalar=True)
+def domain(p: UPat, op: Ops, dtype: DType, vocab: Vocabulary | None, solutions: int=4) -> Space:
+    return make_space(p,op,dtype,POLICIES["no_retain"],vocab,scalar=True,solutions=solutions)
 
 
 def admissible(u: UOp) -> str | None:
@@ -99,9 +98,10 @@ def revision() -> str | None:
 
 def run(pm: PatternMatcher, selected: list[Target], *, seeds: list[int], budget: int, prior: dict[str,list[Entry]],
         vocabulary: Vocabulary | None, limit: int=4096, keep: int=32, relations: bool=True, transfer: bool=False,
-        mutate_replay: bool=False) -> tuple[Row,dict[str,list[Entry]]]:
+        mutate_replay: bool=False, solutions: int=4) -> tuple[Row,dict[str,list[Entry]]]:
     """All runs in a batch consume the same snapshot. No updates are visible to later seeds or rules."""
-    if budget<1 or keep<2 or limit<0 or not seeds or len(set(seeds))!=len(seeds): raise ValueError("invalid campaign configuration")
+    if budget<1 or not 1<=solutions<=16 or keep<2 or limit<0 or not seeds or len(set(seeds))!=len(seeds):
+        raise ValueError("invalid campaign configuration")
     full = Trace(pm,range(len(pm.patterns)))
     groups: dict[str,Row] = {}
     updates: dict[str,list[Entry]] = {}
@@ -114,14 +114,14 @@ def run(pm: PatternMatcher, selected: list[Target], *, seeds: list[int], budget:
         groups[t.key] = group
         alone = Trace(pm,[t.index])
         try:
-            space = domain(p,op,TYPES[t.dtype],vocabulary)
-            if any(not a.values for a in space.axes): raise ValueError("empty construction axis")
+            space = domain(p,op,TYPES[t.dtype],vocabulary,solutions)
+            if any(not a.values for c in space.charts for a in c.axes): raise ValueError("empty construction axis")
             if not supported(space.base): raise ValueError("not in the scalar integer/boolean domain")
         except Exception as exc:
             group["unsupported"] = f"{type(exc).__name__}: {str(exc)[:160]}"
             continue
         # Reuse typed, compatible fragments from other families only by explicit request.
-        donor_edits = []
+        fragments = None
         if transfer:
             donors = []
             for key,es in prior.items():
@@ -131,30 +131,22 @@ def run(pm: PatternMatcher, selected: list[Target], *, seeds: list[int], budget:
                         roots = [read_uir(g) for g in e.graphs]
                         if all(supported(u) and all(n.op is not op for n in u.toposort()) for u in roots): donors.append(e)
                     except (ValueError,KeyError,IndexError,TypeError,AssertionError,RuntimeError): continue
-            if donors: donor_edits = Fragments(donors,{op}).expand(space)
-        banks = relation_banks(space,64) if relations and len(space.axes)<=6 else []
-        shared = shared_inputs(space) if relations else []
-        fresh_sizes = tuple(len(a.values) for a in space.axes)
+            if donors: fragments = Fragments(donors,{op})
+        mutations = Mutations(space,relations,fragments)
         group["restored"] = dict(restore(space,entries))
-        group["fresh_sizes"] = fresh_sizes
-        search_sizes = tuple(len(a.values) for a in space.axes) if mutate_replay else fresh_sizes
+        group["fresh_sizes"] = mutations.sizes[0]
+        search_sizes = tuple(c.sizes for c in space.charts) if mutate_replay else mutations.sizes
         group["axes"] = [dict(paths=a.paths,size=len(a.values)) for a in space.axes]
+        if len(space.charts)>1:
+            group["charts"] = [dict(base=validated(c.base),axes=[dict(paths=a.paths,size=len(a.values)) for a in c.axes],fresh_sizes=sizes)
+                               for c,sizes in zip(space.charts,mutations.sizes)]
         group["space_size"] = space.size
         curator = Curator()
         pairs: list[Entry] = []
         for seed in seeds:
-            quota = budget//4
-            mutations: list[Point] = []
-            attempts = 0
-            if banks:
-                mutations,attempts = proposals(space,banks,seed,quota,admissible,active=op is Ops.WHERE)
-            mutations = list(dict.fromkeys([*shared,*mutations]))[:quota]
-            if donor_edits and len(mutations)<quota:
-                edits,_,n = transplant(space,donor_edits,seed,quota-len(mutations),admissible,sizes=fresh_sizes)
-                mutations.extend(edits)
-                attempts += n
+            points,attempts = mutations.propose(seed,budget,admissible,active=op is Ops.WHERE)
             label = f"live/{seed}"
-            result = search(space,t.index,alone,full,seed,budget,archive=(e.graphs for e in entries),mutations=mutations,
+            result = search(space,t.index,alone,full,seed,budget,archive=(e.graphs for e in entries),mutations=points,
                             check=admissible,record=lambda u,s,o,text:evidence(u,s,o,limit,uir=text),sizes=search_sizes)
             result["projection_attempts"] = attempts
             pairs.extend(curator.observe(space,result,label))
@@ -218,6 +210,7 @@ def main(argv: list[str] | None=None) -> int:
     selection(parser)
     parser.add_argument("--seed",type=int,action="append",help="Run seed (repeat for an independent batch)")
     parser.add_argument("--budget",type=int,default=128,help="Maximum accepted probes per target and seed; rejected attempts capped at 24x")
+    parser.add_argument("--solutions",type=int,default=4,help="Maximum structural solutions per target (1-16), sharing the probe budget")
     parser.add_argument("--oracle-limit",type=int,default=4096,help="Assignment cap per replacement; 0 disables value checks")
     parser.add_argument("--keep",type=int,default=32,help="Maximum unique graphs retained per target")
     parser.add_argument("--corpus",type=Path,help="Read and atomically refresh this local corpus; omitted means no persistent write")
@@ -237,7 +230,7 @@ def main(argv: list[str] | None=None) -> int:
         for t in selected: print(t.key,t.location)
         return 0
     seeds = args.seed or [19]
-    if args.budget<1 or args.keep<2 or args.oracle_limit<0 or len(set(seeds))!=len(seeds):
+    if args.budget<1 or not 1<=args.solutions<=16 or args.keep<2 or args.oracle_limit<0 or len(set(seeds))!=len(seeds):
         parser.error("need budget >=1, keep >=2, oracle-limit >=0 and distinct seeds")
     if args.report and (args.report.exists() or (args.corpus and args.report.resolve()==args.corpus.resolve())):
         parser.error("report must be a new file separate from the corpus")
@@ -250,14 +243,14 @@ def main(argv: list[str] | None=None) -> int:
                       else catalog(pm,{Ops[t.op] for t in selected}))
         vocab = Vocabulary(vocab_data,"combined") if vocab_data is not None else None
         report,updates = run(pm,selected,seeds=seeds,budget=args.budget,prior=snapshot,vocabulary=vocab,
-                             limit=args.oracle_limit,keep=args.keep,relations=args.relations,transfer=args.transfer,mutate_replay=args.mutate_replay)
+                             limit=args.oracle_limit,keep=args.keep,relations=args.relations,transfer=args.transfer,mutate_replay=args.mutate_replay,solutions=args.solutions)
     except (OSError,ValueError,KeyError,TypeError) as exc: parser.error(str(exc))
     summary = statistics(report)
     snapshot_hash = hashlib.sha256(json.dumps({k:[asdict(e) for e in v] for k,v in sorted(snapshot.items())},sort_keys=True).encode()).hexdigest()
     catalog_hash = hashlib.sha256(json.dumps(vocab_data,sort_keys=True).encode()).hexdigest()
     report.update(version=1, revision=revision(), input_corpus_sha256=snapshot_hash, vocabulary_sha256=catalog_hash,
                   upat_compile=bool(getenv("UPAT_COMPILE",1)), stage=args.stage,
-                  settings=dict(seeds=seeds,budget=args.budget,oracle_limit=args.oracle_limit,keep=args.keep,
+                  settings=dict(seeds=seeds,solutions=args.solutions,budget=args.budget,oracle_limit=args.oracle_limit,keep=args.keep,
                                 relations=args.relations,transfer=args.transfer,bundled=args.bundled,mutate_replay=args.mutate_replay,
                                 vocabulary="none" if args.no_vocabulary else "catalog" if args.catalog else "live-patterns"),summary=summary)
     counts = summary["counts"]

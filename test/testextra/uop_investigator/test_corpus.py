@@ -3,7 +3,7 @@ import pytest
 from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from extra.uop_investigator.corpus import Corpus, Curator, Entry, unique
-from extra.uop_investigator.shared import certify
+from extra.uop_investigator.oracle import certify
 from extra.uop_investigator.rules import Trace
 from extra.uop_investigator.sampling import POLICIES, checked, make_space, search
 

@@ -447,3 +447,125 @@ operate on one admitted structural witness per scalar target; the direct
 synthesizer likewise reports the first admitted witness. Enumerating
 multiple structural solutions under a shared sampling budget is a
 remaining direction for replacing more of that scaffolding.
+
+## Multi-solution synthesis under one probe budget
+
+Control: `tools/uop-synthesizer`, fork commit
+`6a39ddb24e190384db1e4f43e4cb19449ee5144c`. No changes to tinygrad's
+compiler, seed files, or dependency set.
+
+The structural solver yields admitted assignments under one 128-assignment
+limit. Each distinct template and its tied/free axes forms a chart. Identical
+witness roots need not encode identical charts: a literal required by one
+alternative can be a free value in another. The chart union shares one
+accepted-input limit, one 24x attempted-coordinate limit, and one mutation
+and replay quota. Exact duplicate UOps are rejected globally before dispatch.
+Within-chart scheduling, validation and contrast ranking are unchanged.
+A contrast is never inferred by comparing unrelated coordinates in two charts.
+The initial structural assignment retains seven eighths of fresh scheduling
+attempts while alternatives are available; the remaining attempts rotate
+among alternatives. Exhausted charts relinquish their share. The policy is
+bounded and does not guarantee complete constraint enumeration or optimal
+allocation. Native spec callbacks admit candidates procedurally, not
+symbolically. Overlapping chart domains can make a genuine value contrast
+unobserved if its common input was already credited to another chart; exact
+UIR replay is still independent of chart identity.
+
+The shared-cancellation and relation proposals and optional corpus fragment
+transfer are prepared by one mutation planner per target. Their fresh domains
+are frozen before restoring history, and the mutation projection attempts
+are capped across charts. The explicit replay quota and corpus format are
+unchanged. No history is visible to a cold run; the mutation vocabulary
+and bounded arithmetic profiles are still handwritten policies, not a
+complete solver for arbitrary tinygrad inputs.
+
+### Matched cold campaigns
+
+Same command and settings as the previous comparison (weakint/int8, seeds
+29 and 71, budget 128, oracle limit 256, no corpus, bundled data or transfer).
+The candidate uses the default four solutions, the control one.
+
+| Cohort | Targets | Exercised | Accepted probes control → multi | Ordered replace / decline / contrast targets control → multi |
+| --- | ---: | ---: | ---: | --- |
+| MAX | 28 | 22 | 5,632 → 5,632 | 17 / 12 / 7 → 19 / 12 / 7 |
+| ADD / MUL | 90 | 70 | 17,436 → 17,800 | 50 / 31 / 13 → 56 / 35 / 18 |
+| CMPEQ / CMPNE | 54 | 38 | 8,928 → 9,364 | 22 / 20 / 6 → 28 / 20 / 8 |
+| WHERE | 40 | 28 | 6,368 → 6,368 | 26 / 8 / 6 → 26 / 8 / 6 |
+| CMPLT / DIV / MOD | 98 | 76 | 18,404 → 18,480 | 55 / 48 / 27 → 61 / 48 / 28 |
+| Total | 310 | 234 | 56,768 → 57,644 | 170 / 119 / 59 → 190 / 123 / 67 |
+
+Both have 76 unsupported target groups. No (target, seed, phase, outcome)
+observation of replacement, decline, identity or contrast is lost; 125
+additional observations are reached. The candidate builds 382 charts across
+115 multi-chart targets and accepts 4,437 non-primary-chart probes. The
+accepted counts differ because the formerly exhausted single-chart domains
+can now provide more unique legal inputs within the **same maximum** probe
+budget. All 780 legacy guard/vocabulary target/seed/policy reports match
+exactly with `--solutions 1` (default for those ablations). All 614 bitwise
+structural UIR cases, coverage, literal exploration and traversal results
+match exactly. The candidate records 2,209,523 oracle assignments versus
+1,991,678; both have zero ambiguous inputs and zero monitored numerical
+discrepancies. Dispatch errors are 20 isolated / 0 ordered versus 44 isolated /
+25 ordered, not numerical oracle comparisons.
+
+The additional dispatch errors include two directly reproduced failure
+classes. Both examples pass `validated(u)` (native spec, scalar shape,
+UIR roundtrip) and fail `sym.rewrite(u)` without the investigator:
+
+```python
+from tinygrad.uop.symbolic import sym
+from extra.uop_investigator import read_uir
+from extra.uop_investigator.rules import validated
+
+for text in [
+  "%0 = cmpeq [] []",
+  "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[4 15] name=v1_9 addrspace=ALU\n"
+  "%1 = or %0 %0\n%2 = add 0 %1\n%3 = div %2 2",
+]:
+  u = read_uir(text)
+  validated(u)
+  try: sym.rewrite(u)
+  except Exception as e: print(type(e).__name__, str(e))
+```
+
+The empty operand comparison raises TypeError (missing self in stack);
+the nonzero denominator division raises ZeroDivisionError (integer modulo
+by zero). These are spec-admitted structural reproducers, not evidence of
+reachability from a public Tensor workload. No compiler fix is included.
+
+78 investigator tests plus 304 subtests pass in each UPat compilation mode,
+including new synthetic controls for different arities, same witness with
+different value domains, exact replay, global budget and exclusion of
+cross-chart contrasts. Core and tool Mypy and repository-wide Ruff pass.
+Both bundled seed blobs unchanged.
+
+### Code size
+
+Production Python modules 24 → 23; physical lines 3,491 → 3,617;
+nonblank lines 3,046 → 3,159; handwritten lines excluding blanks,
+standalone comments and docstrings 2,931 → 3,034 (+103, 3.5%).
+This is a bounded multi-solution capability addition and mutation-engine
+consolidation, not a net LOC reduction. No functionality was deleted to
+achieve a more attractive count. The remaining hand-designed scalar
+vocabulary and relation generation policies are candidates for future
+constraint-directed value synthesis.
+
+### Matched performance
+
+Repeat the previous alternating fresh-process MAX benchmarks on the final
+implementation, Python 3.11, DEV=CPU:LLVM, SPEC=1, CHECK_OOB=0,
+PYTHONHASHSEED=0, UPAT_COMPILE=1; no report writes or concurrent campaigns.
+The 16 common keys are the historically supported registrations 27, 46,
+52, 79, 96, 101, 115 and 124, each with weakint and int8.
+
+| Workload | Control seconds | Multi-solution seconds | Medians |
+| --- | --- | --- | --- |
+| Full MAX (5,632 probes) | 12.300, 11.222, 10.926 | 14.924, 10.890, 11.104 | 11.222 → 11.104 |
+| Common 16 MAX (4,096 probes) | 8.973, 9.811, 7.625 | 8.563, 9.187, 10.068 | 8.973 → 9.187 |
+
+Full MAX is 1.1% faster by median; common 16 is 2.4% slower. Trial variation
+is larger than these median differences. The probe counts are matched, not
+the exact witness or oracle workload: full MAX oracle assignments increased
+165,297 → 186,158, and common MAX 162,737 → 183,574. The common run also
+reaches an additional replacement target (13 → 14). All three common trials
+per implementation have identical summaries within that implementation.

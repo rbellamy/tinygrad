@@ -11,7 +11,7 @@ from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from . import SELECTABLE, source
-from .domains import Address, at, replace_at, synthesize
+from .domains import Address, Candidate, at, branching, replace_at, subpatterns, witnesses
 from .rules import Action, Row, Trace, action as action, dispatch_pair, select, validated
 
 Point = tuple[int,...]
@@ -44,15 +44,9 @@ class Axis:
     placeholder: UOp
 
 
-class Space:
-    """A tied binding is one coordinate, even if used in multiple places in the expression."""
-    def __init__(self, p: UPat, op: Ops, enrich: Enrich | None=None, *, prefer: DType | None=None, admit: Callable[[UOp],None] | None=None):
-        self.pattern = p
-        def accept(root: UOp) -> None:
-            if admit is not None: admit(root)
-            validated(root)
-            if not p.match(root,{}): raise ValueError("constructed root does not match")
-        candidate = synthesize(p,op,prefer,accept)
+class Chart:
+    """One constraint assignment and its tied value coordinates."""
+    def __init__(self, candidate: Candidate, enrich: Enrich | None):
         self.base = candidate.root
         slots: dict[object,Axis] = {}
         def visit(u: UOp, path: Address) -> UOp:
@@ -63,8 +57,7 @@ class Space:
                 key = pat.name if pat and pat.name else u if u.op is Ops.PARAM else canonical
                 if key not in slots:
                     options = atoms(len(slots),u.dtype,u.op is Ops.CONST)
-                    if enrich and u.op is Ops.PARAM:
-                        options = list(dict.fromkeys([*options,*enrich(len(slots),u.dtype)]))
+                    if enrich and u.op is Ops.PARAM: options = list(dict.fromkeys([*options,*enrich(len(slots),u.dtype)]))
                     slots[key] = Axis([],options,UOp.variable(f"__axis{len(slots)}",0,1,u.dtype))
                 slots[key].paths.append(path)
                 return slots[key].placeholder
@@ -72,21 +65,15 @@ class Space:
         self.template = visit(self.base,())
         self.axes = list(slots.values())
 
-    @classmethod
-    def literal(cls, p: UPat, root: UOp, path: Address, values: list[int]) -> Space:
-        space = cls.__new__(cls)
-        space.pattern,space.base = p,root
-        placeholder = UOp.variable("__literal_axis",0,1,at(root,path).dtype)
-        space.axes = [Axis([path],[UOp.const(v) for v in values],placeholder)]
-        space.template = replace_at(root,path,placeholder)
-        return space
+    @property
+    def sizes(self) -> Point: return tuple(len(a.values) for a in self.axes)
 
     @property
-    def size(self) -> int: return math.prod(len(a.values) for a in self.axes)
+    def size(self) -> int: return math.prod(self.sizes)
 
-    def decode(self, n: int, sizes: tuple[int,...] | None=None) -> Point:
+    def decode(self, n: int, sizes: Point | None=None) -> Point:
         result = []
-        for size in sizes if sizes is not None else tuple(len(a.values) for a in self.axes):
+        for size in self.sizes if sizes is None else sizes:
             n,v = divmod(n,size)
             result.append(v)
         return tuple(result)
@@ -98,6 +85,11 @@ class Space:
     def build(self, point: Point) -> UOp:
         return self.instantiate(a.values[i] for a,i in zip(self.axes,point,strict=True))
 
+    def put(self, j: int, v: UOp) -> int:
+        values = self.axes[j].values
+        if v not in values: values.append(v)
+        return values.index(v)
+
     def coordinates(self, root: UOp, extend: bool=False) -> Point:
         values = [at(root,a.paths[0]) for a in self.axes]
         if self.instantiate(values) is not root: raise ValueError("slot reconstruction changed graph")
@@ -105,9 +97,66 @@ class Space:
             for a,v in zip(self.axes,values,strict=True):
                 original = at(self.base,a.paths[0])
                 if original.dtype!=v.dtype or (original.op is Ops.CONST and v.op is not Ops.CONST): raise ValueError("slot incompatible")
-            for a,v in zip(self.axes,values,strict=True):
-                if v not in a.values: a.values.append(v)
+            return tuple(self.put(j,v) for j,v in enumerate(values))
         return tuple(a.values.index(v) for a,v in zip(self.axes,values,strict=True))
+
+
+class Space:
+    """A disjoint union of charts; a point identifies one structural assignment and its values."""
+    def __init__(self, p: UPat, op: Ops, enrich: Enrich | None=None, *, prefer: DType | None=None, admit: Callable[[UOp],None] | None=None,
+                 solutions: int=1):
+        self.pattern = p
+        self.charts: list[Chart] = []
+        def accept(root: UOp) -> None:
+            if admit is not None: admit(root)
+            validated(root)
+            if not p.match(root,{}): raise ValueError("constructed root does not match")
+        # Type defaults are fallbacks for a requested dtype, not additional structure.
+        # Explore native permutations, disjunctions, op/dtype choices and repetitions.
+        diverse = branching(p) or any(isinstance(t._in_src,UPat) or len(t.match_dtype or ())>1 for t in subpatterns(p))
+        for candidate in witnesses(p,op,prefer,accept):
+            chart = Chart(candidate,enrich)
+            if not any(c.template is chart.template and c.axes==chart.axes for c in self.charts):
+                self.charts.append(chart)
+            if len(self.charts)>=solutions or not diverse: break
+
+    @classmethod
+    def literal(cls, p: UPat, root: UOp, path: Address, values: list[int]) -> Space:
+        space = cls.__new__(cls)
+        chart = Chart.__new__(Chart)
+        space.pattern,space.charts = p,[chart]
+        chart.base = root
+        placeholder = UOp.variable("__literal_axis",0,1,at(root,path).dtype)
+        chart.axes = [Axis([path],[UOp.const(v) for v in values],placeholder)]
+        chart.template = replace_at(root,path,placeholder)
+        return space
+
+    @property
+    def base(self) -> UOp: return self.charts[0].base
+    @property
+    def template(self) -> UOp: return self.charts[0].template
+    @property
+    def axes(self) -> list[Axis]: return self.charts[0].axes
+    @property
+    def size(self) -> int: return sum(c.size for c in self.charts)
+    def split(self, pt: Point) -> tuple[int,Point]: return (pt[0],pt[1:]) if len(self.charts)>1 else (0,pt)
+    def pack(self, chart: int, pt: Point) -> Point: return (chart,*pt) if len(self.charts)>1 else pt
+    def decode(self, n: int, sizes: Point | None=None) -> Point:
+        if sizes is not None: return self.pack(0,self.charts[0].decode(n,sizes))
+        for i,c in enumerate(self.charts):
+            if n<c.size: return self.pack(i,c.decode(n))
+            n -= c.size
+        raise IndexError("point outside space")
+    def instantiate(self, values: Iterable[UOp]) -> UOp: return self.charts[0].instantiate(values)
+    def build(self, point: Point) -> UOp:
+        i,pt = self.split(point)
+        return self.charts[i].build(pt)
+    def coordinates(self, root: UOp, extend: bool=False) -> Point:
+        for expand in (False,True) if extend else (False,):
+            for i,c in enumerate(self.charts):
+                try: return self.pack(i,c.coordinates(root,expand))
+                except (ValueError,IndexError,KeyError,TypeError): continue
+        raise ValueError("graph outside synthesized charts")
 
 
 def hazards(u: UOp, *, signed: bool=False) -> tuple[str | None,bool]:
@@ -142,11 +191,17 @@ def change(point: Point, axis: int, value: int) -> Point:
 
 
 def contrast(space: Space, a: Point, b: Point) -> tuple[int,int,int] | None:
-    """Sort by adjacent or closer integers, then one changed interval endpoint, then any single-slot edit."""
+    i,a = space.split(a)
+    k,b = space.split(b)
+    return local_contrast(space.charts[i],a,b) if i==k else None
+
+
+def local_contrast(chart: Chart, a: Point, b: Point) -> tuple[int,int,int] | None:
+    """Adjacent integers, one changed interval endpoint, then any single-coordinate edit."""
     diff = [j for j,(x,y) in enumerate(zip(a,b,strict=True)) if x!=y]
     if len(diff)!=1: return None
     j = diff[0]
-    x,y = (space.axes[j].values[p[j]] for p in (a,b))
+    x,y = (chart.axes[j].values[p[j]] for p in (a,b))
     if x.op==y.op==Ops.CONST and type(x.arg) is int and type(y.arg) is int: return 0,abs(x.arg-y.arg),j
     if x.op==y.op==Ops.PARAM and (x.vmin==y.vmin or x.vmax==y.vmax): return 1,int(abs(x.vmin-y.vmin)+abs(x.vmax-y.vmax)),j
     return 2,0,j
@@ -159,8 +214,9 @@ def contrasts(space: Space, points: list[Point], labels: Sequence[str]) -> Itera
         if label not in ("replace","decline"): continue
         other = "decline" if label=="replace" else "replace"
         matches = []
-        for axis in range(len(point)):
-            projection = (axis,point[:axis],point[axis+1:])
+        chart,local = space.split(point)
+        for axis in range(len(local)):
+            projection = (chart,axis,local[:axis],local[axis+1:])
             for k in buckets.get((other,*projection),[]):
                 if (rank:=contrast(space,point,points[k])) is not None: matches.append((k,rank))
             buckets.setdefault((label,*projection),[]).append(j)
@@ -176,6 +232,7 @@ def report(space: Space, rows: list[Observation], ordered: bool) -> Row:
         best = rank
         out.setdefault("first",n+1)
         pos,neg = (n,m) if labels[n]=="replace" else (m,n)
+        if len(space.charts)>1: out["chart"] = space.split(rows[pos].point)[0]
         out.update(axis=rank[2],kind=("integer","bound","slot")[rank[0]],distance=rank[1] if rank[0]!=2 else None,replace=pos,decline=neg)
     return out
 
@@ -256,12 +313,13 @@ def campaign(space: Space, index: int, alone: Trace, full: Trace, seed: int, bud
     result = ProbeResult(inputs,tried=len(tried),rejected=dict(reject),errors=errors,
                          isolated=report(space,rows,False),ordered=report(space,rows,True),
                   probes=[[r.point,r.isolated,r.ordered,r.winner] for r in rows])
+    if len(space.charts)>1: result["chart_probes"] = dict(Counter(space.split(r.point)[0] for r in rows))
     if record is not None: result["evidence"] = evidence
     return result
 
 
 def studies(pm: PatternMatcher, ids: list[int], seeds: list[int], budget: int, arms: Mapping[str,tuple[Enrich | None,bool]],
-            *, vocabulary: bool=False) -> Row:
+            *, vocabulary: bool=False, solutions: int=1) -> Row:
     results: Row = {}
     full = Trace(pm,range(len(pm.patterns)))
     for index in ids:
@@ -269,7 +327,7 @@ def studies(pm: PatternMatcher, ids: list[int], seeds: list[int], budget: int, a
         for op in sorted(p.op or (),key=lambda x:x.name):
             group = results[f"{index}/{op.name}"] = dict(axes={},runs={}) if vocabulary else dict(source=source(p),runs={})
             for name,(enrich,guided) in arms.items():
-                try: space = Space(p,op,enrich)
+                try: space = Space(p,op,enrich,solutions=solutions)
                 except Exception as e:
                     error = f"{type(e).__name__} {str(e)[:160]}"
                     if vocabulary: group.setdefault("unsupported",{})[name] = error
@@ -285,8 +343,8 @@ def studies(pm: PatternMatcher, ids: list[int], seeds: list[int], budget: int, a
     return results
 
 
-def run(pm: PatternMatcher, ids: list[int], seeds: list[int], budget: int) -> Row:
-    return studies(pm,ids,seeds,budget,{"uniform":(None,False),"guided":(None,True)})
+def run(pm: PatternMatcher, ids: list[int], seeds: list[int], budget: int, solutions: int=1) -> Row:
+    return studies(pm,ids,seeds,budget,{"uniform":(None,False),"guided":(None,True)},solutions=solutions)
 
 
 def main(vocabulary: bool=False) -> None:
@@ -302,6 +360,7 @@ def main(vocabulary: bool=False) -> None:
         action.add_argument("--catalog",type=Path,help="compare graph vocabularies from a saved catalog")
     parser.add_argument("--seeds",type=int,nargs="+",default=[19,47,83])
     parser.add_argument("--budget",type=int,default=128)
+    parser.add_argument("--solutions",type=int,default=1)
     parser.add_argument("--save",type=Path)
     args = parser.parse_args()
     ops = {Ops[n] for n in args.ops or []}
@@ -313,9 +372,10 @@ def main(vocabulary: bool=False) -> None:
     pm = SELECTABLE[args.stage]
     ids = select(pm,ops) if ops else args.rule or []
     if args.rule: ids = [i for i in ids if i in args.rule]
-    if args.budget<1 or not ids or (args.rule and set(ids)!=set(args.rule)) or any(i<0 or i>=len(pm.patterns) for i in ids):
+    if args.budget<1 or args.solutions<1 or not ids or (args.rule and set(ids)!=set(args.rule)) or any(i<0 or i>=len(pm.patterns) for i in ids):
         parser.error("invalid budget or registration")
-    data = compare(pm,ids,json.loads(args.catalog.read_text()),args.seeds,args.budget) if vocabulary else run(pm,ids,args.seeds,args.budget)
+    data = (compare(pm,ids,json.loads(args.catalog.read_text()),args.seeds,args.budget,args.solutions) if vocabulary
+            else run(pm,ids,args.seeds,args.budget,args.solutions))
     if args.save: args.save.write_text(json.dumps(dict(stage=args.stage,budget=args.budget,groups=data),separators=(",",":"))+"\n")
     for key,g in data.items():
         print(key,g.get("unsupported",""))

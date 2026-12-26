@@ -118,8 +118,9 @@ class Vocabulary:
         return tuple(additions)
 
 
-def compare(pm: PatternMatcher, ids: list[int], catalog: Row, seeds: list[int], budget: int) -> Row:
-    return studies(pm,ids,seeds,budget,{name:(None if name=="fixed" else Vocabulary(catalog,name),True) for name in ARMS},vocabulary=True)
+def compare(pm: PatternMatcher, ids: list[int], catalog: Row, seeds: list[int], budget: int, solutions: int=1) -> Row:
+    return studies(pm,ids,seeds,budget,{name:(None if name=="fixed" else Vocabulary(catalog,name),True) for name in ARMS},
+                   vocabulary=True,solutions=solutions)
 
 
 def main() -> None: study_main(vocabulary=True)
