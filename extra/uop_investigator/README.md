@@ -24,7 +24,12 @@ python -m extra.uop_investigator fuzz --ops WHERE --dtype weakint --budget 128 \
   --corpus /tmp/where-corpus.json --report /tmp/where-second.json
 ```
 
-Without `--corpus` or `--bundled`, the campaign starts cold and makes no persistent writes. `--bundled` imports missing keys only from the checked-in automatically learned seeds. A corpus file is explicit; there is no hidden global cache. Use `--read-only` to compare policies against an immutable snapshot, and `--transfer` to project typed subgraphs from other opcode families. Cross-family transfer is opt-in: it did not add new distinctions in our held-out WHERE study. Restored same-target values are replay-only by default; use `--mutate-replay` to deliberately include them in fresh search. For a control without learned inputs, mined fragments, or relation proposals, omit both corpus options and use `--no-vocabulary --no-relations`. See [the architecture and independence audit](AUDIT.md).
+Without `--corpus` or `--bundled`, each campaign starts cold. It reads and writes no saved examples.
+`--bundled` fills missing target keys from [480 UIR graphs](seeds/learned.json) retained by earlier
+searches. It replays those inputs against the current matcher and checks their results again.
+Pass `--corpus PATH` to keep examples between processes. A requested report is separate from this file.
+
+Use `--read-only` to compare policies against an immutable snapshot, and `--transfer` to project typed subgraphs from other opcode families. Cross-family transfer is opt-in: it did not add new distinctions in our held-out WHERE study. Restored same-target values are replay-only by default; use `--mutate-replay` to deliberately include them in fresh search. For a control without learned inputs, mined fragments, or relation proposals, omit both corpus options and use `--no-vocabulary --no-relations`. See [the architecture and independence audit](AUDIT.md).
 
 ### Reproduce a finding
 
@@ -151,7 +156,7 @@ The budget applies independently to every target and seed. Each admitted input i
 
 A contrast requires a one-coordinate edit and an actual ordered replacement/decline pair, not an earlier winner. Reports count replacements, declines, contrasts, unsupported targets, rejections, exhausted probes and dispatch errors separately. A rule can have multiple distinct guard boundaries; the generic contrast count is not a claim of complete callback branch coverage.
 
-The finite oracle checks integer and Boolean root replacements using independent Python arithmetic across the input's bounded parameter domain, up to `--oracle-limit` assignments per replacement (default 4096). It distinguishes equal, mismatch, unsupported, unchecked, ambiguous-binding, identity, no replacement and output validation/typing failures. Distinct parameter nodes with the same binding name or slot are not treated as independent coordinates: such inputs retain structural coverage but cannot earn semantic equality credit. A bound variable uses its declared value. An undefined assignment does not stop the search for a discrepancy in other assignments. Values are not compared by the compiler under test. It does not prove equivalence outside the checked domain; it does not model arbitrary UOps or independently prove tinygrad's verifier. The assignment count counts both paths, including shared outcomes. An isolated callback may be inapplicable when earlier rules normally win, so its error is kept separate from the ordered result.
+The finite oracle checks integer and Boolean root replacements using independent Python arithmetic across the input's bounded parameter domain, up to `--oracle-limit` assignments per replacement (default 4096). It distinguishes equal, mismatch, unsupported, unchecked, ambiguous-binding, identity, no replacement and output validation/typing failures. Distinct parameter nodes with the same binding name or slot are not treated as independent coordinates: such inputs retain structural coverage but cannot earn semantic equality credit. A bound variable uses its declared value. If an intermediate leaves the declared signed range, including `weakint`, the checker withholds equality credit. An undefined assignment does not stop the search for a discrepancy in other assignments. Values are not compared by the compiler under test. It does not prove equivalence outside the checked domain; it does not model arbitrary UOps or independently prove tinygrad's verifier. The assignment count counts both paths, including shared outcomes. An isolated callback may be inapplicable when earlier rules normally win, so its error is kept separate from the ordered result.
 
 ### Persistence
 
@@ -216,9 +221,15 @@ replayed independently of the prefix policy. `corpus.Curator` is the only
 retention policy. The `guards` and `vocabulary` commands share their study
 runner and include concrete contrast UIR under `witnesses` in saved reports.
 The literal sweep in `rules --explore` uses the same loop with a single axis.
-Accepted input graphs are held only for the current run, then released after
-recording or curation. The scheduler's shape memoization is local to a single
-search; it carries neither outcomes nor graph choices to another run.
+Search rankings and outcomes are local to a run. Canonical UIR round trips and
+topology lookups each cache at most 4,096 entries in memory. They can hold graphs
+until eviction or process exit. Neither cache supplies examples to a new search.
+
+The package entry point still exposes all ten commands. Code importing internal
+helpers can find graph inspection in `__main__`, campaign replay in `campaign`,
+graph probes in the package and workload construction in `pipeline`.
+See the [measured comparison](../../test/testextra/uop_investigator/CONSOLIDATION.md)
+for the union of the two v1 baselines and the differences by seed.
 
 ### Interpreting inspection signals
 

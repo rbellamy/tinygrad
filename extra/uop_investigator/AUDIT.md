@@ -787,3 +787,23 @@ both value-domain versions against the same compiler. It supersedes the aggregat
 coverage interpretation above. It records actual winners, independent arithmetic,
 unit boundaries, graph traversal, mutation sensitivity, failure signatures and updated
 timing samples. All evaluation code lives under the test tree.
+
+## Consolidation against the v1 union
+
+The solver now returns the source paths of each free binding alongside its UOp.
+The sampler uses those paths directly. Distinct variables that happen to start
+at the same interned constant remain independent, while repeated names share
+one edit. Search, literal sweeps and replay use the same dispatch evidence.
+The curator and the report consume the same contrast pairs. Replayed graphs
+must survive a canonical UIR round trip.
+
+The scalar search spends more of its existing budget on fresh inputs. It uses
+native algebraic identities, interval relations and shared predicate controls
+to expose masking and arithmetic edge cases. The evaluator and its example
+failures stay outside search. The independent comparison has informed the
+design, so v1 now measures regression coverage.
+
+The implementation fell from 22 to 18 modules and from 3,032 to 2,599
+handwritten lines. This leaves 477 lines above the 30% target. See the
+[comparison and reproduction steps](../../test/testextra/uop_investigator/CONSOLIDATION.md)
+for timing, coverage by configuration, and the remaining gaps.
