@@ -11,7 +11,8 @@ from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from . import SELECTABLE, source
-from .rules import Action, Address, Row, Trace, action as action, at, construct, dispatch_pair, hint, replace_at, select, validated
+from .domains import Address, at, branching, construct, hint, replace_at
+from .rules import Action, Row, Trace, action as action, dispatch_pair, select, validated
 
 Point = tuple[int,...]
 Enrich = Callable[[int,DType],Iterable[UOp]]
@@ -48,12 +49,27 @@ class Space:
     def __init__(self, p: UPat, op: Ops, enrich: Enrich | None=None, *, prefer: DType | None=None):
         self.pattern = p
         dt = hint(p) or dtypes.weakint
-        self.base = next(construct(p,op,dt,int(p.src is not None),False,prefer=prefer)).root
+        types = tuple(dict.fromkeys((dt,hint(p,prefer=prefer) or prefer or dt,prefer or dt,dtypes.weakint)))
+        failures = []
+        seen: set[UOp] = set()
+        for variant,reverse,dtype in ((v,r,t) for v in range(16 if branching(p) else 1) for r in (False,True) for t in types):
+            try:
+                candidate = next(construct(p,op,dtype,int(p.src is not None),reverse,prefer=prefer,variant=variant))
+                if candidate.root in seen: continue
+                seen.add(candidate.root)
+                validated(candidate.root)
+                if not p.match(candidate.root,{}): raise ValueError("constructed root does not match")
+                break
+            except (ArithmeticError,ValueError,RuntimeError,AssertionError,KeyError,TypeError) as e: failures.append(e)
+        else: raise failures[0]
+        self.base = candidate.root
         slots: dict[object,Axis] = {}
-        def visit(u: UOp, pat: UPat | None, path: Address) -> UOp:
+        def visit(u: UOp, path: Address) -> UOp:
+            canonical = next((candidate.aliases[path[:i]]+path[i:] for i in range(len(path),-1,-1) if path[:i] in candidate.aliases),path)
+            pat = candidate.patterns.get(canonical)
             if u.op in (Ops.PARAM,Ops.CONST):
                 if pat and pat.arg is not None: return u
-                key = pat.name if pat and pat.name else u if u.op is Ops.PARAM else path
+                key = pat.name if pat and pat.name else u if u.op is Ops.PARAM else canonical
                 if key not in slots:
                     options = atoms(len(slots),u.dtype,u.op is Ops.CONST)
                     if enrich and u.op is Ops.PARAM:
@@ -61,10 +77,8 @@ class Space:
                     slots[key] = Axis([],options,UOp.variable(f"__axis{len(slots)}",0,1,u.dtype))
                 slots[key].paths.append(path)
                 return slots[key].placeholder
-            children = pat.src[0] if pat and pat.src else (None,)*len(u.src)
-            src = tuple(visit(node,child,path+(j,)) for j,(node,child) in enumerate(zip(u.src,children)))
-            return u.replace(src=src+u.src[len(src):])
-        self.template = visit(self.base,p,())
+            return u.replace(src=tuple(visit(node,path+(j,)) for j,node in enumerate(u.src)))
+        self.template = visit(self.base,())
         self.axes = list(slots.values())
 
     @classmethod

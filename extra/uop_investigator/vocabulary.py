@@ -1,14 +1,14 @@
 """Discover reusable scalar UOp fragments and compare them with the fixed guard-search vocabulary."""
 from __future__ import annotations
 from collections import Counter
-from collections.abc import Iterator
 from functools import lru_cache
 from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from . import SELECTABLE, read_uir
+from .domains import construct, hint, subpatterns
 from .guards import BOUNDS, atoms, bounded_param, inadmissible, main as study_main, studies
-from .rules import Row, construct, hint, validated
+from .rules import Row, validated
 
 # Keep only binary integer operations whose input domains we can check. No harvested memory access survives.
 BINARY = {Ops.ADD,Ops.MUL,Ops.MAX,Ops.DIV,Ops.MOD,Ops.TRUNCDIV,Ops.TRUNCMOD,Ops.AND,Ops.OR,Ops.XOR}
@@ -30,12 +30,6 @@ def template(root: UOp, depth: int) -> UOp | None:
     if root.op not in BINARY or len(root.src)!=2 or root.dtype not in dtypes.ints+(dtypes.weakint,): return None
     expr = cut(root,depth)
     return expr if 1<=len(params)<=2 else None
-
-
-def subpatterns(p: UPat) -> Iterator[UPat]:
-    yield p
-    if p.strict_length:
-        for child in p.src[0]: yield from subpatterns(child)
 
 
 class Miner:

@@ -1,17 +1,17 @@
-# Native rewrite investigator
+# UOp investigator
 
-Investigate a tinygrad UOp, UPat or registered matcher. Generate verified scalar inputs, find real callback decision boundaries, preserve useful UIR, and replay findings against the compiler that is actually checked out.
+Investigate a tinygrad UOp, UPat, native specification, registered matcher, or compiler workload. Generate verified inputs, study callback decisions and graph changes, check values against independent references, observe actual device execution, and preserve replayable UIR. The previous `extra.rewrite_investigator` module is now `extra.uop_investigator`; corpus and campaign report formats are unchanged.
 
 This is a developer tool under `extra/`, not a compiler pass. It installs no matcher, introduces no runtime dependency, and does not modify tinygrad. Run from the repository root with Python 3.11 or newer.
 
 ## Quick start
 
 ```sh
-python -m extra.rewrite_investigator
-python -m extra.rewrite_investigator inspect AFTER --list-cases
-python -m extra.rewrite_investigator inspect --rule inline:1 --case deps/1/1
-python -m extra.rewrite_investigator fuzz --ops WHERE --dtype weakint --list
-python -m extra.rewrite_investigator fuzz --ops WHERE --dtype weakint --budget 128 \
+python -m extra.uop_investigator
+python -m extra.uop_investigator inspect AFTER --list-cases
+python -m extra.uop_investigator inspect --rule inline:1 --case deps/1/1
+python -m extra.uop_investigator fuzz --ops WHERE --dtype weakint --list
+python -m extra.uop_investigator fuzz --ops WHERE --dtype weakint --budget 128 \
   --seed 19 --seed 47 --seed 83 --bundled \
   --corpus /tmp/where-corpus.json --report /tmp/where-first.json
 ```
@@ -19,7 +19,7 @@ python -m extra.rewrite_investigator fuzz --ops WHERE --dtype weakint --budget 1
 Start a second **process** with the same corpus, new seeds, and a new report path. The second run uses the retained examples, but always dispatches them again.
 
 ```sh
-python -m extra.rewrite_investigator fuzz --ops WHERE --dtype weakint --budget 128 \
+python -m extra.uop_investigator fuzz --ops WHERE --dtype weakint --budget 128 \
   --seed 113 --seed 137 --seed 173 \
   --corpus /tmp/where-corpus.json --report /tmp/where-second.json
 ```
@@ -31,15 +31,15 @@ Without `--corpus` or `--bundled`, the campaign starts cold and makes no persist
 A report includes the complete input UIR, the isolated and ordered replacement UIR, the selected stage and registration fingerprint, each decision, the winning registration, and an independent bounded scalar comparison. Coordinates are useful only within their report's space. UIR is the portable representation.
 
 ```sh
-python -m extra.rewrite_investigator fuzz --rule 91 --dtype weakint --list
+python -m extra.uop_investigator fuzz --rule 91 --dtype weakint --list
 
 # Use an exact target key printed by --list or present in the report's groups.
-python -m extra.rewrite_investigator replay /tmp/where-first.json \
+python -m extra.uop_investigator replay /tmp/where-first.json \
   --target symbolic/91/WHERE/weakint/ddcfea015c34a5c9 --seed 19 --probe 0
 
 # Inspect a standalone, trusted UIR graph through the full matcher in both orders.
-python -m extra.rewrite_investigator inspect --uir graph.uir --pass symbolic
-python -m extra.rewrite_investigator inspect --uir graph.uir --pass symbolic --repro
+python -m extra.uop_investigator inspect --uir graph.uir --pass symbolic
+python -m extra.uop_investigator inspect --uir graph.uir --pass symbolic --repro
 ```
 
 Replay recomputes the decisions and scalar checks. It refuses an index whose structural pattern no longer matches. The `inspect --repro` route emits Python using only native tinygrad, suitable for reducing a proposed regression to a standalone test.
@@ -56,7 +56,32 @@ Replay recomputes the decisions and scalar checks. It refuses an index whose str
 | `vocabulary` | Mine typed fragments from registered patterns and named compiler workloads; compare vocabulary policies. |
 | `primitives`, `comparisons`, `partition` | Property campaigns using actual Tensor execution, independent references, captured preparation graphs, and reduced witnesses. |
 
-Typed scalar campaigns, root replay and graph inspection run with no NumPy or device compiler, including `python3.11 -B -S -m extra.rewrite_investigator fuzz ...`. The optional workload and property modes need the usual tinygrad test/runtime dependencies and a supported device (tested on CPU LLVM).
+Typed scalar campaigns, root replay and graph inspection run with no NumPy or device compiler, including `python3.11 -B -S -m extra.uop_investigator fuzz ...`. The optional workload and property modes need the usual tinygrad test/runtime dependencies and a supported device (tested on CPU LLVM).
+
+### Native structural derivations
+
+`domains.construct` is the common structural input generator for rule plans,
+scalar search spaces and pattern-vocabulary mining. It reads live UPat opcode,
+dtype, argument, name, source-permutation, disjunction and repetition
+constraints. Native GroupOp arities and fixed/prefix source constraints in
+`spec_tensor` and the target supply the source layout, including constrained
+operand dtypes. Repeated mandatory leaf bindings intersect their constraints;
+a repeated compound binding shares its internal search coordinates. The graph
+is assembled with native UOp constructors, not a parallel IR.
+
+Construction uses these structural suggestions without reading callback
+source, invoking the target callback or trusting historical decisions.
+The verifier still checks the concrete graph; the independent scalar oracle
+and device checks are separate from both generation and the verifier. The
+rule-plan predictor is scored against native matching **after** generating
+the plan. A spec callback is a procedural predicate, not an invertible grammar.
+The generator tries at most 16 mixed-radix structural choices, both source
+orders and a bounded set of type defaults; unsupported targets remain
+explicit. Native argument constructors are still required for constants,
+parameters, ranges and type-argument operations. Other operations can be
+constructed when their native source layout and argument are available.
+A valid structural witness outside the integer/Boolean scalar oracle is
+not credited as semantic coverage.
 
 ### Coverage and budget
 
@@ -100,8 +125,8 @@ Unsupported domains are not failures when other selected targets were exercised.
 ```python
 from tinygrad import UOp
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
-from extra.rewrite_investigator import Case, investigate
-from extra.rewrite_investigator.campaign import run, targets
+from extra.uop_investigator import Case, investigate
+from extra.uop_investigator.campaign import run, targets
 
 x = UOp.const(3)
 p = UPat(Ops.ADD, src=(UPat.var("x"), UPat.var("x")))
@@ -120,10 +145,10 @@ The generic graph investigator accepts a native UOp, Ops, UPat or opcode name; a
 
 ```sh
 export PYTHONPATH=. DEV=CPU:LLVM SPEC=1 CHECK_OOB=0 PYTHONHASHSEED=0
-UPAT_COMPILE=1 python -m pytest -q test/testextra/rewrite_investigator
-UPAT_COMPILE=0 python -m pytest -q test/testextra/rewrite_investigator
-python -m mypy extra/rewrite_investigator --follow-imports=silent
-python -m ruff check extra/rewrite_investigator/*.py test/testextra/rewrite_investigator/*.py
+UPAT_COMPILE=1 python -m pytest -q test/testextra/uop_investigator
+UPAT_COMPILE=0 python -m pytest -q test/testextra/uop_investigator
+python -m mypy extra/uop_investigator --follow-imports=silent
+python -m ruff check extra/uop_investigator/*.py test/testextra/uop_investigator/*.py
 ```
 
 The synthetic tests detect intentionally wrong rewrites, stale writers, bad corpus data, missing inputs, unsupported graphs, shadowed callback errors, and decision drift. The CMPLT/DIV/MOD regression verifies all 19 exact historical pairs within the first ten probes of each target on three seeds. The WHERE regression independently scores the ten previously established branch-feasible contrasts over the replay prefix on six seeds. Historical experiments remain in their original fork branches. Neither changes the compiler source. Device and compiler-graph observations use scoped in-process hooks and check replay against native execution.

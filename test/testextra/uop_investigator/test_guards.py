@@ -1,7 +1,7 @@
 """Controls for the guard search without the held-out matcher family."""
 from tinygrad import UOp
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
-from extra.rewrite_investigator.guards import Observation, Space, contrast, inadmissible, report, run
+from extra.uop_investigator.guards import Observation, Space, contrast, inadmissible, report, run
 
 P = UPat(Ops.ADD,src=(UPat.var("x"),UPat.cvar("k")))
 

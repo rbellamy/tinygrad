@@ -3,23 +3,18 @@ from __future__ import annotations
 import argparse, inspect, json
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass
 from itertools import product
 from pathlib import Path
 from typing import Any, Literal
 
 from tinygrad import UOp, dtypes
-from tinygrad.dtype import DType
-from tinygrad.uop.ops import AxisType, GroupOp, Ops, PatternMatcher, UPat, graph_rewrite
+from tinygrad.uop.ops import GroupOp, Ops, PatternMatcher, UPat, graph_rewrite
 from tinygrad.uop.spec import spec_tensor, type_verify
 from . import SELECTABLE, read_uir, roundtrip, source, watch_graph
-from .domains import arity
+from .domains import Address, PROFILES, branching, construct as construct, hint as hint
 
 BITWISE = {Ops.AND, Ops.OR, Ops.XOR, Ops.SHL, Ops.SHR}
-# Values for unconstrained constants, including small boundaries and priority collisions. Also try constant wildcard leaves.
-PROFILES = ((0,1), (1,1), (2,1), (3,1), (3,0), (7,3), (15,2), (1,0))
 Row = dict[str, Any]
-Address = tuple[int, ...]
 Action = Literal["replace","decline","identity","skipped","error"]
 
 
@@ -30,98 +25,6 @@ def action(trace: Row, index: int) -> Action:
 
 def select(pm: PatternMatcher, ops: set[Ops]) -> list[int]:
     return [i for i,(p,_) in enumerate(pm.patterns) if p.op and set(p.op)<=ops]
-
-
-def hint(p: UPat) -> DType | None:
-    if p.match_dtype: return p.match_dtype[0]
-    if p.op and p.op[0] in GroupOp.Comparison: return dtypes.bool
-    if p.strict_length and p.op != (Ops.CAST,):
-        children = p.src[0][1:] if p.op==(Ops.WHERE,) else p.src[0]
-        return next((t for child in children if (t:=hint(child)) is not None),None)
-    return None
-
-
-def param(i: int, dtype: DType) -> UOp:
-    return UOp.variable(f"v{i}",0,15) if dtype == dtypes.weakint else UOp.param(i,dtype,())
-
-
-def at(root: UOp, path: Address) -> UOp:
-    for j in path: root = root.src[j]
-    return root
-
-
-def replace_at(node: UOp, path: Address, new: UOp) -> UOp:
-    if not path: return new
-    return node.replace(src=tuple(replace_at(c,path[1:],new) if j==path[0] else c for j,c in enumerate(node.src)))
-
-
-@dataclass(frozen=True)
-class Candidate:
-    root: UOp
-    expect: bool
-    reason: str
-
-
-def construct(pattern: UPat, op: Ops, dtype: DType, profile: int, reverse: bool, *, prefer: DType | None=None) -> Iterator[Candidate]:
-    """Choose one derivation. Repeated pattern names share a UOp, but mutations edit a single occurrence."""
-    names: dict[str,UOp] = {}
-    edits: list[tuple[Address,str,UOp]] = []
-    values = iter(PROFILES[profile])
-    slots = iter(range(100))
-    def build(p: UPat, dt: DType, path: Address) -> UOp:
-        # Use one extent for a RANGE whose pattern accepts a repeated source.
-        if p.op==(Ops.RANGE,) and p.src and not p.strict_length and not p.is_any and not p.required_len:
-            end = build(next(iter(p.src[0])),dtypes.weakint,path+(0,))
-            r = UOp.range(end,next(slots),AxisType.LOOP)
-            if p.name: names[p.name] = r
-            return r
-        if p.is_any or (p.src is not None and not p.strict_length): raise ValueError("unsupported alternative or variable arity")
-        if p.match_dtype: dt = prefer if prefer is not None and prefer in p.match_dtype else p.match_dtype[0]
-        if p.name and p.name in names:
-            edits.append((path,"unbind",param(100,dt)))
-            return names[p.name]
-        kind = op if not path else p.op[0] if p.op else None
-        if kind is None:
-            if p.arg is not None or p.src is not None: raise ValueError("constrained wildcard")
-            node = UOp.const(1,dt) if profile==len(PROFILES)-1 else param(next(slots),dt)
-        elif kind is Ops.CONST:
-            # Strong integers are represented by CAST(CONST). A bare literal can share a strong operand's operation.
-            value = p.arg if p.arg is not None else next(values,1)
-            node = UOp.const(dt.const(value))
-            edits.append((path,"nonconstant",param(100,dt)))
-            if dt != node.dtype: edits.append((path,"cast",UOp.const(value,dt)))
-            if isinstance(p.arg,(int,bool)): edits.append((path,"literal",UOp.const(dt.const(int(p.arg)^1))))
-        else:
-            if kind is not Ops.CAST and kind not in GroupOp.ALU: raise ValueError(f"unsupported {kind.name}")
-            if p.arg is not None: raise ValueError("unsupported operator argument")
-            if p.src is None:
-                n = 1 if kind is Ops.CAST else arity(kind)
-                src = tuple(param(i,dt) for i in range(n))
-                if profile==1: src = (src[0],)*n
-                if profile in (2,3): src = (*src[:-1],UOp.const(profile-2,dt))
-                if profile==4 and n==2: src = (UOp(kind,src),src[0])
-            else:
-                children = p.src[-1 if reverse else 0]
-                child_dt = dt
-                if kind in GroupOp.Comparison:
-                    child_dt = next((t for c in children if (t:=hint(c)) is not None),dtype)
-                    if prefer is not None and any(prefer in (c.match_dtype or ()) for c in children): child_dt = prefer
-                src = tuple(build(child,dtypes.bool if kind is Ops.WHERE and j==0 else child_dt,path+(j,)) for j,child in enumerate(children))
-            node = UOp(kind,src,arg=dt if kind is Ops.CAST else None)
-            if path: edits.append((path,"subtree",param(100,node.dtype)))
-        if p.name: names[p.name] = node
-        return node
-
-    root = build(pattern,dtype,())
-    yield Candidate(root,True,"permutation" if reverse else "construct")
-    if profile != 0: return
-    for path,reason,replacement in edits:
-        yield Candidate(replace_at(root,path,replacement),False,reason+"@"+".".join(map(str,path)))
-    if pattern.src is None and pattern.match_dtype and dtypes.int32 not in pattern.match_dtype:
-        yield Candidate(UOp(op,tuple(param(i,dtypes.int32) for i in range(len(root.src)))),False,"dtype")
-    if not reverse:
-        other = next((o for o in (Ops.ADD,Ops.MUL,Ops.OR) if o not in (pattern.op or ()) and len(root.src)==2),None)
-        if other: yield Candidate(UOp(other,root.src),False,"root")
 
 
 def validated(root: UOp) -> str:
@@ -139,9 +42,12 @@ def generate(p: UPat) -> Row:
         counts[f"{type(exc).__name__} {message}"] += 1
     for op in sorted(p.op or (),key=lambda o:o.name):
         seeds = (dtypes.int32,dtypes.uint64,dtypes.weakint) + ((dtypes.bool,) if op in (Ops.AND,Ops.OR,Ops.XOR) else ())
-        for dt,reverse,k in product((t,) if (t:=hint(p)) else seeds,(False,True),range(len(PROFILES))):
+        types = (t,) if (t:=hint(p)) else seeds
+        profiles = [(dt,reverse,k,0) for dt,reverse,k in product(types,(False,True),range(len(PROFILES)))]
+        if branching(p): profiles.extend((types[0],False,0,v) for v in range(1,16))
+        for dt,reverse,k,variant in profiles:
             try:
-                for c in construct(p,op,dt,k,reverse):
+                for c in construct(p,op,dt,k,reverse,variant=variant):
                     try: uir = validated(c.root)
                     except Exception as exc:
                         reject(exc)

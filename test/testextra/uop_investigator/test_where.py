@@ -2,9 +2,9 @@
 from tinygrad import UOp
 from tinygrad.uop.ops import Ops
 from tinygrad.uop.symbolic import sym
-from extra.rewrite_investigator import read_uir
-from extra.rewrite_investigator.campaign import read_bundled, run, targets
-from extra.rewrite_investigator.integer import varies
+from extra.uop_investigator import read_uir
+from extra.uop_investigator.campaign import read_bundled, run, targets
+from extra.uop_investigator.integer import varies
 
 
 def feature(i: int, yes: UOp, no: UOp) -> str | None:

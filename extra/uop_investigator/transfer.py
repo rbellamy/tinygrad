@@ -10,7 +10,7 @@ from . import read_uir
 from .corpus import Entry, unique
 from .guards import Point, Space, change
 from .integer import ambiguous
-from .rules import at
+from .domains import at
 
 Edit = tuple[int,int,int]
 

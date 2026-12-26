@@ -1,8 +1,8 @@
 """Synthetic controls for root-level prediction and tracing. No dependency on the holdout study."""
 from tinygrad import UOp
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
-from extra.rewrite_investigator import read_uir
-from extra.rewrite_investigator.rules import Trace, coverage, explore, generate, plan, score, select, summarize, traversals, validated
+from extra.uop_investigator import read_uir
+from extra.uop_investigator.rules import Trace, coverage, explore, generate, plan, score, select, summarize, traversals, validated
 
 
 def test_predict_without_dispatch(monkeypatch) -> None:
