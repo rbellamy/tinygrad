@@ -156,7 +156,7 @@ def test_native_spec_is_a_structure_source_not_an_oracle(monkeypatch):
     spec = UPat(Ops.WHERE,src=(UPat(dtype=dtypes.bool),UPat(dtype=(dtypes.int8,dtypes.int16)),UPat(dtype=dtypes.int8)))
     monkeypatch.setattr(domains,"spec_tensor",PatternMatcher([(spec,forbidden)]))
     assert domains.signature(Ops.WHERE,dtypes.int32)==(dtypes.bool,dtypes.int8,dtypes.int8)
-    root = next(construct(UPat(Ops.WHERE),Ops.WHERE,dtypes.int32,0,False)).root
+    root = next(construct(UPat(Ops.WHERE),Ops.WHERE,dtypes.int32,False)).root
     assert tuple(u.dtype for u in root.src)==(dtypes.bool,dtypes.int8,dtypes.int8)
     assert root.dtype==dtypes.int8
     validated(root)  # independent admission still uses the actual tensor spec
@@ -204,6 +204,6 @@ def test_native_fixed_prefix_outside_alu():
     # prefix and the tensor spec admits the scalar graph. The scalar oracle
     # still correctly declines this effect-ordering domain.
     pattern = UPat(Ops.AFTER,src=(UPat.var("value"),UPat.var("dependency")),allow_any_len=True)
-    root = next(construct(pattern,Ops.AFTER,dtypes.weakint,0,False)).root
+    root = next(construct(pattern,Ops.AFTER,dtypes.weakint,False)).root
     assert pattern.match(root,{}) and validated(root)
     assert not supported(root)

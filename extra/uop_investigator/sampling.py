@@ -4,14 +4,14 @@ import math, random
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, replace
-from functools import cache
+from functools import cache, lru_cache
 
 from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, UPat
 from . import read_uir
 from .guards import Chart, Enrich, Observation, Point, ProbeResult, Record, Space, campaign, change, local_contrast, hazards, proposals, random_codes
-from .domains import at, neighborhood
+from .domains import at, literal_domain, neighborhood
 from .rules import Trace
 
 
@@ -27,25 +27,12 @@ POLICIES = {"fixed":Policy(False,False,False,False), "combined":Policy(True,Fals
             "no_retain":Policy(retain=False), "no_priority":Policy(priority=False), "no_edges":Policy(edges=False), "all":Policy()}
 
 
-def boundaries(dt: DType) -> list[int]:
-    """Representable neighbors of the two limits and each power of two."""
-    if dt not in dtypes.ints: return []
-    centers = {dt.min,dt.max,0} | {sign<<i for i in range(dt.bitsize) for sign in (-1,1)}
-    return neighborhood(centers,int(dt.min),int(dt.max))
+def boundaries(dt: DType) -> list[int]: return list(literal_domain(dt,full=True)) if dt in dtypes.ints else []
 
 
 def checked(u: UOp) -> str | None:
     reason,overflow = hazards(u,signed=True)
     return reason or ("possible_overflow" if overflow else None)
-
-
-def gate_options(slot: int) -> list[UOp]:
-    flag = UOp.param(slot,dtypes.bool,(),vmin_vmax=(0,1))
-    options = [UOp.const(False),UOp.const(True),flag,flag.logical_not()]
-    for lo,hi in ((-1,1),(0,3)):
-        v = UOp.variable(f"cond{slot}_{lo+1}_{hi}",lo,hi)
-        for k in (-1,0,1,2): options.extend((v<UOp.const(k),UOp.const(k)<v,v.eq(k)))
-    return options
 
 
 def make_space(p: UPat, op: Ops, dtype: DType, policy: Policy, enrich: Enrich | None, *, scalar: bool=False, solutions: int=1) -> Space:
@@ -59,9 +46,6 @@ def make_space(p: UPat, op: Ops, dtype: DType, policy: Policy, enrich: Enrich | 
         for j,axis in enumerate(chart.axes):
             path = axis.paths[0]
             node = at(chart.base,path)
-            if scalar and node.op is Ops.PARAM:
-                if node.dtype==dtypes.bool: axis.values = gate_options(j)
-                elif node.dtype==dtypes.weakint: axis.values = list(dict.fromkeys([*axis.values,UOp.variable("shared",-1,1)]))
             if node.op is not Ops.CONST or type(node.arg) is not int or not path: continue
             types = {s.dtype for s in at(chart.base,path[:-1]).src if s.dtype in dtypes.ints}
             dt = next(iter(types)) if len(types)==1 else dtype
@@ -73,6 +57,7 @@ def make_space(p: UPat, op: Ops, dtype: DType, policy: Policy, enrich: Enrich | 
     return space
 
 
+@lru_cache(4096)
 def topology(root: UOp) -> tuple | Ops:
     nodes: dict[UOp,tuple | Ops] = {}
     params: dict[UOp,int] = {}

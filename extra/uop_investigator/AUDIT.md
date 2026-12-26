@@ -682,3 +682,100 @@ time, yields control 9.709, 10.160, 7.954 s and candidate 10.649, 10.446,
 8.768 s. Median CPU time is 9.709 → 10.446 s (+7.6%); the candidate is
 slower in each pair. Thus the projection-work improvement does not resolve
 the common-case performance regression; this remains a refinement target.
+
+## Native value-domain experiment
+
+Immediate control: `tools/uop-value-synthesis`, fork commit
+`17e1e0dfe4e9004734535c9f2cf23b933ae95a34`. This branch is an experiment,
+not an accepted replacement: net handwritten code increased, and one pooled
+scalar outcome and two instances of an existing error class were not
+recovered. Do not substitute aggregate gains for those losses.
+
+### Architecture
+
+- Numbered construction profiles are gone. Native decision paths now also
+  explore scalar witnesses, distinct/repeated bindings, terminal forms and
+  associative nesting. Primary structural admission and the independent
+  evaluator are unchanged.
+- The explicit interval table and expression recipes are replaced by bounded
+  dyadic/sign partitions and native GroupOp-derived growth/comparison
+  productions. The exploration scale (16) and limited interval families are
+  still handwritten policies, not constraints proved from arbitrary callbacks.
+  The domain geometry is intentionally close to the control so the comparison
+  is meaningful; it is not a claim of complete scalar constraint solving.
+- Eager per-chart 64-context expression banks are gone. A bounded stream of
+  native UOp assignments composes equality/adjacency, local interval,
+  repeated-operand, and type-compatible production constraints. Native binary
+  productions at machine boundaries are sampled independently to propose
+  invariant terms; neither the samples nor native range inference constitute
+  oracle evidence. Independent admitted endpoints and donor controls share
+  the same projection routine. These relation families remain handwritten
+  solver policy, not an arbitrary constraint-expression interpreter.
+- Each seed forks the structural charts, admits its own projections, freezes
+  fresh coordinate sizes, and only then restores its explicit prior graphs.
+  No seed sees another seed's extended domains. The report carries run-local
+  sizes; group chart geometry describes the first seed. Replay uses exact UIR.
+  Native topology/cardinality and dtype-domain memoization is process-local
+  and contains no historical findings.
+- No Viz, upstream compiler, bundled seed, or dependency changes.
+
+### Matched cold comparison
+
+Same five symbolic cohorts, weakint/int8, seeds 29 and 71, per-target budget
+128, oracle limit 256, default four structural solutions, no history/transfer.
+
+| Cohort | Exercised (both) | Accepted probes before → after | Ordered replace / decline / contrast before → after | Projection attempts before → after |
+| --- | ---: | ---: | --- | ---: |
+| MAX | 22 | 5,632 → 5,632 | 19 / 12 / 7 → 19 / 12 / 7 | 1,402 → 1,408 |
+| ADD/MUL | 70 | 17,800 → 17,876 | 56 / 35 / 18 → 61 / 35 / 23 | 4,989 → 5,562 |
+| CMPEQ/CMPNE | 38 | 9,364 → 9,500 | 28 / 20 / 8 → 32 / 20 / 12 | 2,338 → 2,348 |
+| WHERE | 28 | 6,368 → 6,432 | 26 / 8 / 6 → 26 / 8 / 6 | 5,156 → 7,794 |
+| CMPLT/DIV/MOD | 76 | 18,480 → 18,672 | 61 / 48 / 28 → 67 / 48 / 36 | 9,113 → 9,019 |
+| Total | 234 | 57,644 → 58,112 | 190 / 123 / 67 → 205 / 123 / 84 | 22,998 → 26,131 |
+
+76 unsupported of 310 selections on both. The per-seed
+(target, seed, phase, replace/decline/identity/contrast) comparison loses
+7 observations and gains 126; pooling seeds loses one (isolated decline
+on symbolic/109/CMPLT/weakint) and gains 67. This is not a strict
+coverage-preserving reduction. Attempts 61,513 → 62,620, oracle assignments
+2,192,316 → 1,912,606, zero detected numerical discrepancies and zero
+ambiguous bindings on both. Dispatch errors 70 → 96 (isolated 44 → 40,
+ordered 26 → 56). The existing missing-stack-self error class has 48
+instances in both, assertion errors 20 → 48, and two earlier internal
+modulo-by-zero errors are not reached on the candidate. Errors and unchecked
+oracle assignments are not successful checks.
+
+All 780 legacy guard/vocabulary run keys and their observed outcome sets
+are retained (385 deserialized reports equal).
+The bitwise structural plan has 614 → 701 cases; the same registration 37
+lacks an ordered predicted hit, with no additional missing registrations.
+Literal contrast exploration still finds three pairs. The recorded cases
+and traversal totals differ because inputs differ.
+
+### Performance and size
+
+Adjacent fresh processes, CPU:LLVM, SPEC=1, CHECK_OOB=0, UPAT_COMPILE=1,
+PYTHONHASHSEED=0; alternate execution order, measure wall and process CPU
+seconds. Same MAX and common 16 MAX target benchmark as the preceding pass.
+
+| Workload | Control wall | Candidate wall | Control CPU | Candidate CPU |
+| --- | --- | --- | --- | --- |
+| All MAX (5,632 probes) | 9.153, 9.212, 8.282 | 8.863, 9.724, 8.586 | 9.088, 9.179, 8.248 | 8.835, 9.653, 8.558 |
+| Common MAX (4,096 probes) | 9.010, 7.911, 7.820 | 8.208, 7.055, 6.973 | 8.971, 7.879, 7.804 | 8.186, 7.040, 6.941 |
+
+Median wall MAX 9.153 → 8.863 s (-3.2%); common 7.911 → 7.055 s
+(-10.8%). Median common CPU 7.879 → 7.040 s (-10.6%). The candidate
+is faster on each common pair. Projection attempts increase 13.6% and
+oracle assignments decrease 12.8%; these are not equal-work timings.
+No general speedup is established.
+
+22 Python modules on both; physical lines 3,586 → 3,636; nonblank
+3,119 → 3,166; handwritten (excluding comments/docstrings, tests and
+seed data) 2,995 → 3,032 (+37, +1.2%). The desired substantial reduction
+has not been achieved. The original branch remains the conservative
+comparison control, with this experiment separately available for review.
+
+Final validation: both UPat compile modes pass 84 tests and 304 subtests;
+Ruff, investigator mypy (22 files), and core mypy (220 files) pass.
+The added seed-order control compares complete per-run reports with
+forward, reverse and individual seed execution. No upstream or Viz changes.

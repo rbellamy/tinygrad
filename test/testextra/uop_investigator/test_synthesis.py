@@ -167,17 +167,28 @@ def test_fixed_native_literal_supplies_joint_value_constraints(anchor):
 def test_donor_pairs_use_same_projection_engine_without_callback_or_corpus_decisions():
     from extra.uop_investigator.corpus import Entry
     from extra.uop_investigator.campaign import admissible, domain
-    from extra.uop_investigator.relations import Fragments, ValueSynthesis
+    from extra.uop_investigator.relations import Fragments, propose
     from extra.uop_investigator.rules import validated
     p = UPat(Ops.MAX,src=(UPat.var("x"),UPat.cvar("k")))
     space = domain(p,Ops.MAX,dtypes.weakint,None)
     x = UOp.variable("donor",0,4)
     donor = Entry("untrusted-decision",(validated(x+137),validated(x+138)))
     fragments = Fragments([donor],{Ops.MAX})
-    synthesis = ValueSynthesis(space,False,fragments)
-    points,attempts = synthesis.propose(29,32,admissible)
+    points,attempts = propose(space,29,32,admissible,False,fragments)
     assert points and len(points)%2==0 and len(points)<=8 and attempts<=32*24
     for a,b in zip(points[::2],points[1::2],strict=True):
         assert space.split(a)[0]==space.split(b)[0]
         assert sum(x!=y for x,y in zip(a,b,strict=True))==1
         assert all(p.match(space.build(pt),{}) and admissible(space.build(pt)) is None for pt in (a,b))
+
+
+def test_seed_local_value_constraints_do_not_depend_on_batch_order():
+    from extra.uop_investigator.campaign import run, targets
+    p = UPat(Ops.MAX,src=(UPat.var("x"),UPat.cvar("k")))
+    pm = PatternMatcher([(p,lambda x,k: x if x.vmin>=k.arg else None)])
+    selected = targets(pm,"custom",{Ops.MAX},[],["int8"])
+    def probe(seeds):
+        report,_ = run(pm,selected,seeds=seeds,budget=32,prior={},vocabulary=None)
+        return report["groups"][selected[0].key]["runs"]
+    forward,backward = probe([37,53]),probe([53,37])
+    assert forward==backward and forward["37"]==probe([37])["37"]

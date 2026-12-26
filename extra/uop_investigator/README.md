@@ -75,8 +75,9 @@ Native GroupOp arities and the compatible native spec clauses constrain the
 source layout. The solver explores actual alternative clauses, permissible
 types, permutations and bounded variable source counts. Failed choices
 queue siblings with their concrete decision prefix; no flat 16-variant guess
-is needed. UOps are assembled with native constructors only. Scalar search
-still starts with the original profiles and accepts a witness only if it
+is needed. UOps are assembled with native constructors only. Rule-plan
+values are branches of the same bounded decision traversal, not numbered
+profiles. The scalar campaign accepts a structural witness only if it
 matches, verifies and belongs to the independent scalar oracle domain.
 
 Scalar fuzzing admits up to four distinct structural/value-domain solutions
@@ -94,7 +95,7 @@ unused quota. Exact duplicate UOps are never dispatched twice in the same run.
 One-coordinate contrasts require both observations to belong to the same chart;
 structural changes are not reported as value-boundary contrasts. Reports with
 multiple charts include their base UIR, axis sizes and per-chart probe counts.
-Reports and corpora still replay exact UIR, not coordinate indices. Native fixed literals and operand interval endpoints supply nearby free values and joint projections; the latter apply to the bounded symbolic integer domain. A conditional projection checks actual predicate feasibility. Native relations and optional donor pairs share one admission routine. Parallel substitution does not recursively replace an already chosen binding. Historical
+Reports and corpora still replay exact UIR, not coordinate indices. Native dtype limits, dyadic scalar domains, fixed UPat literals and operand interval endpoints supply value constraints. Native GroupOp productions and spec signatures determine compatible growth, comparison, shared-binding and nesting candidates. Projections are generated lazily as native assignments; only admitted endpoints extend the seed-local chart. Conditional projections check actual predicate feasibility. Fresh relations and optional donor pairs share one admission routine. Parallel substitution does not recursively replace an already chosen binding. Historical
 guard and vocabulary ablations default to one chart; opt into multi-solution
 search with `--solutions`.
 Mandatory unsupported native opcodes and Invalid constants are excluded
@@ -154,7 +155,7 @@ The finite oracle checks integer and Boolean root replacements using independent
 
 ### Persistence
 
-The version-1 JSON snapshot stores UIR pairs/singles and source labels under stage/index/op/preferred-dtype/pattern-hash keys. It stores no trusted decisions. Before each run, compatible prior graphs are reconstructed and re-verified. Reconstruction may extend the axes, but the fresh-search domain is frozen first. Only exact replay normally consumes those historical extensions. Unavailable inputs are counted. Up to one quarter of each probe budget replays prior inputs, pairs kept together. Relations, shared-value inputs and optional transferred fragments use one mutation planner and get at most another quarter across all charts. Remaining probes explore the live domains. Every chart's fresh sizes are frozen before prior graphs are restored.
+The version-1 JSON snapshot stores UIR pairs/singles and source labels under stage/index/op/preferred-dtype/pattern-hash keys. It stores no trusted decisions. Before each run, compatible prior graphs are reconstructed and re-verified. Reconstruction may extend the axes, but the fresh-search domain is frozen first. Only exact replay normally consumes those historical extensions. Unavailable inputs are counted. Up to one quarter of each probe budget replays prior inputs, pairs kept together. Relations, shared-value inputs and optional transferred fragments use one mutation planner and get at most another quarter across all charts. Remaining probes explore the live domains. Every seed forks the structural chart, solves its native value projections, then freezes its fresh sizes before prior graphs are restored. Each run records its own fresh sizes. The group chart summary describes the first seed; exact UIR remains the portable representation. In-memory dtype, topology and cardinality memoization contains no rewrite outcomes or persistent state.
 
 The curator keeps observed contrast participants before topology compaction and reruns existing pairs before retaining them as confirmed. All seeds in one batch see the same initial snapshot. Writes use atomic replacement and reject a stale writer or lock collision. No corpus update is made after a dispatch error or an oracle discrepancy. Corpus and report must be separate paths; reports are never overwritten. An interrupted write may leave a .lock file: remove it only after checking that no writer is active.
 
