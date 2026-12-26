@@ -10,7 +10,7 @@ from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, UPat
 from . import read_uir
-from .guards import Enrich, Observation, Point, Record, Space, campaign, change, contrast, hazards, proposals, random_codes
+from .guards import Chart, Enrich, Observation, Point, Record, Space, campaign, change, local_contrast, hazards, proposals, random_codes
 from .domains import at
 from .rules import Row, Trace
 
@@ -48,25 +48,26 @@ def gate_options(slot: int) -> list[UOp]:
     return options
 
 
-def make_space(p: UPat, op: Ops, dtype: DType, policy: Policy, enrich: Enrich | None, *, scalar: bool=False) -> Space:
+def make_space(p: UPat, op: Ops, dtype: DType, policy: Policy, enrich: Enrich | None, *, scalar: bool=False, solutions: int=1) -> Space:
     """The original domain is a prefix of each axis. A bare integer CONST gets its width from its consumer."""
     from .oracle import potentially_supported, supported
     if scalar and not potentially_supported(p,op): raise ValueError("mandatory native constraint outside scalar oracle domain")
     def admit(root: UOp) -> None:
         if not supported(root): raise ValueError("not in the scalar integer/boolean domain")
-    space = Space(p,op,enrich if policy.expanded else None,prefer=dtype,admit=admit if scalar else None)
-    for j,axis in enumerate(space.axes):
-        path = axis.paths[0]
-        node = at(space.base,path)
-        if scalar and node.op is Ops.PARAM:
-            if node.dtype==dtypes.bool: axis.values = gate_options(j)
-            elif node.dtype==dtypes.weakint: axis.values = list(dict.fromkeys([*axis.values,UOp.variable("shared",-1,1)]))
-        if node.op is not Ops.CONST or type(node.arg) is not int or not path: continue
-        types = {s.dtype for s in at(space.base,path[:-1]).src if s.dtype in dtypes.ints}
-        dt = next(iter(types)) if len(types)==1 else dtype
-        if dt not in dtypes.ints: continue
-        axis.values = [v for v in axis.values if dt.min<=v.arg<=dt.max]
-        if policy.edges: axis.values = list(dict.fromkeys(axis.values+[UOp.const(n) for n in boundaries(dt)]))
+    space = Space(p,op,enrich if policy.expanded else None,prefer=dtype,admit=admit if scalar else None,solutions=solutions)
+    for chart in space.charts:
+        for j,axis in enumerate(chart.axes):
+            path = axis.paths[0]
+            node = at(chart.base,path)
+            if scalar and node.op is Ops.PARAM:
+                if node.dtype==dtypes.bool: axis.values = gate_options(j)
+                elif node.dtype==dtypes.weakint: axis.values = list(dict.fromkeys([*axis.values,UOp.variable("shared",-1,1)]))
+            if node.op is not Ops.CONST or type(node.arg) is not int or not path: continue
+            types = {s.dtype for s in at(chart.base,path[:-1]).src if s.dtype in dtypes.ints}
+            dt = next(iter(types)) if len(types)==1 else dtype
+            if dt not in dtypes.ints: continue
+            axis.values = [v for v in axis.values if dt.min<=v.arg<=dt.max]
+            if policy.edges: axis.values = list(dict.fromkeys(axis.values+[UOp.const(n) for n in boundaries(dt)]))
     return space
 
 
@@ -88,7 +89,7 @@ def locate(space: Space, text: str) -> Point | None:
 class Schedule:
     """The replay, original-prefix and mutation arms feed one fresh search stream."""
     def __init__(self, fixed: Space, space: Space, policy: Policy, seed: int, budget: int, archive: Iterable[str | tuple[str,...]]=(),
-                 mutations: Iterable[Point]=(), sizes: tuple[int,...] | None=None):
+                 mutations: Iterable[Point]=(), sizes: tuple[Point,...] | None=None):
         self.fixed,self.space,self.policy,self.seed,self.budget = fixed,space,policy,seed,budget
         self.archive,self.mutations,self.sizes = archive,mutations,sizes
         self.stats: Counter[str] = Counter()
@@ -121,15 +122,56 @@ class Schedule:
             for pt in proposals(self.fixed,self.seed,self.budget,True,warm):
                 if len(rows)>=quota: break
                 before = len(rows)
-                yield from emit((pt,),"prefix")
-                if len(rows)>before: warm.append(rows[-1])
+                try: point = self.space.coordinates(self.fixed.build(pt))
+                except (ValueError,IndexError): continue
+                yield from emit((point,),"prefix")
+                if len(rows)>before: warm.append(Observation(pt,rows[-1].isolated,rows[-1].ordered,rows[-1].winner))
         yield from emit(self.mutations,"mutation")
         yield from self.prioritize(rows,seen,self.sizes,ranked=self.policy.priority)
 
-    def prioritize(self, rows: list[Observation], tried: set[Point], sizes: tuple[int,...] | None=None, *, ranked: bool=True) -> Iterator[Point]:
-        rng = random.Random(self.seed)
+    def prioritize(self, rows: list[Observation], tried: set[Point], sizes: tuple[Point,...] | None=None, *, ranked: bool=True) -> Iterator[Point]:
         space = self.space
-        sizes = sizes if sizes is not None else tuple(len(a.values) for a in space.axes)
+        sizes = sizes if sizes is not None else tuple(c.sizes for c in space.charts)
+        if len(space.charts)==1:
+            yield from self.local(space.charts[0],rows,tried,sizes[0],self.seed,ranked)
+            return
+        # Each chart has its own coordinate arity and local sibling queue, but only
+        # this allocator feeds the one campaign's accepted/rejected probe budget.
+        local_rows: list[list[Observation]] = [[] for _ in space.charts]
+        local_tried: list[set[Point]] = [set() for _ in space.charts]
+        recorded = 0
+        def update() -> None:
+            nonlocal recorded
+            for row in rows[recorded:]:
+                i,pt = space.split(row.point)
+                local_rows[i].append(Observation(pt,row.isolated,row.ordered,row.winner))
+            recorded = len(rows)
+        for point in tried:
+            i,pt = space.split(point)
+            local_tried[i].add(pt)
+        update()
+        streams = {i:self.local(c,local_rows[i],local_tried[i],sizes[i],self.seed+i*104729,ranked)
+                   for i,c in enumerate(space.charts)}
+        steps = Counter[int]()
+        while streams:
+            alternatives = [i for i in streams if i!=0]
+            # Give structural alternatives an early probe, then one eighth of the
+            # fresh stream; rotate by least attempted chart. Exhausted charts yield
+            # their remaining quota to the others.
+            alternate = alternatives and (0 not in streams or sum(steps.values())%8==1)
+            i = min(alternatives,key=lambda j:(steps[j],j)) if alternate else next(iter(streams))
+            try: pt = next(streams[i])
+            except StopIteration:
+                del streams[i]
+                continue
+            steps[i] += 1
+            point = space.pack(i,pt)
+            tried.add(point)
+            yield point
+            update()
+
+    def local(self, space: Chart, rows: list[Observation], tried: set[Point], sizes: Point, seed: int, ranked: bool) -> Iterator[Point]:
+        rng = random.Random(seed)
         forms: list[list[int]] = []
         for a in space.axes:
             ids: dict[tuple | Ops,int] = {}
@@ -167,7 +209,7 @@ class Schedule:
             if not ranked:
                 for prev in reversed(rows[:recorded]):
                     if {row.ordered,prev.ordered}!={"replace","decline"}: continue
-                    rank = contrast(space,row.point,prev.point)
+                    rank = local_contrast(space,row.point,prev.point)
                     if rank is None or rank[0]!=0 or rank[1]<2: continue
                     j = rank[2]
                     pt = change(row.point,j,(row.point[j]+prev.point[j])//2)
@@ -207,7 +249,7 @@ class Schedule:
 
 def search(space: Space, index: int, alone: Trace, full: Trace, seed: int, budget: int, *,
            fixed: Space | None=None, policy: Policy=POLICIES["no_retain"], archive: Iterable[str | tuple[str,...]]=(),
-           mutations: Iterable[Point]=(), sizes: tuple[int,...] | None=None,
+           mutations: Iterable[Point]=(), sizes: tuple[Point,...] | None=None,
            check: Callable[[UOp],str | None]=checked, record: Record | None=None) -> Row:
     schedule = Schedule(fixed or space,space,policy,seed,budget,archive,mutations,sizes)
     result = campaign(space,index,alone,full,seed,budget,True,suggest=schedule,check=check,record=record)

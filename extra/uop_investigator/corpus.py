@@ -91,9 +91,10 @@ class Curator:
             if sources and all(sources[i] in ("mutation","replay") for i in (j,k)): edges.append((j,rank,k))
             if labels[j]!="replace": j,k = k,j
             axis = rank[2]
-            values = [space.axes[axis].values[points[i][axis]] for i in (j,k)]
+            chart = space.split(points[j])[0]
+            values = [space.charts[chart].axes[axis].values[space.split(points[i])[1][axis]] for i in (j,k)]
             sign = tuple((v.vmin<0,v.vmax>0) for v in values)
-            keep(("edit",axis,shapes[j],shapes[k],sign),(0,*rank),j,k)
+            keep(("edit",chart,axis,shapes[j],shapes[k],sign),(0,*rank),j,k)
         # Keep complete replay/mutation contrasts before topology compaction.
         used: set[int] = set()
         pairs = []

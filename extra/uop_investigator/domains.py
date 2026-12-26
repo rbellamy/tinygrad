@@ -406,28 +406,36 @@ class Unresolved(ValueError):
         super().__init__(f"constraint search unresolved after {attempts} assignments: {reason or 'no candidates'}")
 
 
-def synthesize(p: UPat, op: Ops, prefer: DType | None, accept: Callable[[UOp],None], *, limit: int=128,
-               spec: PatternMatcher | None=None, profile: int | None=None, broad: bool=False) -> Candidate:
-    """Find a verified witness, not a proof of unsatisfiability if the finite search fails."""
+def witnesses(p: UPat, op: Ops, prefer: DType | None, accept: Callable[[UOp],None], *, limit: int=128,
+              spec: PatternMatcher | None=None, profile: int | None=None, broad: bool=False) -> Iterator[Candidate]:
+    """Enumerate distinct admitted assignments under one construction limit."""
     dt = hint(p) or dtypes.weakint
     types = tuple(dict.fromkeys((dt,hint(p,prefer=prefer) or prefer or dt,prefer or dt,dtypes.weakint,
                                 *((dtypes.weakfloat,dtypes.float,dtypes.bool) if broad else ()))))
     profile = int(p.src is not None) if profile is None else profile
-    seen: set[UOp] = set()
+    seen: set[tuple] = set()
     first: Exception | None = None
     attempts = 0
+    found = False
     for trial in assignments(p,op,((t,r,profile) for r in (False,True) for t in types),prefer=prefer,limit=limit,spec=spec,broad=broad):
         attempts += 1
         try:
             if isinstance(trial,Exception): raise trial
             c,_ = trial
-            if c.root not in seen:
-                seen.add(c.root)
+            key = (c.root,tuple((path,t.name,t.arg is not None) for path,t in c.patterns.items()),tuple(c.aliases.items()))
+            if key not in seen:
+                seen.add(key)
                 accept(c.root)
-                return replace(c,attempts=attempts)
+                found = True
+                yield replace(c,attempts=attempts)
         except ERRORS as exc:
             if first is None: first = exc
-    raise Unresolved(attempts,first)
+    if not found: raise Unresolved(attempts,first)
+
+
+def synthesize(p: UPat, op: Ops, prefer: DType | None, accept: Callable[[UOp],None], *, limit: int=128,
+               spec: PatternMatcher | None=None, profile: int | None=None, broad: bool=False) -> Candidate:
+    return next(witnesses(p,op,prefer,accept,limit=limit,spec=spec,profile=profile,broad=broad))
 
 
 def check_arity(ops: Iterable[Ops]) -> dict[str,Any]:

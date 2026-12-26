@@ -78,6 +78,25 @@ queue siblings with their concrete decision prefix; no flat 16-variant guess
 is needed. UOps are assembled with native constructors only. Scalar search
 still starts with the original profiles and accepts a witness only if it
 matches, verifies and belongs to the independent scalar oracle domain.
+
+Scalar fuzzing admits up to four distinct structural/value-domain solutions
+per target (`--solutions 1` for the former first-witness policy, or up to 16).
+Each chart has its own native template, tied axes and typed value domains.
+A single construction bound of 128 assignments covers all solutions; charts
+may be fewer than requested when generation exhausts that bound or native
+target choices do not branch. A witness graph alone does not identify a
+chart: the same graph can have different free or fixed coordinates.
+
+All charts share the per-target, per-seed probe budget, rejection cap and
+mutation/replay quotas. The fresh scheduler reserves one eighth of its
+attempts for alternatives while the original chart is active, and redistributes
+unused quota. Exact duplicate UOps are never dispatched twice in the same run.
+One-coordinate contrasts require both observations to belong to the same chart;
+structural changes are not reported as value-boundary contrasts. Reports with
+multiple charts include their base UIR, axis sizes and per-chart probe counts.
+Reports and corpora still replay exact UIR, not coordinate indices. Historical
+guard and vocabulary ablations default to one chart; opt into multi-solution
+search with `--solutions`.
 Mandatory unsupported native opcodes and Invalid constants are excluded
 conservatively before scalar search; alternatives and optional repeats are
 not rejected just because one branch is unsupported.
@@ -135,7 +154,7 @@ The finite oracle checks integer and Boolean root replacements using independent
 
 ### Persistence
 
-The version-1 JSON snapshot stores UIR pairs/singles and source labels under stage/index/op/preferred-dtype/pattern-hash keys. It stores no trusted decisions. Before each run, compatible prior graphs are reconstructed and re-verified. Reconstruction may extend the axes, but the fresh-search domain is frozen first. Only exact replay normally consumes those historical extensions. Unavailable inputs are counted. Up to one quarter of each probe budget replays prior inputs, pairs kept together. Relations and optional transferred fragments get at most another quarter. Remaining probes explore the live domain.
+The version-1 JSON snapshot stores UIR pairs/singles and source labels under stage/index/op/preferred-dtype/pattern-hash keys. It stores no trusted decisions. Before each run, compatible prior graphs are reconstructed and re-verified. Reconstruction may extend the axes, but the fresh-search domain is frozen first. Only exact replay normally consumes those historical extensions. Unavailable inputs are counted. Up to one quarter of each probe budget replays prior inputs, pairs kept together. Relations, shared-value inputs and optional transferred fragments use one mutation planner and get at most another quarter across all charts. Remaining probes explore the live domains. Every chart's fresh sizes are frozen before prior graphs are restored.
 
 The curator keeps observed contrast participants before topology compaction and reruns existing pairs before retaining them as confirmed. All seeds in one batch see the same initial snapshot. Writes use atomic replacement and reject a stale writer or lock collision. No corpus update is made after a dispatch error or an oracle discrepancy. Corpus and report must be separate paths; reports are never overwritten. An interrupted write may leave a .lock file: remove it only after checking that no writer is active.
 

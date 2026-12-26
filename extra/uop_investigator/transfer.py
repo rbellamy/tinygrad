@@ -8,7 +8,7 @@ from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops
 from . import read_uir
 from .corpus import Entry, unique
-from .guards import Point, Space, change
+from .guards import Chart, Point, change
 from .integer import ambiguous
 from .domains import at
 
@@ -45,7 +45,7 @@ class Fragments:
         edits = [(values[a],values[b]) for a,b in self.pairs if a in values and b in values and values[a] is not values[b]]
         return list(dict.fromkeys(values.values())),list(dict.fromkeys(edits))
 
-    def expand(self, space: Space) -> list[Edit]:
+    def expand(self, space: Chart) -> list[Edit]:
         edits: list[Edit] = []
         for slot,axis in enumerate(space.axes):
             node = at(space.base,axis.paths[0])
@@ -56,8 +56,8 @@ class Fragments:
         return edits
 
 
-def transplant(space: Space, edits: list[Edit], seed: int, quota: int, check: Callable[[UOp],str | None],
-               *, sizes: tuple[int,...] | None=None) -> tuple[list[Point],list[Point],int]:
+def transplant(space: Chart, edits: list[Edit], seed: int, quota: int, check: Callable[[UOp],str | None],
+               *, sizes: tuple[int,...] | None=None, limit: int=3072) -> tuple[list[Point],list[Point],int]:
     """Match the same two donors with shared vs independent contexts. Never invoke a matcher here."""
     rng = random.Random(seed)
     size = space.size if sizes is None else math.prod(sizes)
@@ -67,9 +67,9 @@ def transplant(space: Space, edits: list[Edit], seed: int, quota: int, check: Ca
     separate: list[Point] = []
     tried = 0
     for j,x,y in shuffled:
-        if len(paired)+2>quota: break
+        if len(paired)+2>quota or tried>=limit: break
         if rng.getrandbits(1): x,y = y,x
-        for _ in range(32):
+        for _ in range(min(32,limit-tried)):
             tried += 1
             a,b = (space.decode(rng.randrange(size),sizes) for _ in range(2))
             left,other,independent = change(a,j,x),change(a,j,y),change(b,j,y)

@@ -102,3 +102,45 @@ def test_scalar_prefilter_is_conservative():
     assert potentially_supported(UPat(Ops.STACK,src=UPat(Ops.RANGE)))
     with pytest.raises(ValueError,match="mandatory native constraint"):
         make_space(bad,Ops.ADD,dtypes.weakint,POLICIES["fixed"],None,scalar=True)
+
+
+def test_multiple_structures_share_budget_and_do_not_create_false_contrasts():
+    from extra.uop_investigator.campaign import domain, run, targets
+    from extra.uop_investigator.guards import contrast
+    # Second branch has a different number of free coordinates, so its point
+    # must not be interpreted as a mutation of the first structural assignment.
+    p = UPat(Ops.ADD,src=(UPat.any(
+        UPat(Ops.MUL,src=(UPat.var("x"),UPat.const(2)),name="v"),
+        UPat(Ops.MAX,src=(UPat.var("x"),UPat.var()),name="v")),UPat.cvar("k")))
+    pm = PatternMatcher([(p,lambda x,v,k:v+k+1 if v.op is Ops.MUL else None)])
+    chosen = targets(pm,"custom",{Ops.ADD},[],["weakint"])
+    space = domain(p,Ops.ADD,dtypes.weakint,None)
+    assert {c.base.src[0].op for c in space.charts}=={Ops.MUL,Ops.MAX}
+    assert {len(c.axes) for c in space.charts}=={2,3}
+    points = [space.pack(i,(0,)*len(c.axes)) for i,c in enumerate(space.charts)]
+    for pt in points:
+        root = space.build(pt)
+        admit(p,root)
+        assert space.build(space.coordinates(root)) is root
+    assert contrast(space,*points[:2]) is None
+    def investigate(n,prior):
+        report,bank = run(pm,chosen,seeds=[29],budget=32,prior=prior,vocabulary=None,relations=False,solutions=n)
+        return report["groups"][chosen[0].key]["runs"]["29"],bank
+    single,_ = investigate(1,{})
+    multi,bank = investigate(4,{})
+    assert single["isolated"]["labels"]=={"replace":32}
+    assert set(multi["isolated"]["labels"])=={"replace","decline"}
+    assert "first" not in multi["isolated"]  # different structures are not a one-axis contrast
+    assert sum(multi["chart_probes"].values())==len(multi["probes"])==32
+    assert multi["tried"]<=32*24
+    assert len({e["uir"] for e in multi["evidence"]})==32
+    warm,_ = investigate(4,bank)
+    assert "replay" in warm["sources"] and len(warm["probes"])<=32
+
+
+def test_identical_witnesses_can_have_different_value_domains():
+    p = UPat(Ops.ADD,src=(UPat.var("x"),UPat.any(UPat.const(1),UPat.cvar())))
+    space = Space(p,Ops.ADD,solutions=4)
+    charts = [c for c in space.charts if c.base.src[1] is UOp.const(1)]
+    assert {len(c.axes) for c in charts}=={1,2}
+    assert charts[0].base is charts[1].base

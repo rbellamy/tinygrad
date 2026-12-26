@@ -4,12 +4,13 @@ import itertools, random
 from collections.abc import Callable, Iterator
 from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops
-from .guards import Point, Space
+from .guards import Chart, Point, Space
 from .integer import cardinality, varies
 from .domains import at
+from .transfer import Fragments, transplant
 
 
-def relation_banks(space: Space, count: int=8) -> list[list[Point]]:
+def relation_banks(space: Chart, count: int=8) -> list[list[Point]]:
     """Enumerate small Cartesian blocks. All banks are materialized before picking a seed for replay."""
     nodes = [at(space.base,a.paths[0]) for a in space.axes]
     numbers = [j for j,u in enumerate(nodes) if u.op is Ops.CONST and u.dtype==dtypes.weakint]
@@ -57,8 +58,8 @@ def relation_banks(space: Space, count: int=8) -> list[list[Point]]:
     return banks
 
 
-def proposals(space: Space, banks: list[list[Point]], seed: int, quota: int,
-              check: Callable[[UOp],str | None], *, active: bool=False) -> tuple[list[Point],int]:
+def proposals(space: Chart, banks: list[list[Point]], seed: int, quota: int,
+              check: Callable[[UOp],str | None], *, active: bool=False, limit: int=3072) -> tuple[list[Point],int]:
     if quota<=0: return [],0
     order = list(range(len(banks)))
     random.Random(seed).shuffle(order)
@@ -68,21 +69,69 @@ def proposals(space: Space, banks: list[list[Point]], seed: int, quota: int,
     for index in order:
         valid = []
         for pt in banks[index]:
+            if tried>=limit: break
             if not active and pt in selected: continue
             tried += 1
             u = space.build(pt)
             if check(u) is not None: continue
+            selected[pt] = None
             if active:
                 try:
                     if varies(u.src[0],u): valid.append(pt)
                 except (ArithmeticError,ValueError,KeyError,TypeError): continue
-            else:
-                selected[pt] = None
-                if len(selected)==quota: return list(selected),tried
+            elif len(selected)==quota: return list(selected),tried
         blocks.append(valid)
-    if not active: return list(selected),tried
-    ranked = sorted(blocks,key=len,reverse=True)
-    selected = dict.fromkeys(pt for block in ranked for pt in block)
-    if selected: return list(selected)[:quota],tried
-    fallback,n = proposals(space,banks,seed,quota,check)
-    return fallback,tried+n
+        if tried>=limit: break
+    ranked = dict.fromkeys(pt for block in sorted(blocks,key=len,reverse=True) for pt in block)
+    return list(ranked or selected)[:quota],tried
+
+
+def shared_inputs(space: Chart) -> list[Point]:
+    # Derive a correlated cancellation directly from the axis dtype, not a previous finding.
+    literals = [{v.arg:k for k,v in enumerate(a.values) if v.op is Ops.CONST and type(v.arg) is int} for a in space.axes]
+    points: list[Point] = []
+    for j,axis in enumerate(space.axes):
+        dt = axis.values[0].dtype
+        if dt not in dtypes.sints: continue
+        if not any(literals): continue
+        p = UOp.param(20000+j,dt,(),vmin_vmax=(dt.min,dt.max))
+        z = p.alu(Ops.SUB,p)
+        index = space.put(j,z)
+        for k,values in enumerate(literals):
+            if not values: continue
+            choices = []
+            for t,v in enumerate(literals):
+                numbers = (dt.min,dt.min+1,dt.max-1,dt.max) if t==k else (-1,1)
+                choices.append([v[x] for x in numbers if x in v] if v else [0])
+            choices[j] = [index]
+            points.extend(itertools.islice(itertools.product(*choices),16))
+    return points[:16]
+
+
+class Mutations:
+    """Prepare typed value relations and optional donors once, before restoring history."""
+    def __init__(self, space: Space, relations: bool, donors: Fragments | None):
+        self.space = space
+        self.edits = [donors.expand(c) if donors else [] for c in space.charts]
+        self.banks = [relation_banks(c,64) if relations and len(c.axes)<=6 else [] for c in space.charts]
+        self.shared = [shared_inputs(c) if relations else [] for c in space.charts]
+        self.sizes = tuple(c.sizes for c in space.charts)
+
+    def propose(self, seed: int, budget: int, check: Callable[[UOp],str | None], *, active: bool=False) -> tuple[list[Point],int]:
+        quota = budget//4
+        points: list[Point] = []
+        attempts = 0
+        for i,c in enumerate(self.space.charts):
+            # Keep most of the value-relation budget for the primary chart; give
+            # alternatives a share instead of granting each its own mutation budget.
+            q = min(quota-len(points),quota-max(0,quota//8) if i==0 and len(self.space.charts)>1 else quota)
+            if q<=0: break
+            mutations,n = proposals(c,self.banks[i],seed,q,check,active=active,limit=max(0,budget*24-attempts))
+            attempts += n
+            mutations = list(dict.fromkeys([*self.shared[i],*mutations]))[:q]
+            if self.edits[i] and len(mutations)<q:
+                edits,_,n = transplant(c,self.edits[i],seed,q-len(mutations),check,sizes=self.sizes[i],limit=max(0,budget*24-attempts))
+                mutations.extend(edits)
+                attempts += n
+            points.extend(self.space.pack(i,pt) for pt in mutations)
+        return points,attempts

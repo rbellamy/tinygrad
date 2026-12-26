@@ -61,3 +61,13 @@ def evidence(root: UOp, isolated: UOp | None, ordered: UOp | None, limit: int=40
     return dict(uir=uir if uir is not None else validated(root), isolated_uir=render(isolated), ordered_uir=render(ordered),
                 isolated_check=single, ordered_check=full,
                 ambiguous_binding=ambiguous(root))
+
+
+def certify(u: UOp) -> str | None:
+    from .guards import hazards
+    reason,overflow = hazards(u,signed=True)
+    if reason or not overflow: return reason
+    try:
+        for env in assignments(u,limit=4096): evaluate(u,env)
+    except (ArithmeticError,ValueError,KeyError,TypeError): return "possible_overflow"
+    return None
