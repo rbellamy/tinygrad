@@ -779,3 +779,11 @@ Final validation: both UPat compile modes pass 84 tests and 304 subtests;
 Ruff, investigator mypy (22 files), and core mypy (220 files) pass.
 The added seed-order control compares complete per-run reports with
 forward, reverse and individual seed execution. No upstream or Viz changes.
+
+## Independent coverage baseline
+
+The [frozen v1 evaluation](../../test/testextra/uop_investigator/COVERAGE.md) replays
+both value-domain versions against the same compiler. It supersedes the aggregate
+coverage interpretation above. It records actual winners, independent arithmetic,
+unit boundaries, graph traversal, mutation sensitivity, failure signatures and updated
+timing samples. All evaluation code lives under the test tree.
