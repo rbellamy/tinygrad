@@ -2,122 +2,94 @@
 from __future__ import annotations
 from collections import Counter
 from functools import lru_cache
-from tinygrad import UOp, dtypes
-from tinygrad.dtype import DType
-from tinygrad.uop.ops import Ops, PatternMatcher, UPat
+from tinygrad.uop.ops import DType, UOp, dtypes, Ops, PatternMatcher, UPat
 from . import SELECTABLE, read_uir
 from .domains import bounded_param, instantiate, intervals, scalar_atoms, subpatterns, synthesize
-from .guards import inadmissible, main as study_main, studies
+from .guards import inadmissible, studies
 from .rules import Row, validated
 
 # Keep only binary integer operations whose input domains we can check. No harvested memory access survives.
 BINARY = {Ops.ADD,Ops.MUL,Ops.MAX,Ops.DIV,Ops.MOD,Ops.TRUNCDIV,Ops.TRUNCMOD,Ops.AND,Ops.OR,Ops.XOR}
 ARMS = ("fixed","patterns","traces","combined")
 
-
 def template(root: UOp, depth: int) -> UOp | None:
-    """Cut to a bounded expression with at most two independent inputs. Keep aliases and literal equality."""
-    params: dict[UOp,UOp] = {}
-    literals: dict[int,UOp] = {}
-    def cut(u: UOp, left: int) -> UOp:
-        if u.op is Ops.CONST and type(u.arg) is int:
-            if u.arg not in literals: literals[u.arg] = UOp.const(2+len(literals))
-            return literals[u.arg]
-        if left and u.op in BINARY and len(u.src)==2:
-            return UOp(u.op,tuple(cut(x,left-1) for x in u.src))
-        if u not in params: params[u] = UOp.variable(f"p{len(params)}",0,15)
-        return params[u]
-    if root.op not in BINARY or len(root.src)!=2 or root.dtype not in dtypes.ints+(dtypes.weakint,): return None
-    expr = cut(root,depth)
-    return expr if 1<=len(params)<=2 else None
-
+  """Cut to a bounded expression with at most two independent inputs. Keep aliases and literal equality."""
+  params,literals = dict[UOp,UOp](),dict[int,UOp]()
+  def cut(u: UOp, left: int) -> UOp:
+    if u.op is Ops.CONST and type(u.arg) is int: return literals.setdefault(u.arg,UOp.const(2+len(literals)))
+    if left and u.op in BINARY and len(u.src)==2: return UOp(u.op,tuple(cut(x,left-1) for x in u.src))
+    if u not in params: params[u] = UOp.variable(f"p{len(params)}",0,15)
+    return params[u]
+  if root.op not in BINARY or len(root.src)!=2 or root.dtype not in dtypes.ints+(dtypes.weakint,): return None
+  expr = cut(root,depth)
+  return expr if 1<=len(params)<=2 else None
 
 class Miner:
-    def __init__(self, excluded: set[Ops]):
-        self.excluded = excluded
-        self.origins: dict[UOp,dict[str,set[str]]] = {}
-        self.skipped: Counter[str] = Counter()
+  def __init__(self, excluded: set[Ops]): self.excluded,self.origins,self.skipped = excluded,dict[UOp,dict[str,set[str]]](),Counter[str]()
 
-    def graph(self, root: UOp, kind: str, label: str) -> None:
-        blocked: set[UOp] = set()
-        for u in root.toposort():
-            if u.op in self.excluded or any(x in blocked for x in u.src):
-                blocked.add(u)
-                continue
-            if u.op not in BINARY: continue
-            for depth in (1,2):
-                if (expr:=template(u,depth)) is None: continue
-                self.origins.setdefault(expr,{}).setdefault(kind,set()).add(label)
+  def graph(self, root: UOp, kind: str, label: str) -> None:
+    blocked: set[UOp] = set()
+    for u in root.toposort():
+      if u.op in self.excluded or any(x in blocked for x in u.src): blocked.add(u)
+      elif u.op in BINARY:
+        for depth in (1,2):
+          if (expr:=template(u,depth)) is not None: self.origins.setdefault(expr,{}).setdefault(kind,set()).add(label)
 
-    def patterns(self, pm: PatternMatcher) -> None:
-        for i,(p,_) in enumerate(pm.patterns):
-            parts = list(subpatterns(p))
-            if any(set(t.op or ())&self.excluded for t in parts): continue
-            for part in parts:
-                for op in sorted(set(part.op or ())&BINARY,key=lambda o:o.name):
-                    try: root = synthesize(part,op,None,lambda _:None,limit=32).root
-                    except (ValueError,RuntimeError,AssertionError,TypeError,ArithmeticError) as exc:
-                        self.skipped[type(exc).__name__] += 1
-                        continue
-                    self.graph(root,"patterns",str(i))
+  def patterns(self, pm: PatternMatcher) -> None:
+    for i,(p,_) in enumerate(pm.patterns):
+      parts = list(subpatterns(p))
+      if any(set(t.op or ())&self.excluded for t in parts): continue
+      for part in parts:
+        for op in sorted(set(part.op or ())&BINARY,key=lambda o:o.name):
+          try: root = synthesize(part,op,None,lambda _:None,limit=32).root
+          except (ValueError,RuntimeError,AssertionError,TypeError,ArithmeticError) as exc: self.skipped[type(exc).__name__] += 1
+          else: self.graph(root,"patterns",str(i))
 
-    def catalog(self) -> Row:
-        entries = [dict(uir=validated(u),origins={k:sorted(v) for k,v in sorted(origins.items())}) for u,origins in self.origins.items()]
-        return dict(excluded=sorted(op.name for op in self.excluded),skipped=dict(self.skipped),
-                    entries=sorted(entries,key=lambda e:e["uir"]))
-
+  def catalog(self) -> Row:
+    entries = [dict(uir=validated(u),origins={k:sorted(v) for k,v in sorted(origins.items())}) for u,origins in self.origins.items()]
+    return dict(excluded=sorted(op.name for op in self.excluded),skipped=dict(self.skipped),
+          entries=sorted(entries,key=lambda e:e["uir"]))
 
 def mine(stage: str, excluded: set[Ops]) -> Row:
-    from .workloads import CASES
-    from .pipeline import trace
-    miner = Miner(excluded)
-    miner.patterns(SELECTABLE[stage])
-    counts: Counter[str] = Counter()
-    def record(name: str, root: UOp) -> None:
-        counts[workload] += 1
-        miner.graph(root,"traces",f"{workload}/{name}")
-    for workload in CASES:
-        trace(UPat(),workload,on_input=record)
-    return dict(stage=stage,passes=dict(counts),**miner.catalog())
-
+  from .pipeline import CASES, trace
+  miner = Miner(excluded)
+  miner.patterns(SELECTABLE[stage])
+  counts: Counter[str] = Counter()
+  def record(name: str, root: UOp) -> None:
+    counts[workload] += 1
+    miner.graph(root,"traces",f"{workload}/{name}")
+  for workload in CASES: trace(UPat(),workload,on_input=record)
+  return dict(stage=stage,passes=dict(counts),**miner.catalog())
 
 def bind(expr: UOp, slot: int, dt: DType, variant: int) -> UOp:
-    """Instantiate native placeholders in a private namespace. The target pattern's dtype controls the result."""
-    bounds = intervals(dt)
-    params = [u for u in expr.toposort() if u.op is Ops.PARAM]
-    env = {u:bounded_param(slot if i==0 else 1000+slot,dt,*bounds[(variant+i)%len(bounds)]) for i,u in enumerate(params)}
-    env.update({u:UOp.const(u.arg+variant%4) for u in expr.toposort() if u.op is Ops.CONST})
-    return instantiate(expr,env)
-
+  """Instantiate native placeholders in a private namespace. The target pattern's dtype controls the result."""
+  bounds = intervals(dt)
+  params = [u for u in expr.toposort() if u.op is Ops.PARAM]
+  env = {u:bounded_param(slot if i==0 else 1000+slot,dt,*bounds[(variant+i)%len(bounds)]) for i,u in enumerate(params)}
+  env.update({u:UOp.const(u.arg+variant%4) for u in expr.toposort() if u.op is Ops.CONST})
+  return instantiate(expr,env)
 
 class Vocabulary:
-    def __init__(self, catalog: Row, arm: str):
-        if arm not in ARMS: raise ValueError(arm)
-        self.templates = [(n,read_uir(e["uir"])) for n,e in enumerate(catalog["entries"]) if arm=="combined" or arm in e["origins"]]
+  def __init__(self, catalog: Row, arm: str):
+    if arm not in ARMS: raise ValueError(arm)
+    self.templates = [(n,read_uir(e["uir"])) for n,e in enumerate(catalog["entries"]) if arm=="combined" or arm in e["origins"]]
 
-    @lru_cache(maxsize=64)
-    def __call__(self, slot: int, dt: DType) -> tuple[UOp,...]:
-        if dt not in dtypes.ints+(dtypes.weakint,): return ()
-        # Index variants by the full catalog so the combined arm is exactly the union of the two single-source arms.
-        existing = set(scalar_atoms(slot,dt,False))
-        additions: dict[UOp,None] = {}
-        for n,expr in self.templates:
-            variants: set[UOp] = set()
-            for step in range(len(intervals(dt))):
-                u = bind(expr,slot,dt,n+step*5)
-                if u in existing or u.dtype!=dt or inadmissible(u): continue
-                variants.add(u)
-                additions[u] = None
-                if len(variants)==2: break
-        return tuple(additions)
-
+  @lru_cache(maxsize=64)
+  def __call__(self, slot: int, dt: DType) -> tuple[UOp,...]:
+    if dt not in dtypes.ints+(dtypes.weakint,): return ()
+    # Index variants by the full catalog so the combined arm is exactly the union of the two single-source arms.
+    existing = set(scalar_atoms(slot,dt,False))
+    additions: dict[UOp,None] = {}
+    for n,expr in self.templates:
+      variants: set[UOp] = set()
+      for step in range(len(intervals(dt))):
+        u = bind(expr,slot,dt,n+step*5)
+        if u in existing or u.dtype!=dt or inadmissible(u): continue
+        variants.add(u)
+        additions[u] = None
+        if len(variants)==2: break
+    return tuple(additions)
 
 def compare(pm: PatternMatcher, ids: list[int], catalog: Row, seeds: list[int], budget: int, solutions: int=1) -> Row:
-    return studies(pm,ids,seeds,budget,{name:(None if name=="fixed" else Vocabulary(catalog,name),True) for name in ARMS},
-                   vocabulary=True,solutions=solutions)
-
-
-def main() -> None: study_main(vocabulary=True)
-
-
-if __name__=="__main__": main()
+  return studies(pm,ids,seeds,budget,{name:(None if name=="fixed" else Vocabulary(catalog,name),True) for name in ARMS},
+         vocabulary=True,solutions=solutions)
