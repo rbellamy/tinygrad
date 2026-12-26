@@ -49,6 +49,7 @@ def bounds(v: UOp) -> range:
     return range(int(lo),int(hi)+1)
 
 
+@lru_cache(4096)
 def cardinality(u: UOp) -> int: return math.prod(b.stop-b.start for b in map(bounds,parameters(u)))
 
 

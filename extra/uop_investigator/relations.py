@@ -1,19 +1,23 @@
 """Finite typed value projections over structural constraint assignments."""
 from __future__ import annotations
-import itertools, math, random
+import itertools, random
 from collections.abc import Callable, Iterable, Iterator
 from tinygrad import UOp, dtypes
-from tinygrad.dtype import DType
-from tinygrad.uop.ops import Ops
+from tinygrad.uop.ops import GroupOp, Ops, identity_element
 from . import read_uir
 from .corpus import Entry
-from .guards import Chart, INTEGERS, Point, Space, change
-from .integer import ambiguous, cardinality, varies
-from .domains import at, instantiate, neighborhood
-from .oracle import supported
+from .guards import Chart, Point, Space
+from .integer import BINARY, ambiguous, cardinality, evaluate, varies
+from .domains import EXTENT, at, growth_ops, instantiate, literal_domain, neighborhood, signature
+from .oracle import SUPPORTED, supported
 
 
-Edit = tuple[int,int,int]
+Values = tuple[UOp,...]
+Edit = tuple[int,UOp,UOp]
+Projection = tuple[tuple[Values,...],tuple[Values,...]]
+
+
+def edit(base: Values, changes: dict[int,UOp]) -> Values: return tuple(changes.get(j,u) for j,u in enumerate(base))
 
 
 def aligned(a: UOp, b: UOp) -> Iterator[tuple[UOp,UOp]]:
@@ -44,169 +48,182 @@ class Fragments:
         self.pairs = list(dict.fromkeys(self.pairs))
         self.nodes = dict.fromkeys(n for u in self.roots.values() for n in u.toposort() if n.op is not Ops.STACK)
 
-    def options(self, slot: int, dt: DType, literal: bool) -> tuple[list[UOp],list[tuple[UOp,UOp]]]:
-        values = {n:rename(n,slot) for n in self.nodes if n.dtype==dt and (not literal or n.op is Ops.CONST)}
-        edits = [(values[a],values[b]) for a,b in self.pairs if a in values and b in values and values[a] is not values[b]]
-        return list(dict.fromkeys(values.values())),list(dict.fromkeys(edits))
-
-    def expand(self, space: Chart) -> list[Edit]:
+    def expand(self, chart: Chart) -> list[Edit]:
         edits: list[Edit] = []
-        for slot,axis in enumerate(space.axes):
-            node = at(space.base,axis.paths[0])
-            values,pairs = self.options(slot,node.dtype,node.op is Ops.CONST)
-            axis.values = list(dict.fromkeys([*axis.values,*values]))
-            pos = {u:i for i,u in enumerate(axis.values)}
-            edits.extend((slot,pos[x],pos[y]) for x,y in pairs)
-        return edits
+        for j,a in enumerate(chart.axes):
+            u = at(chart.base,a.paths[0])
+            values = {n:rename(n,j) for n in self.nodes if n.dtype==u.dtype and (u.op is not Ops.CONST or n.op is Ops.CONST)}
+            a.values = list(dict.fromkeys([*a.values,*values.values()]))
+            edits.extend((j,values[x],values[y]) for x,y in self.pairs if x in values and y in values and values[x] is not values[y])
+        return list(dict.fromkeys(edits))
 
 
-# A projected relation has accepted points and optional independent-context controls.
-Projection = tuple[tuple[Point,...],tuple[Point,...]]
-
-
-def donor_blocks(chart: Chart, edits: list[Edit], seed: int, sizes: Point) -> Iterator[Iterator[Projection]]:
+def donor_blocks(chart: Chart, edits: list[Edit], seed: int) -> Iterator[Iterator[Projection]]:
     rng = random.Random(seed)
-    size = math.prod(sizes)
+    vals = tuple(tuple(a.values) for a in chart.axes)
     shuffled = edits.copy()
     rng.shuffle(shuffled)
-    def contexts(j: int, x: int, y: int) -> Iterator[Projection]:
+    def contexts(j: int, x: UOp, y: UOp) -> Iterator[Projection]:
         for _ in range(32):
-            a,b = (chart.decode(rng.randrange(size),sizes) for _ in range(2))
-            left,other,independent = change(a,j,x),change(a,j,y),change(b,j,y)
+            a,b = (tuple(rng.choice(vs) for vs in vals) for _ in range(2))
+            left,other,independent = edit(a,{j:x}),edit(a,{j:y}),edit(b,{j:y})
             if other!=independent: yield (left,other),(independent,)
-    for j,x,y in shuffled:
-        yield contexts(j,*((y,x) if rng.getrandbits(1) else (x,y)))
+    for j,x,y in shuffled: yield contexts(j,*((y,x) if rng.getrandbits(1) else (x,y)))
 
 
 def conditional(chart: Chart) -> bool:
-    return len(chart.base.src)==3 and chart.base.src[0].dtype==dtypes.bool
+    return len(chart.base.src)==3 and chart.base.src[0].dtype==dtypes.bool and any(p and p[0]==0 for a in chart.axes for p in a.paths)
 
 
-def value_banks(chart: Chart, count: int=64) -> tuple[list[Point],list[list[Point]]]:
-    """Compile joint coordinate domains. A projection can constrain several axes at once."""
+def correlated(chart: Chart, seed: int, budget: int) -> Iterator[Values]:
+    """Lazily solve compatible binding, literal and interval relations against native productions."""
     nodes = [at(chart.base,a.paths[0]) for a in chart.axes]
-    vals = [a.values for a in chart.axes]
-    pos = [{v:i for i,v in enumerate(vs)} for vs in vals]
-    literals = [{v.arg:i for i,v in enumerate(vs) if v.op is Ops.CONST and type(v.arg) is int} for vs in vals]
-    def put(j: int, u: UOp) -> int:
-        if u not in pos[j]:
-            pos[j][u] = len(vals[j])
-            vals[j].append(u)
-        return pos[j][u]
+    vals = [tuple(a.values) for a in chart.axes]
+    literals = {j:{u.arg:u for u in vs if u.op is Ops.CONST and type(u.arg) is int} for j,vs in enumerate(vals)
+                if nodes[j].op is Ops.CONST and nodes[j].dtype!=dtypes.bool}
+    variables = {j:[u for u in vs if u.op is not Ops.CONST and 1<cardinality(u)<=EXTENT] for j,vs in enumerate(vals)
+                 if nodes[j].op is Ops.PARAM}
+    for j,vs in variables.items():
+        if nodes[j].dtype==dtypes.bool:
+            variables[j] = [u for u in vs if u.op in ({Ops.PARAM}|(GroupOp.Comparison-GroupOp.Commutative))
+                            and varies(u)]
+    if any(not vs for vs in vals): return
+    default = tuple(vs[0] for vs in vals)
 
-    # A repeated variable has one binding. Project the cancellation onto the
-    # integer boundary domain of another coordinate, without sampling values
-    # independently or choosing a prior finding.
-    shared: list[Point] = []
+    # A shared operand can have an invariant result even if its endpoints are
+    # at machine limits. Independently sample native binary productions; the
+    # full oracle, not the samples, certifies defined evaluations.
     for j,u in enumerate(nodes):
         dt = u.dtype
-        if dt not in dtypes.sints or not any(literals): continue
+        if not literals or dt not in dtypes.sints or u.op is Ops.CONST: continue
         p = UOp.param(20000+j,dt,(),vmin_vmax=(dt.min,dt.max))
-        z = put(j,p.alu(Ops.SUB,p))
-        for k,vs in enumerate(literals):
-            if not vs: continue
-            domains = [[v[x] for x in ((dt.min,dt.min+1,dt.max-1,dt.max) if t==k else (-1,1)) if x in v]
-                       if v else [0] for t,v in enumerate(literals)]
-            domains[j] = [z]
-            shared.extend(itertools.islice(itertools.product(*domains),16))
-    if len(nodes)>6: return shared[:16],[]
+        nonconstant = [v for v in vals[j] if v.op is not Ops.CONST]
+        narrow = min(nonconstant,key=lambda v: max(abs(v.vmin),abs(v.vmax)))
+        representative = nonconstant[min(1,len(nonconstant)-1)]
+        controls = [narrow,*[UOp(op,(representative,representative)) for op in sorted(GroupOp.Idempotent)]]
+        for op in sorted(GroupOp.Binary & BINARY.keys() - GroupOp.Comparison,key=lambda o:(o in GroupOp.Commutative,o)):
+            repeated = UOp(op,(p,p))
+            try:
+                if not all(evaluate(repeated,{p:x})==0 for x in (dt.min,0,dt.max)): continue
+            except (ArithmeticError,ValueError,KeyError,TypeError): continue
+            for k,ls in literals.items():
+                edge = neighborhood((int(dt.min),int(dt.max)),int(dt.min),int(dt.max))
+                others = [i for i in literals if i!=k]
+                for values in itertools.product(*(tuple(literals[i][n] for n in (-1,1) if n in literals[i]) for i in others)):
+                    for n in edge:
+                        if n in ls:
+                            for term in (repeated,*controls):
+                                yield edit(default,{j:term,k:ls[n],**dict(zip(others,values))})
 
-    numbers = [j for j,u in enumerate(nodes) if u.op is Ops.CONST and u.dtype==dtypes.weakint]
-    arms = [j for j,u in enumerate(nodes) if u.op is Ops.PARAM and u.dtype==dtypes.weakint]
-    flags = [j for j,u in enumerate(nodes) if u.op is Ops.PARAM and u.dtype==dtypes.bool]
-    choices = {j:[u for u in vals[j] if u.op is not Ops.CONST and 1<cardinality(u)<=16] for j in arms}
-    gates = {j:[u for u in vals[j] if u.op in (Ops.PARAM,Ops.CMPLT) and 1<cardinality(u)<=8 and (not conditional(chart) or (0,) not in chart.axes[j].paths or varies(u))] for j in flags}
-    centers = [v.arg for v in vals[numbers[0]] if all(UOp.const(v.arg+d) in pos[j] for j in numbers for d in (-1,0,1))] if numbers else []
-    if any(not xs for xs in (*choices.values(),*gates.values())) or (numbers and not centers): return shared[:16],[]
+    # A deterministic, bounded stream of contexts, not materialized banks.
+    rng = random.Random(seed)
+    for _ in range(max(1,budget//2)):
+        base = tuple(rng.choice(variables[j] or vs) if j in variables else rng.choice(vs) for j,vs in enumerate(vals))
+        # Bind a common input of a typed production to multiple independent
+        # coordinates. Enumerate subsets and both shared/independent bindings.
+        for j,gs in variables.items():
+            gate = base[j]
+            if len(gs)<2 or gate.dtype!=dtypes.bool or not conditional(chart) or (0,) not in chart.axes[j].paths: continue
+            other = rng.choice([g for g in gs if g is not gate])
+            for op in sorted(GroupOp.Ternary & SUPPORTED):
+                for dt in dict.fromkeys(nodes[k].dtype for k in variables if k!=j and nodes[k].dtype!=gate.dtype):
+                    arms = [k for k in variables if nodes[k].dtype==dt]
+                    if signature(op,dt)!=(gate.dtype,dt,dt): continue
+                    nested = {k:UOp(op,(gate,base[k],base[arms[(i+1)%len(arms)]] if len(arms)>1 else UOp.const(0,dt)))
+                              for i,k in enumerate(arms)}
+                    for n in range(1,len(arms)+1):
+                        for ks in itertools.combinations(arms,n):
+                            for g in (gate,other): yield edit(base,{j:g,**{k:nested[k] for k in ks}})
 
-    anchors = [v for v in chart.fixed if v not in INTEGERS and v in centers]
-    def bank(n: int) -> Iterator[Point]:
-        rng = random.Random(n)
-        base = [values[0] for values in vals]
-        for j in arms: base[j] = rng.choice(choices[j])
-        for j in flags: base[j] = rng.choice(gates[j])
-        for j in numbers: base[j] = UOp.const(rng.choice(centers))
-        def encode(changes: dict[int,UOp]) -> Point: return tuple(put(j,changes.get(j,u)) for j,u in enumerate(base))
-        for j in flags:
-            if len(gates[j])<2 or not arms: continue
-            g = base[j]
-            h = rng.choice([u for u in gates[j] if u is not g])
-            nested = {k:g.where(base[k],base[arms[(p+1)%len(arms)]] if len(arms)>1 else UOp.const(0)) for p,k in enumerate(arms)}
-            for size in range(1,len(arms)+1):
-                for ks in itertools.combinations(arms,size):
-                    for gate in (g,h): yield encode({j:gate,**{k:nested[k] for k in ks}})
-        # Native fixed literals outside the ordinary seed lattice are explicit
-        # joint constraints, not guesses from matcher behavior.
-        for j in numbers:
-            for v in anchors:
-                for value in neighborhood((v,),int(nodes[j].dtype.min),int(nodes[j].dtype.max)):
-                    yield encode({j:UOp.const(value)})
+        # Fixed native literals and equality/adjacent inequalities are joint
+        # constraints shared with interval endpoints of a compatible operand.
+        for j,ls in literals.items():
+            anchors = [v for v in chart.fixed if v not in literal_domain(nodes[j].dtype)]
+            for v in neighborhood(anchors,int(nodes[j].dtype.min),int(nodes[j].dtype.max)):
+                if v in ls: yield edit(base,{j:ls[v]})
         windows: list[dict[int,UOp]] = []
-        for j,k in itertools.combinations(numbers,2):
-            center = rng.choice(centers)
-            windows.extend({j:UOp.const(center),k:UOp.const(center+d)} for d in (-1,0,1))
+        for j,k in itertools.combinations(literals,2):
+            shared = sorted(literals[j].keys() & literals[k].keys())
+            if not shared: continue
+            peers = [base[i] for i in variables if any(p[:-1]==q[:-1] and at(chart.base,p[:-1]).op in GroupOp.Comparison
+                         for t in (j,k) for p in chart.axes[t].paths for q in chart.axes[i].paths)]
+            active = [v for v in shared if any(x.vmin<v<=x.vmax for x in peers)]
+            center = rng.choice(active or shared)
+            windows.extend({j:literals[j][center],k:literals[k][w]} for w in (center,center-1,center+1) if w in literals[k])
+        # Compose independent literal equations with typed value relations;
+        # use different terminal forms and repeated bindings rather than a
+        # fixed list of correlated graph templates.
         for window in windows or [{}]:
-            yield encode(window)
-            for j,k in itertools.permutations(arms,2):
-                x = base[j]
-                for y in (x,x+-1,x+0,x+1): yield encode({**window,k:y})
-        # Project the known bounds of native subexpressions onto compatible
-        # free constants. These solve the equality and adjacent inequalities
-        # between an operand's interval and a literal without invoking a rule.
-        for j in numbers:
-            for k in arms:
-                if (x:=base[k]).dtype!=nodes[j].dtype: continue
-                for v in neighborhood((int(x.vmin),int(x.vmax)),int(x.dtype.min),int(x.dtype.max)):
-                    yield encode({j:UOp.const(v)})
-    return shared[:16],[list(dict.fromkeys(bank(n))) for n in range(count)]
+            b = edit(base,window)
+            yield b
+            for j,k in itertools.combinations(variables,2):
+                dt = nodes[j].dtype
+                if dt==nodes[k].dtype and dt!=dtypes.bool:
+                    cs = literal_domain(dt)
+                    x,y = (UOp.const(rng.choice(cs),dt) for _ in range(2))
+                    for delta in ({j:x,k:y},{j:x},{k:y}): yield edit(b,delta)
+            for j,k in itertools.permutations(variables,2):
+                x,dt = b[j],nodes[k].dtype
+                if x.dtype==dtypes.bool or dt==dtypes.bool: continue
+                if x.dtype!=dt: x = x.cast(dt)
+                yield edit(b,{k:x})
+                for op in growth_ops():
+                    for c in neighborhood((int(identity_element(op,dt)),),int(dt.min),int(dt.max)):
+                        yield edit(b,{k:UOp(op,(x,UOp.const(c)))})
+            # Native idempotent productions express the same value with a
+            # different topology/interval approximation on one coordinate.
+            for j in variables:
+                x = b[j]
+                if x.dtype==dtypes.bool: continue
+                for op in sorted(GroupOp.Idempotent): yield edit(b,{j:UOp(op,(x,x))})
+        for j,ls in literals.items():
+            for k in variables:
+                x = base[k]
+                if x.dtype!=nodes[j].dtype: continue
+                for bound in neighborhood((int(x.vmin),int(x.vmax)),int(x.dtype.min),int(x.dtype.max)):
+                    yield edit(base,{j:UOp.const(bound,x.dtype)})
 
 
 def project(chart: Chart, blocks: Iterable[Iterable[Projection]], quota: int, check: Callable[[UOp],str | None],
             limit: int, conditional: bool=False) -> tuple[list[Point],int]:
     """Solve one admissible context per relation. Both endpoints are charged to the same quota."""
-    selected: dict[Point,None] = {}
-    fallback: dict[Point,None] = {}
-    controls: set[Point] = set()
+    selected: dict[Values,None] = {}
+    fallback: dict[Values,None] = {}
+    controls: set[Values] = set()
     tried = 0
+    def result() -> tuple[list[Point],int]: return [tuple(chart.put(j,u) for j,u in enumerate(p)) for p in list(selected or fallback)[:quota]],tried
     for alternatives in blocks:
         for points,other in alternatives:
-            if tried>=limit or len(selected)+len(points)>quota: return list(selected or fallback)[:quota],tried
+            if tried>=limit or len(selected)+len(points)>quota: return result()
             if any(p in fallback or p in controls for p in (*points,*other)): continue
             tried += 1
-            roots = [chart.build(p) for p in (*points,*other)]
+            roots = [chart.instantiate(p) for p in (*points,*other)]
             if any(check(u) is not None for u in roots): continue
             fallback.update(dict.fromkeys(points))
             controls.update(other)
             try:
-                if not conditional or varies(roots[0].src[0],roots[0]):
+                if not conditional or (roots[0].src[0].vmin!=roots[0].src[0].vmax and varies(roots[0].src[0],roots[0])):
                     selected.update(dict.fromkeys(points))
             except (ArithmeticError,ValueError,KeyError,TypeError): pass
             break
-    return list(selected or fallback)[:quota],tried
+    return result()
 
 
-class ValueSynthesis:
-    """Compile native coordinate constraints and optionally exact donor relations before replay."""
-    def __init__(self, space: Space, relations: bool, donors: Fragments | None):
-        self.space = space
-        self.charts = [(c,donors.expand(c) if donors else [],value_banks(c) if relations else ([],[])) for c in space.charts]
-        self.sizes = tuple(c.sizes for c in space.charts)
-
-    def propose(self, seed: int, budget: int, check: Callable[[UOp],str | None]) -> tuple[list[Point],int]:
-        quota,attempts = budget//4,0
-        points: list[Point] = []
-        for i,(c,edits,(shared,banks)) in enumerate(self.charts):
-            q = min(quota-len(points),quota-quota//8 if i==0 and len(self.charts)>1 else quota)
-            if q<=0: break
-            shuffled = banks.copy()
-            random.Random(seed).shuffle(shuffled)
-            mutations,n = project(c,((((pt,),()),) for pt in itertools.chain.from_iterable(shuffled)),q,check,
-                                  max(0,budget*24-attempts),conditional(c))
+def propose(space: Space, seed: int, budget: int, check: Callable[[UOp],str | None],
+            relations: bool, donors: Fragments | None) -> tuple[list[Point],int]:
+    """Solve donor and fresh native projections under one seed's coordinate budget."""
+    quota,attempts = budget//4,0
+    points: list[Point] = []
+    for i,c in enumerate(space.charts):
+        edits = donors.expand(c) if donors else []
+        q = min(quota-len(points),quota-quota//8 if i==0 and len(space.charts)>1 else quota)
+        if q<=0: continue
+        ps,n = project(c,((((u,),()),) for u in correlated(c,seed,budget)) if relations else (),
+                       q,check,max(0,budget*24-attempts),conditional(c))
+        attempts += n
+        if edits and len(ps)<q:
+            paired,n = project(c,donor_blocks(c,edits,seed),q-len(ps),check,max(0,budget*24-attempts))
+            ps.extend(paired)
             attempts += n
-            mutations = list(dict.fromkeys([*shared,*mutations]))[:q]
-            if edits and len(mutations)<q:
-                paired,n = project(c,donor_blocks(c,edits,seed,self.sizes[i]),q-len(mutations),check,max(0,budget*24-attempts))
-                mutations.extend(paired)
-                attempts += n
-            points.extend(self.space.pack(i,pt) for pt in mutations)
-        return points,attempts
+        points.extend(space.pack(i,pt) for pt in ps)
+    return points,attempts

@@ -4,6 +4,7 @@ import math, random
 from collections import deque
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field, replace
+from functools import cache, lru_cache
 from typing import Any, TypeVar
 from tinygrad import Device, UOp, dtypes
 from tinygrad.dtype import DType
@@ -15,6 +16,65 @@ Scalar = int | float | bool
 
 def neighborhood(centers: Iterable[int], lo: int, hi: int) -> list[int]:
     return sorted({x+d for x in centers for d in (-1,0,1) if lo<=x+d<=hi})
+
+
+# A bounded scalar exploration scale, not an inferred matcher precondition.
+EXTENT = 1<<4
+
+
+@cache
+def literal_domain(dt: DType, extent: int=EXTENT, *, full: bool=False) -> tuple[int,...]:
+    if dt==dtypes.bool: return (0,1)
+    if not (dtypes.is_int(dt) or dtypes.is_float(dt)): return ()
+    lo,hi = (int(dt.min),int(dt.max)) if dtypes.is_int(dt) else (-extent-1,extent+1)
+    centers = {sign<<i for i in range(dt.bitsize if full else extent.bit_length()) for sign in (-1,1)}
+    if full: centers.update((lo,hi))
+    return tuple(neighborhood(centers,lo,hi))
+
+
+@cache
+def intervals(dt: DType) -> tuple[tuple[int,int],...]:
+    """Sign partitions and dyadic subranges of the finite scalar exploration scale."""
+    if dt==dtypes.bool: return ((0,1),)
+    if not (dtypes.is_int(dt) or dtypes.is_float(dt)): return ()
+    n = EXTENT
+    domains = [(0,n-1),(1,n-1),(-n,n-1),(-n,-1),(-1,1)]
+    # The smallest dyadic prefixes and the quarter-to-end subranges provide
+    # narrow positive domains; the next two scales probe larger cardinalities.
+    domains += [(0,(1<<i)-1) for i in range(1,n.bit_length()-2)]
+    domains += [(1<<(i-2),(1<<i)-1) for i in range(2,n.bit_length())]
+    domains += [(0,4*n-1),(1,4*n-1),(0,n*n-1),(-n*n//2,n*n//2-1)]
+    return tuple((lo,hi) for lo,hi in domains if dt.min<=lo<hi<=dt.max)
+
+
+def bounded_param(slot: int, dt: DType, lo: int, hi: int) -> UOp:
+    # Use a separate namespace from historical corpus bindings.
+    index = intervals(dt).index((lo,hi))
+    return UOp.variable(f"d{slot}_{lo}_{hi}",lo,hi) if dt==dtypes.weakint else UOp.param(300000+slot*64+index,dt,(),vmin_vmax=(lo,hi))
+
+
+def growth_ops() -> tuple[Ops,...]: return tuple(sorted(GroupOp.Reduce-GroupOp.Idempotent))
+
+
+@lru_cache(256)
+def scalar_atoms(slot: int, dt: DType, literal: bool) -> tuple[UOp,...]:
+    """Native scalar terminals and one-step growth productions; no rule callback or history."""
+    constants = [UOp.const(x,dt) for x in literal_domain(dt)]
+    if literal: return tuple(constants)
+    variables = [bounded_param(slot,dt,lo,hi) for lo,hi in intervals(dt)]
+    if dt==dtypes.bool:
+        flag = variables[0]
+        # A small signed and unsigned predicate domain, both sides of every
+        # nearby threshold, derived from comparison symmetry.
+        gates = (UOp(op,src) for lo,hi in intervals(dtypes.weakint) if (lo==-hi and hi==1 or lo==0 and hi==3)
+                 for v in (bounded_param(slot,dtypes.weakint,lo,hi),)
+                 for k in neighborhood((0,1),-1,2) for c in (UOp.const(k),)
+                 for op in sorted(GroupOp.Comparison) for src in ((v,c),(c,v)) if src[0] is v or op not in GroupOp.Commutative)
+        return tuple(dict.fromkeys([*constants,flag,flag.logical_not(),*gates]))
+    # Generate growth terms from non-idempotent native reduction productions.
+    terms = (UOp(op,(u,UOp.const(n))) for u in variables[:2] for op in growth_ops()
+             for n in range(2,(1<<2)+1) if dt.min<=n<=dt.max)
+    return tuple(dict.fromkeys([*variables,*terms,*constants]))
 
 
 def instantiate(root: UOp, bindings: dict[UOp,UOp]) -> UOp:
@@ -80,8 +140,6 @@ def hint(p: UPat, op: Ops | None=None, prefer: DType | None=None) -> DType | Non
     return None
 
 
-# Values for unconstrained constants, including small boundaries and priority collisions. Also try constant wildcard leaves.
-PROFILES = ((0,1), (1,1), (2,1), (3,1), (3,0), (7,3), (15,2), (1,0))
 Address = tuple[int, ...]
 
 
@@ -290,13 +348,13 @@ class Constraints:
             self.grow(h,h.length)
             self.resolve()
 
-    def materialize(self, dtype: DType, profile: int, prefer: DType | None, broad: bool
+    def materialize(self, dtype: DType, choose: Decisions | None, prefer: DType | None, broad: bool
                     ) -> tuple[UOp,dict[Address,UPat],dict[Address,Address],list[tuple[Address,str,UOp | DType]]]:
         names: dict[Hole,tuple[UOp,Address]] = {}
         patterns: dict[Address,UPat] = {}
         aliases: dict[Address,Address] = {}
         edits: list[tuple[Address,str,UOp | DType]] = []
-        values = iter(PROFILES[profile])
+        def pick(options: list[T]) -> T: return options[choose(len(options)) if choose is not None else 0]
         slots = iter(range(256))
         active: set[Hole] = set()
         def pat(h: Hole) -> UPat:
@@ -323,7 +381,11 @@ class Constraints:
             kind = h.ops[0] if h.ops else None
             if kind is None:
                 if h.arg is not None or h.children: raise ValueError("constrained wildcard")
-                node = UOp(Ops.NOOP) if dt==dtypes.void else UOp.const(1,dt) if profile==len(PROFILES)-1 else param(next(slots),dt)
+                node = UOp(Ops.NOOP) if dt==dtypes.void else param(next(slots),dt)
+                if choose is not None and dt!=dtypes.void:
+                    peers = [v for v,_ in names.values() if v.dtype==dt]
+                    node = pick(list(dict.fromkeys([node,*peers,UOp.const(0,dt),UOp.const(1,dt),
+                        *(UOp(op,(node,UOp.const(1,dt))) for op in growth_ops())])))
                 if broad:
                     # Pure terminal forms, including the native empty shape argument.
                     choices = [node,UOp(Ops.STACK),UOp(Ops.NOOP)]
@@ -331,7 +393,7 @@ class Constraints:
                     options = tuple(dict.fromkeys(x for x in choices if h.types is None or x.dtype in h.types))
                     node = options[self.decide(len(options))]
             elif kind is Ops.CONST:
-                value = h.arg if h.arg is not None else next(values,1)
+                value = h.arg if h.arg is not None else pick([1,0,*[v for v in literal_domain(dt) if 1<v<=EXTENT]])
                 node = UOp.const(dt.const(value))
                 edits.append((path,"nonconstant",dt))
                 if dt != node.dtype: edits.append((path,"cast",UOp.const(value,dt)))
@@ -340,19 +402,15 @@ class Constraints:
                 # Results such as comparisons have their own dtype; choose the operand
                 # type from the propagated children, not from the result constraint.
                 child_dt = dt
-                target_parts = any(t.src is not None and not t.is_any for t in h.target)
                 if h.spec is not None and h.spec.match_dtype:
                     child_dt = next((t for c in h.children for p in c.root().target if (t:=hint(p)) is not None),dtype)
                     if prefer is not None and any(prefer in (p.match_dtype or ()) for c in h.children for p in c.root().target): child_dt = prefer
-                if (not target_parts and len({c.root() for c in h.children})==len(h.children) and
-                    all(not c.root().ops and not c.root().children and not c.root().target and c.root().arg is None for c in h.children)):
-                    types = tuple(wish(c.root(),child_dt) for c in h.children)
-                    src = tuple(param(next(slots),t) for t in types)
-                    if profile==1: src = tuple(next(v for v in src if v.dtype==t) for t in types)
-                    if profile in (2,3) and src: src = (*src[:-1],UOp.const(profile-2,types[-1]))
-                    if profile==4 and len(src)==2: src = (UOp(kind,src),src[0])
-                else:
-                    src = tuple(build(c,child_dt,path+(j,)) for j,c in enumerate(h.children))
+                src = tuple(build(c,child_dt,path+(j,)) for j,c in enumerate(h.children))
+                # Native associative productions can nest at independent wildcard operands.
+                if choose is not None and kind in GroupOp.Associative and len(src)==2 and len({c.root() for c in h.children})==2 and \
+                   all(c.root().ops is None and not c.root().children and c.root().arg is None for c in h.children):
+                    nested = UOp(kind,src)
+                    if nested.dtype==src[0].dtype: src = pick([src,(nested,src[0])])
                 if kind is Ops.RANGE and h.arg is None: node = UOp.range(src[0],next(slots),AxisType.LOOP,dtype=src[0].dtype)
                 elif kind is Ops.PARAM and h.arg is None: node = param(next(slots),dt).replace(src=src)
                 else:
@@ -368,13 +426,15 @@ class Constraints:
         return build(self.root,dtype,()),patterns,aliases,edits
 
 
-def construct(pattern: UPat, op: Ops, dtype: DType, profile: int, reverse: bool, *, prefer: DType | None=None,
-              decisions: Decisions | None=None, spec: PatternMatcher | None=None, broad: bool=False) -> Iterator[Candidate]:
+def construct(pattern: UPat, op: Ops, dtype: DType, reverse: bool=False, *, prefer: DType | None=None,
+              decisions: Decisions | None=None, vary: bool=False, spec: PatternMatcher | None=None,
+              broad: bool=False) -> Iterator[Candidate]:
     """Solve native structural clauses, then materialize one assignment and its negative controls."""
-    constraints = Constraints(pattern,op,decisions or Decisions(),reverse,spec if spec is not None else spec_tensor)
-    root,patterns,aliases,edits = constraints.materialize(dtype,profile,prefer,broad)
+    decide = decisions or Decisions()
+    constraints = Constraints(pattern,op,decide,reverse,spec if spec is not None else spec_tensor)
+    root,patterns,aliases,edits = constraints.materialize(dtype,decide if vary else None,prefer,broad)
     yield Candidate(root,True,"permutation" if reverse else "construct",patterns,aliases)
-    if profile != 0: return
+    if vary and decide.path: return
     for path,reason,replacement in edits:
         try: changed = replace_at(root,path,param(100,replacement) if isinstance(replacement,DType) else replacement)
         except ERRORS: continue
@@ -386,27 +446,26 @@ def construct(pattern: UPat, op: Ops, dtype: DType, profile: int, reverse: bool,
         if other: yield Candidate(UOp(other,root.src),False,"root")
 
 
-def assignments(p: UPat, op: Ops, profiles: Iterable[tuple[DType,bool,int]], *, prefer: DType | None=None, limit: int=128,
-                spec: PatternMatcher | None=None, backtrack: bool=True, broad: bool=False
+def assignments(p: UPat, op: Ops, starts: Iterable[tuple[DType,bool]], *, prefer: DType | None=None, limit: int=128,
+                spec: PatternMatcher | None=None, broad: bool=False, vary: bool=False
                 ) -> Iterator[tuple[Candidate,Iterator[Candidate]] | Exception]:
-    """Enumerate complete assignments, branching only at actual decisions. Bounds count failed assignments too."""
-    pending: deque[tuple[DType,bool,int,tuple[int,...]]] = deque((*profile,()) for profile in profiles)
+    """Bounded traversal of native structural and value decisions."""
+    pending: deque[tuple[DType,bool,tuple[int,...]]] = deque((dt,r,()) for dt,r in starts)
     visited = set(pending)
     for _ in range(limit):
         if not pending: break
-        dtype,reverse,profile,path = pending.popleft()
-        decide = Decisions(path=path)
+        dtype,reverse,path = pending.popleft()
+        decide = Decisions(path)
         try:
-            candidates = construct(p,op,dtype,profile,reverse,prefer=prefer,decisions=decide,spec=spec,broad=broad)
+            candidates = construct(p,op,dtype,reverse,prefer=prefer,decisions=decide,vary=vary,spec=spec,broad=broad)
             yield next(candidates),candidates
         except ERRORS as exc: yield exc
-        if backtrack:
-            visited.update((dtype,reverse,profile,tuple(decide.used[:i])) for i in range(len(decide.used)+1))
-            for sibling in decide.siblings:
-                key = dtype,reverse,profile,sibling
-                if key not in visited:
-                    pending.append(key)
-                    visited.add(key)
+        visited.update((dtype,reverse,tuple(decide.used[:i])) for i in range(len(decide.used)+1))
+        for sibling in decide.siblings:
+            key = dtype,reverse,sibling
+            if key not in visited:
+                pending.append(key)
+                visited.add(key)
 
 
 class Unresolved(ValueError):
@@ -416,17 +475,16 @@ class Unresolved(ValueError):
 
 
 def witnesses(p: UPat, op: Ops, prefer: DType | None, accept: Callable[[UOp],None], *, limit: int=128,
-              spec: PatternMatcher | None=None, profile: int | None=None, broad: bool=False) -> Iterator[Candidate]:
+              spec: PatternMatcher | None=None, broad: bool=False) -> Iterator[Candidate]:
     """Enumerate distinct admitted assignments under one construction limit."""
     dt = hint(p) or dtypes.weakint
     types = tuple(dict.fromkeys((dt,hint(p,prefer=prefer) or prefer or dt,prefer or dt,dtypes.weakint,
                                 *((dtypes.weakfloat,dtypes.float,dtypes.bool) if broad else ()))))
-    profile = int(p.src is not None) if profile is None else profile
     seen: set[tuple] = set()
     first: Exception | None = None
     attempts = 0
     found = False
-    for trial in assignments(p,op,((t,r,profile) for r in (False,True) for t in types),prefer=prefer,limit=limit,spec=spec,broad=broad):
+    for trial in assignments(p,op,((t,r) for r in (False,True) for t in types),prefer=prefer,limit=limit,spec=spec,broad=broad):
         attempts += 1
         try:
             if isinstance(trial,Exception): raise trial
@@ -443,8 +501,8 @@ def witnesses(p: UPat, op: Ops, prefer: DType | None, accept: Callable[[UOp],Non
 
 
 def synthesize(p: UPat, op: Ops, prefer: DType | None, accept: Callable[[UOp],None], *, limit: int=128,
-               spec: PatternMatcher | None=None, profile: int | None=None, broad: bool=False) -> Candidate:
-    return next(witnesses(p,op,prefer,accept,limit=limit,spec=spec,profile=profile,broad=broad))
+               spec: PatternMatcher | None=None, broad: bool=False) -> Candidate:
+    return next(witnesses(p,op,prefer,accept,limit=limit,spec=spec,broad=broad))
 
 
 def check_arity(ops: Iterable[Ops]) -> dict[str,Any]:

@@ -14,7 +14,7 @@ from . import ROOT, SELECTABLE, read_uir, source
 from .corpus import Corpus, Curator, Entry, unique
 from .guards import Space
 from .oracle import certify, evidence, supported
-from .relations import Fragments, ValueSynthesis
+from .relations import Fragments, propose
 from .rules import Row, Trace, validated
 from .sampling import POLICIES, make_space, search
 from .vocabulary import Miner, Vocabulary
@@ -121,24 +121,27 @@ def run(pm: PatternMatcher, selected: list[Target], *, seeds: list[int], budget:
             group["unsupported"] = f"{type(exc).__name__}: {str(exc)[:160]}"
             continue
         fragments = Fragments((e for key,es in prior.items() if key!=t.key for e in es),{op}) if transfer else None
-        mutations = ValueSynthesis(space,relations,fragments)
-        group["restored"] = dict(restore(space,entries))
-        group["fresh_sizes"] = mutations.sizes[0]
-        search_sizes = tuple(c.sizes for c in space.charts) if mutate_replay else mutations.sizes
-        group["axes"] = [dict(paths=a.paths,size=len(a.values)) for a in space.axes]
-        if len(space.charts)>1:
-            group["charts"] = [dict(base=validated(c.base),axes=[dict(paths=a.paths,size=len(a.values)) for a in c.axes],fresh_sizes=sizes)
-                               for c,sizes in zip(space.charts,mutations.sizes)]
-        group["space_size"] = space.size
+        base = space
         curator = Curator()
         pairs: list[Entry] = []
         for seed in seeds:
+            space = base.fork()
             check = cache(admissible)
-            points,attempts = mutations.propose(seed,budget,check)
+            points,attempts = propose(space,seed,budget,check,relations,fragments)
+            fresh_sizes = tuple(c.sizes for c in space.charts)
+            restored = restore(space,entries)
+            search_sizes = tuple(c.sizes for c in space.charts) if mutate_replay else fresh_sizes
+            if seed==seeds[0]:
+                group.update(restored=dict(restored),fresh_sizes=fresh_sizes[0],space_size=space.size,
+                             axes=[dict(paths=a.paths,size=len(a.values)) for a in space.axes])
+                if len(space.charts)>1:
+                    group["charts"] = [dict(base=validated(c.base),axes=[dict(paths=a.paths,size=len(a.values)) for a in c.axes],
+                                            fresh_sizes=sizes) for c,sizes in zip(space.charts,fresh_sizes)]
             label = f"live/{seed}"
             result = search(space,t.index,alone,full,seed,budget,archive=(e.graphs for e in entries),mutations=points,
                             check=check,record=lambda u,s,o,text:evidence(u,s,o,limit,uir=text),sizes=search_sizes)
             result["projection_attempts"] = attempts
+            result["fresh_sizes"] = fresh_sizes
             pairs.extend(curator.observe(space,result,label))
             group["runs"][str(seed)] = dict(result)
         group["changes"] = curator.changes(entries)

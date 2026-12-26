@@ -11,7 +11,7 @@ from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import GroupOp, Ops, PatternMatcher, UPat, graph_rewrite
 from tinygrad.uop.spec import spec_tensor, type_verify
 from . import SELECTABLE, read_uir, roundtrip, source, watch_graph
-from .domains import Address, PROFILES, assignments, branching, construct as construct, hint as hint
+from .domains import Address, assignments, branching, construct as construct, hint as hint
 
 BITWISE = {Ops.AND, Ops.OR, Ops.XOR, Ops.SHL, Ops.SHR}
 Row = dict[str, Any]
@@ -43,9 +43,8 @@ def generate(p: UPat) -> Row:
     for op in sorted(p.op or (),key=lambda o:o.name):
         seeds = (dtypes.int32,dtypes.uint64,dtypes.weakint) + ((dtypes.bool,) if op in (Ops.AND,Ops.OR,Ops.XOR) else ())
         types = (t,) if (t:=hint(p)) else seeds
-        profiles = product(types,(False,True),range(len(PROFILES)))
-        baseline = assignments(p,op,profiles,limit=len(types)*2*len(PROFILES),backtrack=False)
-        variants = assignments(p,op,[(types[0],False,0)],limit=64) if branching(p) else ()
+        baseline = assignments(p,op,product(types,(False,True)),limit=len(types)*16,vary=True)
+        variants = assignments(p,op,[(types[0],False)],limit=64) if branching(p) else ()
         for trial in chain(baseline,variants):
             if isinstance(trial,Exception):
                 reject(trial)

@@ -6,8 +6,8 @@ from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from . import SELECTABLE, read_uir
-from .domains import instantiate, subpatterns, synthesize
-from .guards import BOUNDS, atoms, bounded_param, inadmissible, main as study_main, studies
+from .domains import bounded_param, instantiate, intervals, scalar_atoms, subpatterns, synthesize
+from .guards import inadmissible, main as study_main, studies
 from .rules import Row, validated
 
 # Keep only binary integer operations whose input domains we can check. No harvested memory access survives.
@@ -55,7 +55,7 @@ class Miner:
             if any(set(t.op or ())&self.excluded for t in parts): continue
             for part in parts:
                 for op in sorted(set(part.op or ())&BINARY,key=lambda o:o.name):
-                    try: root = synthesize(part,op,None,lambda _:None,limit=32,profile=2).root
+                    try: root = synthesize(part,op,None,lambda _:None,limit=32).root
                     except (ValueError,RuntimeError,AssertionError,TypeError,ArithmeticError) as exc:
                         self.skipped[type(exc).__name__] += 1
                         continue
@@ -83,7 +83,7 @@ def mine(stage: str, excluded: set[Ops]) -> Row:
 
 def bind(expr: UOp, slot: int, dt: DType, variant: int) -> UOp:
     """Instantiate native placeholders in a private namespace. The target pattern's dtype controls the result."""
-    bounds = [(lo,hi) for lo,hi in BOUNDS if dt.min<=lo<hi<=dt.max]
+    bounds = intervals(dt)
     params = [u for u in expr.toposort() if u.op is Ops.PARAM]
     env = {u:bounded_param(slot if i==0 else 1000+slot,dt,*bounds[(variant+i)%len(bounds)]) for i,u in enumerate(params)}
     env.update({u:UOp.const(u.arg+variant%4) for u in expr.toposort() if u.op is Ops.CONST})
@@ -99,11 +99,11 @@ class Vocabulary:
     def __call__(self, slot: int, dt: DType) -> tuple[UOp,...]:
         if dt not in dtypes.ints+(dtypes.weakint,): return ()
         # Index variants by the full catalog so the combined arm is exactly the union of the two single-source arms.
-        existing = set(atoms(slot,dt,False))
+        existing = set(scalar_atoms(slot,dt,False))
         additions: dict[UOp,None] = {}
         for n,expr in self.templates:
             variants: set[UOp] = set()
-            for step in range(len(BOUNDS)):
+            for step in range(len(intervals(dt))):
                 u = bind(expr,slot,dt,n+step*5)
                 if u in existing or u.dtype!=dt or inadmissible(u): continue
                 variants.add(u)

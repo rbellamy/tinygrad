@@ -1,9 +1,10 @@
 """Black-box guard contrasts on tinygrad's scalar UPat registrations. No callback source or bytecode analysis."""
 from __future__ import annotations
 import argparse, json, math, random, sys
+from copy import copy
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -11,32 +12,12 @@ from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from . import SELECTABLE, source
-from .domains import Address, Candidate, at, branching, instantiate, replace_at, subpatterns, witnesses
+from .domains import Address, Candidate, at, branching, instantiate, replace_at, scalar_atoms, subpatterns, witnesses
 from .rules import Action, Row, Trace, action as action, dispatch_pair, select, validated
 
 Point = tuple[int,...]
 Enrich = Callable[[int,DType],Iterable[UOp]]
 DIVISION = {Ops.DIV,Ops.MOD,Ops.TRUNCDIV,Ops.TRUNCMOD}
-INTEGERS = sorted({sign*(2**n+delta) for n in range(5) for sign in (-1,1) for delta in (-1,0,1)})
-BOUNDS = ((0,15),(1,15),(-16,15),(-16,-1),(-1,1),(0,1),(0,3),(1,3),(2,7),(4,15),(0,63),(1,63),(0,255),(-128,127))
-
-
-def bounded_param(slot: int, dt: DType, lo: int, hi: int) -> UOp:
-    # The interval is part of the binding identity when generating independent axes.
-    index = BOUNDS.index((lo,hi))
-    return UOp.variable(f"v{slot}_{index}",lo,hi) if dt==dtypes.weakint else UOp.param(100000+slot*len(BOUNDS)+index,dt,(),vmin_vmax=(lo,hi))
-
-
-def atoms(slot: int, dt: DType, literal: bool) -> list[UOp]:
-    """The same scalar vocabulary at every leaf. UPat and input checks decide admissibility."""
-    values = [UOp.const(x,dt) for x in INTEGERS if dt.min<=x<=dt.max]
-    if literal: return values
-    variables = [bounded_param(slot,dt,lo,hi)
-                 for lo,hi in BOUNDS if dt.min<=lo<hi<=dt.max]
-    expressions = [u.alu(op,UOp.const(n)) for u in variables[:2] for op in (Ops.ADD,Ops.MUL) for n in (2,3,4)]
-    return list(dict.fromkeys(variables+expressions+values))
-
-
 @dataclass
 class Axis:
     paths: list[Address]
@@ -56,7 +37,7 @@ class Chart:
                 if pat and pat.arg is not None: return u
                 key = pat.name if pat and pat.name else u if u.op is Ops.PARAM else canonical
                 if key not in slots:
-                    options = atoms(len(slots),u.dtype,u.op is Ops.CONST)
+                    options = list(scalar_atoms(len(slots),u.dtype,u.op is Ops.CONST))
                     if enrich and u.op is Ops.PARAM: options = list(dict.fromkeys([*options,*enrich(len(slots),u.dtype)]))
                     slots[key] = Axis([],options,UOp.variable(f"__axis{len(slots)}",0,1,u.dtype))
                 slots[key].paths.append(path)
@@ -122,6 +103,12 @@ class Space:
             if not any(c.template is chart.template and c.axes==chart.axes for c in self.charts):
                 self.charts.append(chart)
             if len(self.charts)>=solutions or not diverse: break
+
+    def fork(self) -> Space:
+        space = copy(self)
+        space.charts = [copy(c) for c in self.charts]
+        for c in space.charts: c.axes = [replace(a,values=a.values.copy()) for a in c.axes]
+        return space
 
     @classmethod
     def literal(cls, p: UPat, root: UOp, path: Address, values: list[int]) -> Space:
