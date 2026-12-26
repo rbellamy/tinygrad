@@ -5,6 +5,7 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from functools import cache
 from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.helpers import getenv
@@ -13,10 +14,9 @@ from . import ROOT, SELECTABLE, read_uir, source
 from .corpus import Corpus, Curator, Entry, unique
 from .guards import Space
 from .oracle import certify, evidence, supported
-from .relations import Mutations
+from .relations import Fragments, ValueSynthesis
 from .rules import Row, Trace, validated
 from .sampling import POLICIES, make_space, search
-from .transfer import Fragments
 from .vocabulary import Miner, Vocabulary
 
 HERE = Path(__file__).resolve().parent
@@ -120,19 +120,8 @@ def run(pm: PatternMatcher, selected: list[Target], *, seeds: list[int], budget:
         except Exception as exc:
             group["unsupported"] = f"{type(exc).__name__}: {str(exc)[:160]}"
             continue
-        # Reuse typed, compatible fragments from other families only by explicit request.
-        fragments = None
-        if transfer:
-            donors = []
-            for key,es in prior.items():
-                if key==t.key: continue
-                for e in es:
-                    try:
-                        roots = [read_uir(g) for g in e.graphs]
-                        if all(supported(u) and all(n.op is not op for n in u.toposort()) for u in roots): donors.append(e)
-                    except (ValueError,KeyError,IndexError,TypeError,AssertionError,RuntimeError): continue
-            if donors: fragments = Fragments(donors,{op})
-        mutations = Mutations(space,relations,fragments)
+        fragments = Fragments((e for key,es in prior.items() if key!=t.key for e in es),{op}) if transfer else None
+        mutations = ValueSynthesis(space,relations,fragments)
         group["restored"] = dict(restore(space,entries))
         group["fresh_sizes"] = mutations.sizes[0]
         search_sizes = tuple(c.sizes for c in space.charts) if mutate_replay else mutations.sizes
@@ -144,10 +133,11 @@ def run(pm: PatternMatcher, selected: list[Target], *, seeds: list[int], budget:
         curator = Curator()
         pairs: list[Entry] = []
         for seed in seeds:
-            points,attempts = mutations.propose(seed,budget,admissible,active=op is Ops.WHERE)
+            check = cache(admissible)
+            points,attempts = mutations.propose(seed,budget,check)
             label = f"live/{seed}"
             result = search(space,t.index,alone,full,seed,budget,archive=(e.graphs for e in entries),mutations=points,
-                            check=admissible,record=lambda u,s,o,text:evidence(u,s,o,limit,uir=text),sizes=search_sizes)
+                            check=check,record=lambda u,s,o,text:evidence(u,s,o,limit,uir=text),sizes=search_sizes)
             result["projection_attempts"] = attempts
             pairs.extend(curator.observe(space,result,label))
             group["runs"][str(seed)] = dict(result)

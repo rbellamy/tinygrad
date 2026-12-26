@@ -11,7 +11,7 @@ from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from . import SELECTABLE, source
-from .domains import Address, Candidate, at, branching, replace_at, subpatterns, witnesses
+from .domains import Address, Candidate, at, branching, instantiate, replace_at, subpatterns, witnesses
 from .rules import Action, Row, Trace, action as action, dispatch_pair, select, validated
 
 Point = tuple[int,...]
@@ -66,6 +66,9 @@ class Chart:
         self.axes = list(slots.values())
 
     @property
+    def fixed(self) -> tuple[int,...]: return tuple(u.arg for u in self.template.toposort() if u.op is Ops.CONST and type(u.arg) is int)
+
+    @property
     def sizes(self) -> Point: return tuple(len(a.values) for a in self.axes)
 
     @property
@@ -80,7 +83,7 @@ class Chart:
 
     def instantiate(self, values: Iterable[UOp]) -> UOp:
         nodes = dict(zip((a.placeholder for a in self.axes),values,strict=True))
-        return self.template.topovisit(lambda u:u.replace(src=tuple(nodes[x] for x in u.src)) if u.src else u,nodes)
+        return instantiate(self.template,nodes)
 
     def build(self, point: Point) -> UOp:
         return self.instantiate(a.values[i] for a,i in zip(self.axes,point,strict=True))
@@ -141,13 +144,11 @@ class Space:
     def size(self) -> int: return sum(c.size for c in self.charts)
     def split(self, pt: Point) -> tuple[int,Point]: return (pt[0],pt[1:]) if len(self.charts)>1 else (0,pt)
     def pack(self, chart: int, pt: Point) -> Point: return (chart,*pt) if len(self.charts)>1 else pt
-    def decode(self, n: int, sizes: Point | None=None) -> Point:
-        if sizes is not None: return self.pack(0,self.charts[0].decode(n,sizes))
+    def decode(self, n: int) -> Point:
         for i,c in enumerate(self.charts):
             if n<c.size: return self.pack(i,c.decode(n))
             n -= c.size
         raise IndexError("point outside space")
-    def instantiate(self, values: Iterable[UOp]) -> UOp: return self.charts[0].instantiate(values)
     def build(self, point: Point) -> UOp:
         i,pt = self.split(point)
         return self.charts[i].build(pt)
@@ -263,11 +264,6 @@ class ProbeResult(dict[str,Any]):
     def __init__(self, inputs: list[tuple[UOp,str]], **fields: Any):
         super().__init__(fields)
         self.inputs = inputs
-
-
-def recorded_inputs(space: Space, result: Row) -> list[tuple[UOp,str]]:
-    if isinstance(result,ProbeResult): return result.inputs
-    return [(u,validated(u)) for r in result["probes"] for u in (space.build(tuple(r[0])),)]
 
 
 def campaign(space: Space, index: int, alone: Trace, full: Trace, seed: int, budget: int, guided: bool, *,

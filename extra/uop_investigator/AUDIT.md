@@ -569,3 +569,116 @@ the exact witness or oracle workload: full MAX oracle assignments increased
 165,297 → 186,158, and common MAX 162,737 → 183,574. The common run also
 reaches an additional replacement target (13 → 14). All three common trials
 per implementation have identical summaries within that implementation.
+
+## Native value-constraint projections
+
+Control: `tools/uop-multisolution`, fork commit
+`6d4c9b61c645e9049cb31d29cdbe30f6b204ec3c`. No compiler, dependency,
+corpus, or visualization changes.
+
+A structural chart's fixed native integer literals now constrain adjacent
+free literal values. Native operand interval endpoints similarly project
+equality and adjacent inequalities onto compatible symbolic literal slots.
+These are finite value-domain constraints, not recovered callback predicates.
+Novel fixed literals outside the ordinary scalar seed lattice receive
+explicit joint projections; synthetic controls at 137, 1009 and 65521
+recover a contrast cold under a 32-probe limit. They use neither production
+rules nor learned inputs. Native conditional branch feasibility is imposed
+only on the actual root predicate, not on every nested Boolean expression.
+The latter would incorrectly exclude valid constant-condition subgraphs.
+
+Static and transferred projections now share the same admission and quota
+routine. A transferred paired edit has two accepted endpoints and an
+independent-context control; the two endpoints are inseparable for quota
+purposes. The controls are admission checks, not observed target outcomes.
+The optional fragments are filtered and decoded only once, with no unbounded
+method cache retaining old fragment collections. Fresh domains are frozen
+before history is restored. A per-seed temporary admissibility memo shares
+input checks between projection and campaign, not decisions between seeds.
+The result consumers use the actual validated transient UIR, rather than
+reconstructing it from potentially stale coordinates.
+
+`domains.instantiate` performs parallel native topological substitution
+for charts, vocabulary binding and donor renaming. A trial using recursive
+`UOp.substitute` on concrete literals collapsed two intended bindings
+(2 → 3, 3 → 4 became 2 → 4, 3 → 4); the coverage comparison exposed
+that change. The parallel instantiation preserves both mappings and the
+old vocabulary exactly, with an independent regression. This is a case
+where a seemingly idiomatic native helper has different semantics from
+the desired simultaneous substitution, not a tinygrad defect.
+
+An initial broader machine-integer relational expansion lost coverage
+under the matched budget and was rejected. The final implementation keeps
+the existing bounded symbolic affine and machine-integer edge domains.
+It does not claim general arithmetic constraint solving, inversion of
+procedural spec callbacks, or complete value coverage. Further reduction
+requires replacing more of the retained finite vocabulary and correlated
+templates, not deleting working coverage.
+
+### Cold matched comparison
+
+The same five symbolic cohorts, weakint/int8, seeds 29 and 71, budget 128,
+oracle limit 256, default four structural solutions, no history or transfer.
+
+| Cohort | Exercised | Accepted probes (both) | Ordered replace / decline / contrast targets (both) | Projection attempts before → after |
+| --- | ---: | ---: | --- | ---: |
+| MAX | 22 | 5,632 | 19 / 12 / 7 | 1,402 → 1,402 |
+| ADD / MUL | 70 | 17,800 | 56 / 35 / 18 | 4,988 → 4,989 |
+| CMPEQ / CMPNE | 38 | 9,364 | 28 / 20 / 8 | 2,338 → 2,338 |
+| WHERE | 28 | 6,368 | 26 / 8 / 6 | 42,880 → 5,156 |
+| CMPLT / DIV / MOD | 76 | 18,480 | 61 / 48 / 28 | 9,086 → 9,113 |
+| Total | 234 | 57,644 | 190 / 123 / 67 | 60,694 → 22,998 |
+
+76 of 310 groups remain unsupported on both. No previously observed
+(target, seed, phase, replace/decline/identity/contrast) is lost; two
+additional isolated observations are reached. The 780 legacy guard and
+vocabulary reports, 614 bitwise plan cases, coverage, literal exploration
+and traversal results are unchanged. The accepted probe totals match,
+while attempted coordinates decrease 61,568 → 61,513 and oracle
+assignments differ (2,209,523 → 2,192,316); numerical discrepancies and
+ambiguous bindings remain zero. One additional ordered dispatch error
+is a MOD instance of the already reproduced internal modulo-by-zero
+failure class. The tool does not treat errors as successful value checks.
+
+### Deferred education and visualization
+
+Use native tinygrad Viz as the presentation of investigation evidence:
+explicitly selected probes, real before/after UIR, source registration and
+guard-boundary contrast pairs. Keep distinct probe inputs separate from
+actual rewrite transitions, so a diff does not falsely claim that one
+input rewrites to the other. Do not add a parallel renderer or turn on
+capture during normal benchmark campaigns. No Viz implementation change
+is included in this pass.
+
+### Performance and code size
+
+Compare the immediate predecessor (`tools/uop-multisolution`) and this pass
+in alternating fresh Python processes, with matching CPU:LLVM, SPEC=1,
+CHECK_OOB=0, UPAT_COMPILE=1, PYTHONHASHSEED=0, seeds 29/71 and budget 128.
+
+| Workload | Accepted probes | Control wall seconds | Candidate wall seconds | Median |
+| --- | ---: | --- | --- | --- |
+| All MAX targets | 5,632 | 14.405, 9.496, 11.093 | 9.675, 10.982, 9.341 | 11.093 → 9.675 |
+| Common 16 MAX targets | 4,096 | 7.886, 7.986, 13.997 | 8.897, 11.056, 11.957 | 7.986 → 11.056 |
+
+The all-target median improves 12.8%, but the common-subset wall median
+regresses 38.4%; variability is considerable. The common subset has the
+same target, probe, attempt and ordered-outcome totals; it makes 183,574
+versus 183,582 oracle assignments, with 70 additional equal classifications
+and 70 fewer unchecked classifications. Projection attempts are a work
+count, not end-to-end timing.
+
+Excluding tests and seed data, Python modules decrease 23 → 22; physical
+lines 3,617 → 3,586; nonblank lines 3,159 → 3,119; handwritten code (excluding
+comments and docstrings) 3,034 → 2,995 (39 lines, 1.3%). This is consolidation
+with additional constraint coverage, not yet the desired large reduction.
+
+Both UPAT_COMPILE modes: 83 tests and 304 subtests pass; Ruff, tool mypy
+(22 files), and tinygrad mypy (220 files) pass. Seed files are unchanged.
+
+A second set of three paired common-subset runs, reversing the process
+order on alternate pairs and measuring process CPU time rather than wall
+time, yields control 9.709, 10.160, 7.954 s and candidate 10.649, 10.446,
+8.768 s. Median CPU time is 9.709 → 10.446 s (+7.6%); the candidate is
+slower in each pair. Thus the projection-work improvement does not resolve
+the common-case performance regression; this remains a refinement target.

@@ -144,3 +144,40 @@ def test_identical_witnesses_can_have_different_value_domains():
     charts = [c for c in space.charts if c.base.src[1] is UOp.const(1)]
     assert {len(c.axes) for c in charts}=={1,2}
     assert charts[0].base is charts[1].base
+
+
+@pytest.mark.parametrize("anchor",[137,1009,65521])
+def test_fixed_native_literal_supplies_joint_value_constraints(anchor):
+    from extra.uop_investigator.campaign import run, targets
+    from extra.uop_investigator import read_uir
+    # The rule threshold is exposed only as a native fixed literal in a
+    # different subtree. No callback inspection, mined vocabulary or corpus.
+    p = UPat(Ops.ADD,src=(UPat(Ops.MUL,src=(UPat.var("x"),UPat.const(anchor)),name="a"),UPat.cvar("k")))
+    pm = PatternMatcher([(p,lambda a,x,k,threshold=anchor:a+k+0 if k.arg==threshold else None)])
+    selected = targets(pm,"custom",{Ops.ADD},[],["weakint"])
+    report,_ = run(pm,selected,seeds=[37],budget=32,prior={},vocabulary=None)
+    r = report["groups"][selected[0].key]["runs"]["37"]
+    roots = [read_uir(e["uir"]) for e in r["evidence"]]
+    assert any(a.src[1].arg==anchor for a in roots)
+    assert "first" in r["isolated"] and "first" in r["ordered"]
+    assert all(e["ordered_check"]["status"]!="mismatch" for e in r["evidence"])
+    assert len(roots)<=32
+
+
+def test_donor_pairs_use_same_projection_engine_without_callback_or_corpus_decisions():
+    from extra.uop_investigator.corpus import Entry
+    from extra.uop_investigator.campaign import admissible, domain
+    from extra.uop_investigator.relations import Fragments, ValueSynthesis
+    from extra.uop_investigator.rules import validated
+    p = UPat(Ops.MAX,src=(UPat.var("x"),UPat.cvar("k")))
+    space = domain(p,Ops.MAX,dtypes.weakint,None)
+    x = UOp.variable("donor",0,4)
+    donor = Entry("untrusted-decision",(validated(x+137),validated(x+138)))
+    fragments = Fragments([donor],{Ops.MAX})
+    synthesis = ValueSynthesis(space,False,fragments)
+    points,attempts = synthesis.propose(29,32,admissible)
+    assert points and len(points)%2==0 and len(points)<=8 and attempts<=32*24
+    for a,b in zip(points[::2],points[1::2],strict=True):
+        assert space.split(a)[0]==space.split(b)[0]
+        assert sum(x!=y for x,y in zip(a,b,strict=True))==1
+        assert all(p.match(space.build(pt),{}) and admissible(space.build(pt)) is None for pt in (a,b))

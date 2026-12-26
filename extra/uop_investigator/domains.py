@@ -13,6 +13,15 @@ from tinygrad.uop.spec import spec_tensor, type_verify
 Scalar = int | float | bool
 
 
+def neighborhood(centers: Iterable[int], lo: int, hi: int) -> list[int]:
+    return sorted({x+d for x in centers for d in (-1,0,1) if lo<=x+d<=hi})
+
+
+def instantiate(root: UOp, bindings: dict[UOp,UOp]) -> UOp:
+    """Parallel substitution: never revisit a replacement as another key."""
+    return root.topovisit(lambda u:u.replace(src=tuple(bindings[x] for x in u.src)) if u.src else u,bindings)
+
+
 def arity(op: Ops) -> int:
     for n,group in enumerate((GroupOp.Unary,GroupOp.Binary,GroupOp.Ternary),1):
         if op in group: return n
