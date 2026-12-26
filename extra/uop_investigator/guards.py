@@ -11,7 +11,7 @@ from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from . import SELECTABLE, source
-from .domains import Address, at, branching, construct, hint, replace_at
+from .domains import Address, at, replace_at, synthesize
 from .rules import Action, Row, Trace, action as action, dispatch_pair, select, validated
 
 Point = tuple[int,...]
@@ -46,22 +46,13 @@ class Axis:
 
 class Space:
     """A tied binding is one coordinate, even if used in multiple places in the expression."""
-    def __init__(self, p: UPat, op: Ops, enrich: Enrich | None=None, *, prefer: DType | None=None):
+    def __init__(self, p: UPat, op: Ops, enrich: Enrich | None=None, *, prefer: DType | None=None, admit: Callable[[UOp],None] | None=None):
         self.pattern = p
-        dt = hint(p) or dtypes.weakint
-        types = tuple(dict.fromkeys((dt,hint(p,prefer=prefer) or prefer or dt,prefer or dt,dtypes.weakint)))
-        failures = []
-        seen: set[UOp] = set()
-        for variant,reverse,dtype in ((v,r,t) for v in range(16 if branching(p) else 1) for r in (False,True) for t in types):
-            try:
-                candidate = next(construct(p,op,dtype,int(p.src is not None),reverse,prefer=prefer,variant=variant))
-                if candidate.root in seen: continue
-                seen.add(candidate.root)
-                validated(candidate.root)
-                if not p.match(candidate.root,{}): raise ValueError("constructed root does not match")
-                break
-            except (ArithmeticError,ValueError,RuntimeError,AssertionError,KeyError,TypeError) as e: failures.append(e)
-        else: raise failures[0]
+        def accept(root: UOp) -> None:
+            if admit is not None: admit(root)
+            validated(root)
+            if not p.match(root,{}): raise ValueError("constructed root does not match")
+        candidate = synthesize(p,op,prefer,accept)
         self.base = candidate.root
         slots: dict[object,Axis] = {}
         def visit(u: UOp, path: Address) -> UOp:

@@ -50,7 +50,11 @@ def gate_options(slot: int) -> list[UOp]:
 
 def make_space(p: UPat, op: Ops, dtype: DType, policy: Policy, enrich: Enrich | None, *, scalar: bool=False) -> Space:
     """The original domain is a prefix of each axis. A bare integer CONST gets its width from its consumer."""
-    space = Space(p,op,enrich if policy.expanded else None,prefer=dtype)
+    from .oracle import potentially_supported, supported
+    if scalar and not potentially_supported(p,op): raise ValueError("mandatory native constraint outside scalar oracle domain")
+    def admit(root: UOp) -> None:
+        if not supported(root): raise ValueError("not in the scalar integer/boolean domain")
+    space = Space(p,op,enrich if policy.expanded else None,prefer=dtype,admit=admit if scalar else None)
     for j,axis in enumerate(space.axes):
         path = axis.paths[0]
         node = at(space.base,path)
