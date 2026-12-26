@@ -5,7 +5,7 @@ from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from extra.uop_investigator.campaign import run, targets
 from extra.uop_investigator.guards import Space, contrasts
-from extra.uop_investigator.integer import ambiguous, assignments, evaluate, varies
+from extra.uop_investigator.oracle import ambiguous, assignments, evaluate, varies
 from extra.uop_investigator.oracle import compare
 from extra.uop_investigator.rules import action
 

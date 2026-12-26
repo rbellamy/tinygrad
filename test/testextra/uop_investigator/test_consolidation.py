@@ -32,3 +32,18 @@ def test_rejected_text_cannot_reenter_through_the_replay_queue():
   row = data["groups"][key]
   assert row["restored"]=={"restored":1,"ValueError":1}
   assert "replay" not in row["runs"]["7"]["sources"]
+
+def test_empty_shape_is_not_an_integer():
+  empty = UOp(Ops.STACK)
+  checked = compare(UOp(Ops.CMPLT,(empty,empty)),UOp.const(False),2)
+  assert checked["status"]=="unchecked" and checked["assignments"]==0
+
+def test_peer_choices_follow_completion_order():
+  from extra.uop_investigator.domains import Candidate, assignments
+  a,b,c = map(UPat.var,"abc")
+  p = UPat(Ops.ADD,src=(UPat(Ops.MUL,src=(a,b)),c))
+  trials = assignments(p,Ops.ADD,[(dtypes.int32,False)],vary=True,limit=32)
+  sources = (x.root.src for x in trials if isinstance(x,Candidate))
+  product,_ = next(sources)
+  peers = [rhs for lhs,rhs in sources if lhs is product and rhs in (*product.src,product)]
+  assert peers[:3]==[*product.src,product]

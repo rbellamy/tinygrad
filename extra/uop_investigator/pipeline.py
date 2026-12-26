@@ -15,7 +15,7 @@ import tinygrad.codegen as cg
 from tinygrad.codegen import compile as compiler, prepare, rangeify
 
 @contextmanager
-def watch_passes(modules: tuple, observe: Callable[[str,PatternMatcher,UOp,UOp],None]) -> Iterator[None]:
+def watch_passes(modules: tuple, observe: Callable[[str,PatternMatcher,UOp,UOp],Any]) -> Iterator[None]:
   def capture(sink: UOp, pm: PatternMatcher, *args: Any, **kw: Any) -> UOp:
     result = original(sink,pm,*args,**kw)
     observe(kw.get("name",""),pm,sink,result)
@@ -49,26 +49,23 @@ def trace(focus: UPat, workload: str, size: int = 0, measure: int = 0, *,
     if before["matches"] or after["matches"]: boundaries.append(dict(stage=stage,before=before,after=after,changed=src is not dst))
     return dst
 
-  def traced(name: str, pm: PatternMatcher, src: UOp, dst: UOp) -> None:
-    if name: record(name,src,dst)
-
   # Patch only inside this context. Never execute a supplied UIR on the device.
   def one(observe: bool, timed: bool = False) -> dict[str, Any]:
     output, expected = example(workload,size)
     fn, ext = output.export()
     with ExitStack() as stack, patch.object(cg,"to_program_cache",{}), patch.object(compiler,"to_program_cache",cg.to_program_cache):
       if observe:
-        stack.enter_context(watch_passes((cg,compiler,prepare,rangeify),traced))
+        stack.enter_context(watch_passes((cg,compiler,prepare,rangeify),lambda n,pm,s,d:record(n,s,d) if n else None))
         stack.enter_context(patch.object(cg,"memory_coalescing",lambda u,r:record("memory_coalescing",u,coalesce(u,r))))
       start = perf_counter_ns()
       program = Tensor.compile(fn)
       compiled,hashes = perf_counter_ns()-start,fingerprint()
       if not hashes["BINARY"] or len(hashes["SOURCE"]) != len(hashes["BINARY"]): raise RuntimeError("Missing source or binary for workload")
     linked = Tensor.link(program,ext)
-    execute(linked,ext)
+    run_linear(linked,input_uops=ext,update_stats=False,wait=True)
     if timed:
       start = perf_counter_ns()
-      for _ in range(12): execute(linked,ext)
+      for _ in range(12): run_linear(linked,input_uops=ext,update_stats=False,wait=True)
       samples.append(dict(compile_ms=compiled/1e6, run_us=(perf_counter_ns()-start)/12000))
     validate(workload,output,expected)
     return hashes
@@ -100,24 +97,20 @@ def example(case: str, i: int) -> tuple[Tensor, np.ndarray]:
     return (x * y + 0.5).relu(), np.maximum(0, a*b + 0.5)
   if case == "window":
     y = x.T.pad(((1,3),(2,1))).shrink(((0,131),(1,n+3)))
-    b = np.pad(a.T, ((1,3),(2,1)))[:131,1:n+3]
-    return (y+0.25).sum(axis=1), (b+0.25).sum(axis=1)
+    return (y+0.25).sum(axis=1),(np.pad(a.T,((1,3),(2,1)))[:131,1:n+3]+0.25).sum(axis=1)
   if case == "softmax":
     b = np.exp(a - a.max(axis=-1, keepdims=True))
     return x.softmax(axis=-1), b / b.sum(axis=-1, keepdims=True)
-  if case == "matmul":
-    y, b = data(128, 64)
-    return x @ y, a @ b
+  if case=="matmul":
+    y,b = data(128,64)
+    return x@y,a@b
   if case == "symbolic":
-    k = UOp.variable("rows", 1, n).bind(n-3)
-    return x.shrink(((0,k),None)).square().sum(axis=0), (a[:n-3]**2).sum(axis=0)
+    return x.shrink(((0,UOp.variable("rows",1,n).bind(n-3)),None)).square().sum(axis=0),(a[:n-3]**2).sum(axis=0)
   raise ValueError(case)
 
 def fingerprint() -> dict[str, list[str]]:
   return {op.name: [sha256(u.arg if isinstance(u.arg, bytes) else str(u.arg).encode()).hexdigest()
            for p in cg.to_program_cache.values() for u in p.src if u.op is op] for op in (Ops.SOURCE, Ops.BINARY)}
-
-def execute(linked: UOp, ext: tuple[UOp,...]) -> None: run_linear(linked, input_uops=ext, update_stats=False, wait=True)
 
 def validate(case: str, out: Tensor, expected: np.ndarray) -> None:
   import numpy as np

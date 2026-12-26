@@ -19,16 +19,13 @@ class Sample(fuzz.Input):
   def expected(self) -> int: return sum(self.values) if self.op=="sum" else math.prod(self.values) if self.op=="prod" else max(self.values)
 
 def draw(rng: random.Random, i: int) -> Iterator[Sample]:
-  n = (4,2,8)[i%3]
-  # Inputs are exact in both dtypes. Bound every possible partial product.
-  limit = {2:180,4:15,8:3}[n]
+  # Bound every partial product in both dtypes.
+  n,limit = ((4,15),(2,180),(8,3))[i%3]
   bound = 1<<(dtypes.finfo(dtypes.half)[1]+1)
   add = tuple(rng.randint(-bound,bound) for _ in range(n))
   mul = tuple(rng.choice((-1,1))*rng.randint(1,limit) for _ in range(n))
   for dtype in ("f16","f32"):
-    yield Sample("sum",dtype,add)
-    yield Sample("prod",dtype,mul)
-    yield Sample("max",dtype,add)
+    yield from (Sample("sum",dtype,add),Sample("prod",dtype,mul),Sample("max",dtype,add))
 
 def generate(seed: int, rounds: int) -> Iterator[Sample]: return fuzz.samples(seed,rounds,draw)
 
@@ -50,13 +47,9 @@ def check(sample: Sample, capture: fuzz.Capture[int] | None = None) -> Result:
 
   with Context(SCACHE=0,PARALLEL=0,ALLREDUCE_CAST=1):
     x = Tensor(list(sample.values),dtype=dtypes.half if sample.source=="f16" else dtypes.float,device=dev).realize()
-    local = reduce(x)
-    split = x.shard((dev,dev+":1"),axis=0).realize()
-    results = []
-    for cast in (1,0):
-      with Context(ALLREDUCE_CAST=cast):
-        results.append(PROBE.observe(cast,lambda:reduce(split),capture))
-  return Result(sample.expected(),local,*results)
+    local,split = reduce(x),x.shard((dev,dev+":1"),axis=0).realize()
+    sharded = PROBE.observe(1,lambda:reduce(split),capture)
+    with Context(ALLREDUCE_CAST=0): return Result(sample.expected(),local,sharded,PROBE.observe(0,lambda:reduce(split),capture))
 
 def shrink(sample: Sample, fails: Callable[[Sample],bool]) -> Sample:
   def simpler(x: int) -> Iterator[int]:

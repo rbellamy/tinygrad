@@ -14,13 +14,13 @@ from test.testextra.uop_investigator.bench.score import FAMILIES
 
 def check(family:str) -> Counter[str]:
   inputs = [json.loads((Path(path)/f"{family}.json").read_text())["groups"] for path in sys.argv[1:]]
-  assert len(inputs)==2 and inputs[0].keys()==inputs[1].keys()
+  assert inputs and all(d.keys()==inputs[0].keys() for d in inputs)
   ops = {Ops[name] for name in family.split("-")}
   vocab,full = Vocabulary(catalog(sym,ops),"combined"),Trace(sym,range(len(sym.patterns)))
   counts = Counter[str]()
   for key,g in inputs[0].items():
     t = g["target"]
-    assert t==inputs[1][key]["target"]
+    assert all(t==d[key]["target"] for d in inputs)
     expected:dict[str,list] = {}
     for groups in inputs:
       for run in groups[key]["runs"].values():

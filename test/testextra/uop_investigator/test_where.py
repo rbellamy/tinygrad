@@ -4,7 +4,7 @@ from tinygrad.uop.ops import Ops
 from tinygrad.uop.symbolic import sym
 from extra.uop_investigator import read_uir
 from extra.uop_investigator.campaign import read_bundled, run, targets
-from extra.uop_investigator.integer import varies
+from extra.uop_investigator.oracle import varies
 
 
 def feature(i: int, yes: UOp, no: UOp) -> str | None:

@@ -8,6 +8,7 @@ from itertools import chain, product
 from tinygrad.uop.ops import UOp, dtypes, GroupOp, Ops, PatternMatcher, UPat, graph_rewrite
 from tinygrad.uop.spec import spec_tensor, type_verify
 from . import read_uir, roundtrip, source, watch_graph
+from tinygrad.helpers import dedup
 from .domains import Address, assignments, branching, construct as construct, hint as hint
 
 BITWISE = {Ops.AND, Ops.OR, Ops.XOR, Ops.SHL, Ops.SHR}
@@ -28,32 +29,26 @@ def validated(root: UOp) -> str:
 def generate(p: UPat) -> Row:
   """Only syntax and input admissibility are visible here. Keep the first label, flag conflicting derivations."""
   accepted,counts = dict[str,Row](),Counter[str]()
-  def reject(exc: Exception) -> None: counts[type(exc).__name__+" "+str(exc).partition("\n")[0][:100]] += 1
   for op in sorted(p.op or (),key=lambda o:o.name):
     seeds = (dtypes.int32,dtypes.uint64,dtypes.weakint) + ((dtypes.bool,) if op in (Ops.AND,Ops.OR,Ops.XOR) else ())
     types = (t,) if (t:=hint(p)) else seeds
-    baseline = assignments(p,op,product(types,(False,True)),limit=len(types)*16,vary=True)
-    variants = assignments(p,op,[(types[0],False)],limit=64) if branching(p) else ()
-    for trial in chain(baseline,variants):
+    baseline = assignments(p,op,product(types,(False,True)),limit=len(types)*16,vary=True,controls=True)
+    variants = assignments(p,op,[(types[0],False)],limit=64,controls=True) if branching(p) else ()
+    for c in chain(baseline,variants):
       try:
-        if isinstance(trial,Exception): raise trial
-        primary,controls = trial
-        for c in chain((primary,),controls):
-          try: uir = validated(c.root)
-          except Exception as exc:
-            reject(exc)
-            continue
-          if uir in accepted: counts["duplicate" if accepted[uir]["expect"]==c.expect else "conflict"] += 1
-          else: accepted[uir] = dict(expect=c.expect,reason=c.reason,uir=uir)
-      except Exception as exc: reject(exc)
+        if isinstance(c,Exception): raise c
+        uir = validated(c.root)
+        if uir in accepted: counts["duplicate" if accepted[uir]["expect"]==c.expect else "conflict"] += 1
+        else: accepted[uir] = dict(expect=c.expect,reason=c.reason,uir=uir)
+      except Exception as exc: counts[type(exc).__name__+" "+str(exc).partition("\n")[0][:100]] += 1
   return dict(source=source(p),counts=dict(counts),cases=list(accepted.values()))
 
 def plan(pm: PatternMatcher, ids: Iterable[int]) -> dict[str,Row]: return {str(i):generate(pm.patterns[i][0]) for i in ids}
 
 class Trace:
   """Collect callback returns without mutating the original matcher. Check each result against stock dispatch."""
-  def __init__(self, pm: PatternMatcher, indices: Iterable[int], ctx: Any=None):
-    self.ctx,ids,self.calls = ctx,list(indices),list[tuple[int,UOp | None]]()
+  def __init__(self, pm: PatternMatcher, indices: Iterable[int] | None=None, ctx: Any=None):
+    self.ctx,ids,self.calls = ctx,list(range(len(pm.patterns)) if indices is None else indices),list[tuple[int,UOp | None]]()
     self.last_result: UOp | None = None
     self.stock = pm if ids==list(range(len(pm.patterns))) else PatternMatcher([pm.patterns[i] for i in ids])
     def wrap(i: int, fn: Callable) -> Callable:
@@ -83,20 +78,18 @@ class Trace:
 def dispatch_pair(root: UOp, index: int, alone: Trace, full: Trace) -> tuple[dict[str,Row],dict[str,str]]:
   results,errors = dict[str,Row](),dict[str,str]()
   for phase,trace in (("isolated",alone),("ordered",full)):
-    if phase=="ordered" and alone is full:
+    if results and alone is full:
       results[phase] = results["isolated"]
       if errors: errors[phase] = errors["isolated"]
       break
-    try:
-      raw = trace.dispatch(root)
-      results[phase] = dict(action=action(raw,index),**raw)
+    try: results[phase] = dict(action=action(raw:=trace.dispatch(root),index),**raw)
     except Exception as exc:
       errors[phase] = f"{type(exc).__name__}: {str(exc)[:160]}"
       results[phase] = dict(action="error",winner=None)
   return results,errors
 
 def score(pm: PatternMatcher, inputs: dict[str,Row]) -> dict[str,list[Row]]:
-  ordered,results = Trace(pm,range(len(pm.patterns))),dict[str,list[Row]]()
+  ordered,results = Trace(pm),dict[str,list[Row]]()
   for key,group in inputs.items():
     i,p = int(key),pm.patterns[int(key)][0]
     if source(p)!=group["source"]: raise ValueError(f"rule {key} moved, regenerate the plan")
@@ -118,31 +111,28 @@ def metrics(inputs: dict[str,Row], results: dict[str,list[Row]]) -> tuple[Row,Ro
   confusion: dict[str,Counter[str]] = {name:Counter() for name in ("structure","isolated","ordered")}
   by_rule,totals,missing = dict[str,Row](),Counter[str](),dict[str,list[str]]()
   for key,group in inputs.items():
-    i = int(key)
-    stats,seen = Counter[str](),set[str]()
+    i,stats,seen = int(key),Counter[str](),set[str]()
     for case,row in zip(group["cases"],results[key],strict=True):
       totals["cases"] += 1
       if "error" in row:
         stats["errors"] += 1
-        totals["errors"] += 1
         continue
-      single,full = row["isolated"],row["ordered"]
-      actual = bool(row["bindings"]),single["winner"]==i,full["winner"]==i
-      for (name,counts),hit in zip(confusion.items(),actual,strict=True):
-        counts[("T" if hit==case["expect"] else "F")+("P" if case["expect"] else "N")] += 1
+      single,full,pred = row["isolated"],row["ordered"],case["expect"]
+      hits = bool(row["bindings"]),single["winner"]==i,full["winner"]==i
+      for (name,counts),hit in zip(confusion.items(),hits,strict=True):
+        counts[("T" if hit==pred else "F")+("P" if pred else "N")] += 1
         if hit: stats[name] += 1
-      calls = [a for r,a in full["calls"] if r==i]
-      totals.update(bindings=row["bindings"],isolated_calls=len(single["calls"]),ordered_calls=len(calls))
+      calls = sum(r==i for r,_ in full["calls"])
+      totals.update(bindings=row["bindings"],isolated_calls=len(single["calls"]),ordered_calls=calls)
       if calls: totals["ordered_called_cases"] += 1
-      if actual[2] and case["expect"]: seen.add("predicted hit")
-      if not case["expect"]:
-        if full["winner"] is not None and not actual[2]: totals["negative_other_won"] += 1
-        if case["reason"]!="root" and not actual[0]:
-          stats["near_miss"] += 1
-          seen.add("same-root miss")
-      if actual[1] and not actual[2]: stats["preempted"] += 1
-      for decision,label in (("decline","declined"),("identity","identity")):
-        if any(v==decision for _,v in single["calls"]): stats[label] += 1
+      if hits[2] and pred: seen.add("predicted hit")
+      if not pred and full["winner"] is not None and not hits[2]: totals["negative_other_won"] += 1
+      if not pred and case["reason"]!="root" and not hits[0]: stats["near_miss"] += 1
+      if hits[1] and not hits[2]: stats["preempted"] += 1
+      for action_name,label in (("decline","declined"),("identity","identity")):
+        if any(s==action_name for _,s in single["calls"]): stats[label] += 1
+    if stats["near_miss"]: seen.add("same-root miss")
+    if stats["errors"]: totals["errors"] += stats["errors"]
     by_rule[key] = dict(cases=len(group["cases"]),**stats)
     if absent:=sorted({"predicted hit","same-root miss"}-seen): missing[key] = absent
   return dict(metrics=confusion,rules=by_rule),dict(totals=totals,missing=missing,
@@ -163,7 +153,7 @@ def explore(pm: PatternMatcher, inputs: dict[str,Row], results: dict[str,list[Ro
   """Each literal sweep is a one-coordinate chart of a previously verified witness."""
   from .domains import Candidate
   from .guards import Space, campaign
-  ordered,output = Trace(pm,range(len(pm.patterns))),dict[str,Row]()
+  ordered,output = Trace(pm),dict[str,Row]()
   for key,group in inputs.items():
     i,counts = int(key),Counter[str]()
     out = output[key] = dict(counts=counts)
@@ -173,7 +163,7 @@ def explore(pm: PatternMatcher, inputs: dict[str,Row], results: dict[str,list[Ro
       root = read_uir(c["uir"])
       powers = [1,2,4,8,16]+([1<<(root.dtype.bitsize-1)] if 1<root.dtype.bitsize<=64 else [])
       for path,old in literal_paths(root):
-        values = list(dict.fromkeys([old,old-1,old+1]+[s*b+d for b in powers for s in (-1,1) for d in (-1,0,1)]))[:budget-counts["attempts"]+1]
+        values = dedup([old,old-1,old+1]+[s*b+d for b in powers for s in (-1,1) for d in (-1,0,1)])[:budget-counts["attempts"]+1]
         space = Space(pm.patterns[i][0],root.op,witness=Candidate(root,True,"literal",((path,),)))
         space.axes[0].values = list(map(UOp.const,values))
         trial = campaign(space,i,ordered,ordered,0,len(values),False,suggest=lambda _:((j,) for j in range(len(values))),check=lambda _:None)

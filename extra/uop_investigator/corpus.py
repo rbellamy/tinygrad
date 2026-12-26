@@ -4,17 +4,18 @@ import json, os, tempfile
 from typing import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from contextlib import ExitStack
 from tinygrad.uop.ops import Ops
-from .guards import ProbeResult, Space
+from tinygrad.helpers import dedup
+from .guards import ProbeResult, Space, topology
 from .rules import Row
-from .sampling import topology
 
 @dataclass(frozen=True)
 class Entry:
   source: str
   graphs: tuple[str,...]  # A single seed or both sides of a one-slot contrast, in replacement/decline order.
 
-def unique(entries: Iterable[Entry]) -> list[str]: return list(dict.fromkeys(g for e in entries for g in e.graphs))
+def unique(entries: Iterable[Entry]) -> list[str]: return dedup(g for e in entries for g in e.graphs)
 
 class Corpus:
   """Versioned snapshot. Write once per batch so one trial cannot teach another within a batch."""
@@ -23,35 +24,30 @@ class Corpus:
     self.data: dict[str,list[Entry]] = {}
     if self.original is None: return
     raw = json.loads(self.original)
-    if not isinstance(raw,dict) or raw.get("version")!=1 or not isinstance(raw.get("targets"),dict):
-      raise ValueError("unsupported or malformed corpus")
+    if not isinstance(raw,dict) or raw.get("version")!=1 or not isinstance(raw.get("targets"),dict): raise ValueError("invalid corpus")
     for key,items in raw["targets"].items():
       if not isinstance(items,list): raise ValueError(f"invalid entries for {key}")
-      entries = []
+      self.data[key] = []
       for e in items:
-        if (not isinstance(e,dict) or not isinstance(e.get("source"),str) or not isinstance(e.get("graphs"),list)
-          or len(e["graphs"]) not in (1,2) or not all(isinstance(g,str) and g for g in e["graphs"])):
-          raise ValueError(f"invalid entry for {key}")
-        entries.append(Entry(e["source"],tuple(e["graphs"])))
-      self.data[key] = entries
+        match e:
+          case {"source":str(src),"graphs":[str(x)]} if x: self.data[key].append(Entry(src,(x,)))
+          case {"source":str(src),"graphs":[str(x),str(y)]} if x and y: self.data[key].append(Entry(src,(x,y)))
+          case _: raise ValueError(f"invalid entry for {key}")
 
   def save(self) -> None:
     blob = (json.dumps(dict(version=1,targets=self.data),default=asdict,sort_keys=True,indent=2)+"\n").encode()
     self.file.parent.mkdir(parents=True,exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=self.file.parent,delete=False) as tmp:
-      name = Path(tmp.name)
-      tmp.write(blob)
-      tmp.flush()
-      os.fsync(tmp.fileno())
-    try:
-      lock = self.file.with_suffix(self.file.suffix+".lock")
-      with lock.open("x"):
-        try:
-          if (self.file.read_bytes() if self.file.exists() else None)!=self.original: raise RuntimeError("corpus changed during this run")
-          os.replace(name,self.file)
-          self.original = blob
-        finally: lock.unlink()
-    finally: name.unlink(missing_ok=True)
+    with ExitStack() as cleanup:
+      with tempfile.NamedTemporaryFile(dir=self.file.parent,delete=False) as tmp:
+        cleanup.callback(Path(tmp.name).unlink,missing_ok=True)
+        tmp.write(blob)
+        tmp.flush()
+        os.fsync(tmp.fileno())
+      with (lock:=self.file.with_suffix(self.file.suffix+".lock")).open("x"):
+        cleanup.callback(lock.unlink)
+        if (self.file.read_bytes() if self.file.exists() else None)!=self.original: raise RuntimeError("corpus changed during this run")
+        os.replace(tmp.name,self.file)
+        self.original = blob
 
 class Curator:
   """Preserve known witnesses, then keep compact representatives of diverse new edits and decisions."""
