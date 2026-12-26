@@ -192,7 +192,7 @@ def literal_paths(root: UOp, path: Address=()) -> Iterator[tuple[Address,int]]:
 
 def explore(pm: PatternMatcher, inputs: dict[str,Row], results: dict[str,list[Row]], budget: int=64) -> Row:
     """The legacy literal sweep is a one-axis projection of the same probe engine."""
-    from .guards import Space, campaign, recorded_inputs
+    from .guards import Space, campaign
     ordered = Trace(pm,range(len(pm.patterns)))
     output: Row = {}
     for key,group in inputs.items():
@@ -217,7 +217,7 @@ def explore(pm: PatternMatcher, inputs: dict[str,Row], results: dict[str,list[Ro
                 if errors:=trial["errors"]: out.setdefault("error",errors[0]["error"])
                 if "first" in trial["ordered"]:
                     yes,no = (trial["ordered"][k] for k in ("replace","decline"))
-                    graphs = recorded_inputs(space,trial)
+                    graphs = trial.inputs
                     out.update(seed=n,path=path,replace=values[trial["probes"][yes][0][0]],decline=values[trial["probes"][no][0][0]],
                                pair=[graphs[j][1] for j in (yes,no)])
                     break

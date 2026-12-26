@@ -6,7 +6,7 @@ from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from . import SELECTABLE, read_uir
-from .domains import subpatterns, synthesize
+from .domains import instantiate, subpatterns, synthesize
 from .guards import BOUNDS, atoms, bounded_param, inadmissible, main as study_main, studies
 from .rules import Row, validated
 
@@ -84,16 +84,10 @@ def mine(stage: str, excluded: set[Ops]) -> Row:
 def bind(expr: UOp, slot: int, dt: DType, variant: int) -> UOp:
     """Instantiate native placeholders in a private namespace. The target pattern's dtype controls the result."""
     bounds = [(lo,hi) for lo,hi in BOUNDS if dt.min<=lo<hi<=dt.max]
-    env: dict[UOp,UOp] = {}
-    pos = 0
-    for u in expr.toposort():
-        if u.op is Ops.PARAM:
-            env[u] = bounded_param(slot if pos==0 else 1000+slot,dt,*bounds[(variant+pos)%len(bounds)])
-            pos += 1
-        elif u.op is Ops.CONST: env[u] = UOp.const(u.arg+variant%4)
-        elif u.op in BINARY and len(u.src)==2: env[u] = UOp(u.op,tuple(env[x] for x in u.src))
-        elif u.op is not Ops.STACK: raise ValueError("unsupported vocabulary entry")
-    return env[expr]
+    params = [u for u in expr.toposort() if u.op is Ops.PARAM]
+    env = {u:bounded_param(slot if i==0 else 1000+slot,dt,*bounds[(variant+i)%len(bounds)]) for i,u in enumerate(params)}
+    env.update({u:UOp.const(u.arg+variant%4) for u in expr.toposort() if u.op is Ops.CONST})
+    return instantiate(expr,env)
 
 
 class Vocabulary:

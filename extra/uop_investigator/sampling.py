@@ -3,16 +3,16 @@ from __future__ import annotations
 import math, random
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 
 from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, UPat
 from . import read_uir
-from .guards import Chart, Enrich, Observation, Point, Record, Space, campaign, change, local_contrast, hazards, proposals, random_codes
-from .domains import at
-from .rules import Row, Trace
+from .guards import Chart, Enrich, Observation, Point, ProbeResult, Record, Space, campaign, change, local_contrast, hazards, proposals, random_codes
+from .domains import at, neighborhood
+from .rules import Trace
 
 
 @dataclass(frozen=True)
@@ -31,7 +31,7 @@ def boundaries(dt: DType) -> list[int]:
     """Representable neighbors of the two limits and each power of two."""
     if dt not in dtypes.ints: return []
     centers = {dt.min,dt.max,0} | {sign<<i for i in range(dt.bitsize) for sign in (-1,1)}
-    return sorted({int(v+d) for v in centers for d in (-1,0,1) if dt.min<=v+d<=dt.max})
+    return neighborhood(centers,int(dt.min),int(dt.max))
 
 
 def checked(u: UOp) -> str | None:
@@ -65,9 +65,11 @@ def make_space(p: UPat, op: Ops, dtype: DType, policy: Policy, enrich: Enrich | 
             if node.op is not Ops.CONST or type(node.arg) is not int or not path: continue
             types = {s.dtype for s in at(chart.base,path[:-1]).src if s.dtype in dtypes.ints}
             dt = next(iter(types)) if len(types)==1 else dtype
-            if dt not in dtypes.ints: continue
+            if dt not in dtypes.ints and (not scalar or dt!=dtypes.weakint): continue
             axis.values = [v for v in axis.values if dt.min<=v.arg<=dt.max]
             if policy.edges: axis.values = list(dict.fromkeys(axis.values+[UOp.const(n) for n in boundaries(dt)]))
+            if scalar:
+                axis.values = list(dict.fromkeys(axis.values+[UOp.const(n) for n in neighborhood(chart.fixed,int(dt.min),int(dt.max))]))
     return space
 
 
@@ -135,40 +137,24 @@ class Schedule:
         if len(space.charts)==1:
             yield from self.local(space.charts[0],rows,tried,sizes[0],self.seed,ranked)
             return
-        # Each chart has its own coordinate arity and local sibling queue, but only
-        # this allocator feeds the one campaign's accepted/rejected probe budget.
-        local_rows: list[list[Observation]] = [[] for _ in space.charts]
-        local_tried: list[set[Point]] = [set() for _ in space.charts]
-        recorded = 0
-        def update() -> None:
-            nonlocal recorded
-            for row in rows[recorded:]:
-                i,pt = space.split(row.point)
-                local_rows[i].append(Observation(pt,row.isolated,row.ordered,row.winner))
-            recorded = len(rows)
-        for point in tried:
-            i,pt = space.split(point)
-            local_tried[i].add(pt)
-        update()
-        streams = {i:self.local(c,local_rows[i],local_tried[i],sizes[i],self.seed+i*104729,ranked)
+        local_rows = [[replace(r,point=r.point[1:]) for r in rows if r.point[0]==i] for i in range(len(space.charts))]
+        streams = {i:self.local(c,local_rows[i],{p[1:] for p in tried if p[0]==i},sizes[i],self.seed+i*104729,ranked)
                    for i,c in enumerate(space.charts)}
         steps = Counter[int]()
         while streams:
-            alternatives = [i for i in streams if i!=0]
-            # Give structural alternatives an early probe, then one eighth of the
-            # fresh stream; rotate by least attempted chart. Exhausted charts yield
-            # their remaining quota to the others.
+            # One in eight fresh attempts rotates among alternatives; exhausted charts relinquish their share.
+            alternatives = [i for i in streams if i]
             alternate = alternatives and (0 not in streams or sum(steps.values())%8==1)
             i = min(alternatives,key=lambda j:(steps[j],j)) if alternate else next(iter(streams))
-            try: pt = next(streams[i])
-            except StopIteration:
+            if (pt:=next(streams[i],None)) is None:
                 del streams[i]
                 continue
             steps[i] += 1
             point = space.pack(i,pt)
             tried.add(point)
+            before = len(rows)
             yield point
-            update()
+            local_rows[i].extend(replace(r,point=pt) for r in rows[before:])
 
     def local(self, space: Chart, rows: list[Observation], tried: set[Point], sizes: Point, seed: int, ranked: bool) -> Iterator[Point]:
         rng = random.Random(seed)
@@ -250,7 +236,7 @@ class Schedule:
 def search(space: Space, index: int, alone: Trace, full: Trace, seed: int, budget: int, *,
            fixed: Space | None=None, policy: Policy=POLICIES["no_retain"], archive: Iterable[str | tuple[str,...]]=(),
            mutations: Iterable[Point]=(), sizes: tuple[Point,...] | None=None,
-           check: Callable[[UOp],str | None]=checked, record: Record | None=None) -> Row:
+           check: Callable[[UOp],str | None]=checked, record: Record | None=None) -> ProbeResult:
     schedule = Schedule(fixed or space,space,policy,seed,budget,archive,mutations,sizes)
     result = campaign(space,index,alone,full,seed,budget,True,suggest=schedule,check=check,record=record)
     result["sources"] = [schedule.sources.get(tuple(r[0]),"search") for r in result["probes"]]

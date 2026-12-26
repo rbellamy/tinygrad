@@ -94,7 +94,7 @@ unused quota. Exact duplicate UOps are never dispatched twice in the same run.
 One-coordinate contrasts require both observations to belong to the same chart;
 structural changes are not reported as value-boundary contrasts. Reports with
 multiple charts include their base UIR, axis sizes and per-chart probe counts.
-Reports and corpora still replay exact UIR, not coordinate indices. Historical
+Reports and corpora still replay exact UIR, not coordinate indices. Native fixed literals and operand interval endpoints supply nearby free values and joint projections; the latter apply to the bounded symbolic integer domain. A conditional projection checks actual predicate feasibility. Native relations and optional donor pairs share one admission routine. Parallel substitution does not recursively replace an already chosen binding. Historical
 guard and vocabulary ablations default to one chart; opt into multi-solution
 search with `--solutions`.
 Mandatory unsupported native opcodes and Invalid constants are excluded

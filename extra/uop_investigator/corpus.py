@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from tinygrad.uop.ops import Ops
-from .guards import Space, contrasts, recorded_inputs
+from .guards import ProbeResult, Space, contrasts
 from .rules import Row
 from .sampling import topology
 
@@ -67,10 +67,10 @@ class Curator:
         self.best: dict[tuple,tuple[tuple,Entry]] = {}
         self.observed: dict[str,str] = {}
 
-    def observe(self, space: Space, result: Row, source: str) -> list[Entry]:
+    def observe(self, space: Space, result: ProbeResult, source: str) -> list[Entry]:
         rows = result["probes"]
         points = [tuple(r[0]) for r in rows]
-        inputs = recorded_inputs(space,result)
+        inputs = result.inputs
         roots,texts = zip(*inputs) if inputs else ((),())
         shapes = [topology(u) for u in roots]
         def keep(key: tuple, cost: tuple, *indices: int) -> None:

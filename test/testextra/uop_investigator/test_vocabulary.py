@@ -52,3 +52,11 @@ def test_union_and_transfer() -> None:
     assert reference==trial["fixed/5"]
     assert {k for k,r in trial.items() if r["ordered"].get("first")}=={"combined/5","patterns/5"}
     assert len(Space(p,Ops.ADD,Vocabulary(c,"combined")).axes)==1
+
+
+def test_parallel_literal_binding_does_not_cascade():
+    from extra.uop_investigator.vocabulary import bind
+    x = UOp.variable("p0",0,15)
+    root = bind((x+2)//3,0,dtypes.weakint,1)
+    assert root.src[0].src[1] is UOp.const(3)
+    assert root.src[1] is UOp.const(4)
