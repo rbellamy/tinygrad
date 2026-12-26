@@ -51,6 +51,7 @@ Replay recomputes the decisions and scalar checks. It refuses an index whose str
 | `inspect` | Inventory native groups, registered rules, UPat bindings, use slots, graph-level observation and fixed-point rewrites in both traversal orders. Accepts opcodes, `PASS:INDEX`, UIR and built-in fixtures. |
 | `fuzz` | Generate a scalar search space from registered UPats, mine vocabulary, vary numeric boundaries and relationships, prioritize sparse observed outcomes, and preserve one-slot contrasts. |
 | `replay` | Re-run an individual recorded root dispatch against the live matcher, with drift and independent-oracle reporting. |
+| `synthesize` | Construct native structural witnesses from pass or spec registrations, with explicit unresolved/domain coverage. |
 | `rules` | Generate structural hits and near misses, save a plan before dispatch, score isolated and ordered dispatch, explore contrasts and traversal order. |
 | `guards` | Compare uniform versus guided search for matching callbacks that replace versus decline. |
 | `vocabulary` | Mine typed fragments from registered patterns and named compiler workloads; compare vocabulary policies. |
@@ -58,30 +59,63 @@ Replay recomputes the decisions and scalar checks. It refuses an index whose str
 
 Typed scalar campaigns, root replay and graph inspection run with no NumPy or device compiler, including `python3.11 -B -S -m extra.uop_investigator fuzz ...`. The optional workload and property modes need the usual tinygrad test/runtime dependencies and a supported device (tested on CPU LLVM).
 
-### Native structural derivations
+### Constraint-directed UOp synthesis
 
-`domains.construct` is the common structural input generator for rule plans,
-scalar search spaces and pattern-vocabulary mining. It reads live UPat opcode,
-dtype, argument, name, source-permutation, disjunction and repetition
-constraints. Native GroupOp arities and fixed/prefix source constraints in
-`spec_tensor` and the target supply the source layout, including constrained
-operand dtypes. Repeated mandatory leaf bindings intersect their constraints;
-a repeated compound binding shares its internal search coordinates. The graph
-is assembled with native UOp constructors, not a parallel IR.
+`domains.construct`, `assignments` and `synthesize` are the common bounded
+structural solver for rule plans, search spaces, pattern-vocabulary mining
+and direct witness synthesis. The inputs are live native UPat clauses:
+opcodes, dtypes, arguments, names, lengths, source permutations, disjunctions
+and repetitions. A hole is an equivalence class of native obligations.
+Named occurrences are unified before materialization, including wildcard /
+compound pairs and corresponding children of repeated compound bindings.
+Unconditional constraints propagate before alternatives are selected; spec
+registration names are local to each occurrence, not global bindings.
 
-Construction uses these structural suggestions without reading callback
-source, invoking the target callback or trusting historical decisions.
-The verifier still checks the concrete graph; the independent scalar oracle
-and device checks are separate from both generation and the verifier. The
-rule-plan predictor is scored against native matching **after** generating
-the plan. A spec callback is a procedural predicate, not an invertible grammar.
-The generator tries at most 16 mixed-radix structural choices, both source
-orders and a bounded set of type defaults; unsupported targets remain
-explicit. Native argument constructors are still required for constants,
-parameters, ranges and type-argument operations. Other operations can be
-constructed when their native source layout and argument are available.
-A valid structural witness outside the integer/Boolean scalar oracle is
-not credited as semantic coverage.
+Native GroupOp arities and the compatible native spec clauses constrain the
+source layout. The solver explores actual alternative clauses, permissible
+types, permutations and bounded variable source counts. Failed choices
+queue siblings with their concrete decision prefix; no flat 16-variant guess
+is needed. UOps are assembled with native constructors only. Scalar search
+still starts with the original profiles and accepts a witness only if it
+matches, verifies and belongs to the independent scalar oracle domain.
+Mandatory unsupported native opcodes and Invalid constants are excluded
+conservatively before scalar search; alternatives and optional repeats are
+not rejected just because one branch is unsupported.
+Rule plans predict before matching and retain explicit near-miss controls.
+
+Use the direct synthesis command for structural evidence beyond integer
+rewrite campaigns. For example:
+
+```sh
+python -m extra.uop_investigator synthesize --ops MAX ADD MUL --dtype weakint int8
+python -m extra.uop_investigator synthesize --stage tensor \
+  --ops RESHAPE EXPAND PAD SHRINK STACK INDEX CAST BITCAST LOAD STORE \
+  --report /tmp/spec-witnesses.json
+```
+
+`--stage` selects a pass or a native tensor/program/full specification;
+`--spec` can independently select the verifier. `--limit` bounds attempted
+assignments per target (default 128, including failures). Each result is a
+losslessly serialized native graph whose target pattern matches, whose
+selected spec accepts it and whose shape is accessible, or an explicit
+unresolved result with an attempt count and first failure. A direct witness
+is not executed and is not a semantic proof. The broader search includes
+float/Boolean defaults and pure terminal forms including the empty native
+shape STACK. Reports distinguish scalar-oracle domain membership from
+other witnesses; no semantic verdict is issued by this command.
+
+Only native structural information is used to direct generation. No rewrite
+callback source or learned finding is consulted. The chosen native
+specification's procedural callbacks are evaluated at admission, not
+inverted. The independent scalar oracle and device property checks remain
+separate. This is bounded constraint search, not an SMT solver or an
+exhaustive compiler proof: limits include 256 holes, 32 sources per hole,
+4,096 propagated obligations and up to two extra sources on unconstrained
+arity. Native argument constructors, procedural shape/effect constraints
+and semantics outside the existing independent oracles remain limitations.
+An unresolved report means no witness was found in the search, not UNSAT.
+A single witness establishes neither coverage of every admissible shape
+nor validity of an operation's arbitrary memory or numeric effects.
 
 ### Coverage and budget
 

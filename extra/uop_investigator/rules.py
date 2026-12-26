@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse, inspect, json
 from collections import Counter
 from collections.abc import Callable, Iterable, Iterator
-from itertools import product
+from itertools import chain, product
 from pathlib import Path
 from typing import Any, Literal
 
@@ -11,7 +11,7 @@ from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import GroupOp, Ops, PatternMatcher, UPat, graph_rewrite
 from tinygrad.uop.spec import spec_tensor, type_verify
 from . import SELECTABLE, read_uir, roundtrip, source, watch_graph
-from .domains import Address, PROFILES, branching, construct as construct, hint as hint
+from .domains import Address, PROFILES, assignments, branching, construct as construct, hint as hint
 
 BITWISE = {Ops.AND, Ops.OR, Ops.XOR, Ops.SHL, Ops.SHR}
 Row = dict[str, Any]
@@ -43,11 +43,16 @@ def generate(p: UPat) -> Row:
     for op in sorted(p.op or (),key=lambda o:o.name):
         seeds = (dtypes.int32,dtypes.uint64,dtypes.weakint) + ((dtypes.bool,) if op in (Ops.AND,Ops.OR,Ops.XOR) else ())
         types = (t,) if (t:=hint(p)) else seeds
-        profiles = [(dt,reverse,k,0) for dt,reverse,k in product(types,(False,True),range(len(PROFILES)))]
-        if branching(p): profiles.extend((types[0],False,0,v) for v in range(1,16))
-        for dt,reverse,k,variant in profiles:
+        profiles = product(types,(False,True),range(len(PROFILES)))
+        baseline = assignments(p,op,profiles,limit=len(types)*2*len(PROFILES),backtrack=False)
+        variants = assignments(p,op,[(types[0],False,0)],limit=64) if branching(p) else ()
+        for trial in chain(baseline,variants):
+            if isinstance(trial,Exception):
+                reject(trial)
+                continue
+            primary,controls = trial
             try:
-                for c in construct(p,op,dt,k,reverse,variant=variant):
+                for c in chain((primary,),controls):
                     try: uir = validated(c.root)
                     except Exception as exc:
                         reject(exc)
@@ -279,6 +284,56 @@ def main() -> None:
         graph_errors = sum(len(s["errors"]) for per_rule in graphs.values() for s in per_rule.values())
     print(json.dumps({**summary,**covered},indent=2))
     if graph_errors or any(r.get("errors") for r in summary["rules"].values()): raise SystemExit(1)
+
+
+def synthesis_main() -> int:
+    """Synthesize structural witnesses against a selected native spec, without invoking rewrite callbacks."""
+    from tinygrad.uop.spec import spec_full, spec_program
+    from .campaign import TYPES, revision, targets
+    from .domains import Unresolved, synthesize
+    from .oracle import supported
+    specs = {"tensor":spec_tensor,"program":spec_program,"full":spec_full}
+    stages = {**SELECTABLE,**specs}
+    types = {**TYPES,"weakfloat":dtypes.weakfloat,"float32":dtypes.float32,"bool":dtypes.bool}
+    parser = argparse.ArgumentParser(description=synthesis_main.__doc__)
+    parser.add_argument("--stage",choices=stages,default="symbolic")
+    parser.add_argument("--spec",choices=specs,help="Native verifier (defaults to stage's spec or tensor)")
+    choose = parser.add_mutually_exclusive_group(required=True)
+    choose.add_argument("--ops",nargs="+",choices=Ops.__members__)
+    choose.add_argument("--rule",type=int,action="append")
+    parser.add_argument("--dtype",nargs="+",choices=types,default=["weakint","int8"])
+    parser.add_argument("--limit",type=int,default=128,help="Maximum complete or failed assignments per target")
+    parser.add_argument("--report",type=Path,help="Write complete structural witness report to a new file")
+    args = parser.parse_args()
+    pm,spec = stages[args.stage],specs[args.spec or (args.stage if args.stage in specs else "tensor")]
+    if args.limit<1 or args.rule and any(i<0 or i>=len(pm.patterns) for i in args.rule): parser.error("invalid limit or rule")
+    chosen = targets(pm,args.stage,{Ops[x] for x in args.ops or []},args.rule or [],dict.fromkeys(args.dtype))
+    if not chosen: parser.error("no matching registrations")
+    if args.report and args.report.exists(): parser.error("report must be a new file")
+    groups: Row = {}
+    counts: Counter[str] = Counter(dict.fromkeys(("scalar_domain","outside_scalar_domain","unresolved"),0))
+    for target in chosen:
+        p = pm.patterns[target.index][0]
+        def accept(root: UOp) -> None:
+            type_verify(root,spec)
+            if not p.match(root,{}): raise ValueError("target pattern does not match")
+            roundtrip(root)
+            _ = root._shape
+        try:
+            c = synthesize(p,Ops[target.op],types[target.dtype],accept,spec=spec,limit=args.limit,broad=True)
+            scalar = c.root._shape == () and supported(c.root)
+            groups[target.key] = dict(status="witness",attempts=c.attempts,uir=roundtrip(c.root),dtype=str(c.root.dtype),
+                                      shape=str(c.root._shape),scalar_domain=scalar)
+            counts["scalar_domain" if scalar else "outside_scalar_domain"] += 1
+        except Unresolved as exc:
+            groups[target.key] = dict(status="unresolved",attempts=exc.attempts,reason=str(exc))
+            counts["unresolved"] += 1
+    report = dict(version=1,revision=revision(),stage=args.stage,spec=args.spec or (args.stage if args.stage in specs else "tensor"),
+                  limit=args.limit,semantic_checked=False,summary=dict(targets=len(chosen),**counts),groups=groups)
+    if args.report:
+        with args.report.open("x") as f: json.dump(report,f,indent=2)
+    print(json.dumps(report["summary"] if args.report else report,indent=2))
+    return 0 if counts["scalar_domain"] or counts["outside_scalar_domain"] else 2
 
 
 if __name__=="__main__": main()

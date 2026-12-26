@@ -315,3 +315,135 @@ alternative, binding and fallback derivation support that exercises
 58 more targets. The larger structural domain is a capability gain,
 not a net line-count reduction. Independent reference code was not
 collapsed into the compiler under test to make the count smaller.
+
+
+## Constraint-directed synthesis pass
+
+Control: fork commit `91f067c0aa19e25613a583abdb7ae8a0068fc76c`
+(`tools/uop-investigator`). The module and prior commands retain their names;
+the direct `synthesize` command adds structural witnesses without target
+rewrite dispatch. No compiler, dependency, corpus, report replay format or
+independent numeric evaluator changes.
+
+### Architecture and independence
+
+The forward constructor and its special case for repeated leaf bindings are
+replaced by a bounded constraint solver over native UPat clauses. Union of
+hole equivalence classes intersects opcode, dtype, argument and length
+constraints and unifies corresponding child classes. Unconditional target
+clauses propagate before disjunction/permutation choices. Native spec
+clauses have scoped names. Concrete choice prefixes, rather than a guessed
+mixed-radix ordinal, determine bounded backtracking; failures count against
+the assignment limit. The same construction mechanism feeds rule plans,
+guard/fuzz slots, vocabulary mining and structural synthesis. Profiles
+and negative controls remain explicit sampling policies, not facts about
+target callback correctness. The semantic evaluator is unchanged. The
+scalar campaign excludes mandatory unsupported native constraints before
+solving and checks the concrete scalar domain before expensive UIR admission;
+disjunctions and optional repeated children are conservatively retained.
+
+New synthetic tests cover wildcard/compound equality with nested aliases,
+propagation across a nominal 2^15 disjunction product in one assignment,
+spec-clause alternatives with forbidden construction-time callbacks,
+cyclic and conflicting result constraints, admission into the scalar
+domain after a non-scalar alternative, independent spec name scopes and
+shape-oriented terminal synthesis with independently constrained rank-zero
+PAD/SHRINK witnesses. These do not use either bundled corpus.
+
+### Direct structural coverage
+
+The same 310 target keys (symbolic nine-op cohorts, weakint and int8)
+were examined. For the control, call its public campaign domain constructor
+and classify the admitted base graph by oracle domain. For the candidate,
+use `synthesize --ops MAX ADD MUL CMPEQ CMPNE WHERE CMPLT DIV MOD --dtype weakint int8`.
+This adds a broader pure terminal/type search and selected native spec
+clauses; it is a capability comparison against the old scalar-domain
+constructor, not a fixed number of construction attempts.
+
+| Status | Control | Constraint synthesis |
+| --- | ---: | ---: |
+| Native structural witness in scalar oracle domain | 234 | 234 |
+| Native structural witness outside scalar oracle domain | 64 | 72 |
+| Unresolved | 12 | 4 |
+| Total witnesses | 298 | 306 |
+
+No previously admitted target key loses a witness. The eight gained target
+configurations are MUL registrations 53, 132, 133 and 134 (two preferred
+dtypes), containing RECIP and requiring compatible floating structural
+inputs. The four unresolved configurations are rule 79 with CMPEQ/CMPNE,
+whose explicit weakint result restriction conflicts with the Boolean
+result derived by native UOp construction. Unresolved remains a bounded
+search result and not a general proof of unsatisfiability. The separate
+direct tensor spec command in the README finds witnesses for all 28
+selected registrations/operation/preferred-type configurations,
+including movement, CAST, BITCAST, INDEX, LOAD and STORE. Those witnesses
+are not executed or credited as numeric or effect-correctness tests.
+
+### Matched semantic campaigns and legacy coverage
+
+Repeat the five matched cold campaigns described above (two seeds, 128
+accepted probes per target/seed, oracle-limit 256). All 234 previously
+supported target groups are identical, including axes, input UIR, exact
+probe order, isolated/ordered evidence, curation, rejection and oracle
+records. The live vocabulary and input corpus hashes are equal for each
+cohort. The 76 scalar-unsupported target diagnostics are now allowed to
+differ. No corpus was loaded or written.
+
+| Cohort | Targets | Exercised (both) | Probes (both) | Ordered replace / decline / contrast targets (both) |
+| --- | ---: | ---: | ---: | ---: |
+| MAX | 28 | 22 | 5,632 | 17 / 12 / 7 |
+| ADD / MUL | 90 | 70 | 17,436 | 50 / 31 / 13 |
+| CMPEQ / CMPNE | 54 | 38 | 8,928 | 22 / 20 / 6 |
+| WHERE | 40 | 28 | 6,368 | 26 / 8 / 6 |
+| CMPLT / DIV / MOD | 98 | 76 | 18,404 | 55 / 48 / 27 |
+| Total | 310 | 234 | 56,768 | 170 / 119 / 59 |
+
+Both total 1,991,678 recorded oracle assignments, 20 isolated dispatch
+errors (same CMPLT/DIV/MOD cohort), zero ordered dispatch errors, zero
+monitored discrepancies and no ambiguous binding observations. The
+CMPLT/DIV/MOD command correctly exits nonzero because of the isolated
+errors. The 780 matched legacy target/seed/policy runs retain every
+observed isolated/ordered replacement, decline, identity and contrast.
+The bitwise structural plan is unchanged as a set of UIR/expectation
+pairs (298 true positives, 316 true negatives), as are its old traversal
+observations and reached literal contrast targets.
+
+76 tests and 304 subtests pass in each UPat compile mode. Core and tool
+Mypy and repository-wide Ruff pass. Both bundled seed blobs are unchanged.
+
+### Matched performance
+
+Python 3.11, DEV=CPU:LLVM, SPEC=1, CHECK_OOB=0, PYTHONHASHSEED=0,
+UPAT_COMPILE=1; alternating fresh processes, no concurrent campaigns or
+tests during the timings. Use the full MAX cohort above, without report
+writes, and the same prior 16 common MAX target keys for a second run.
+In the common-target benchmark, use `campaign.targets` and filter to the
+16 supported MAX keys from the core-control report; mine live non-MAX
+vocabulary and call `campaign.run` with seeds 29,71, budget 128, limit 256,
+empty prior. Both versions run exactly the same work and produce equal
+summaries in all six trials of each workload.
+
+| Workload | Control seconds (three trials) | Synthesizer seconds (three trials) | Medians |
+| --- | --- | --- | --- |
+| Full MAX (5,632 probes) | 8.704, 7.418, 7.087 | 7.460, 7.505, 8.063 | 7.418 → 7.505 |
+| Common 16 MAX targets (4,096 probes) | 6.206, 6.893, 6.791 | 5.873, 5.879, 6.439 | 6.791 → 5.879 |
+
+The initial synthesis version, before conservative scalar domain
+pre-exclusion, had a full MAX median of 7.705s versus 6.868s for the
+control (12.2% slower). The final full run is 1.2% slower, effectively
+flat within trial variance; the matched common workload is 13.4%
+faster by median. These are investigation-tool timings, not kernel
+timings. Trial-to-trial variation precludes stronger conclusions.
+
+### Code size
+
+24 production Python modules (excluding tests, Markdown and seeds):
+physical source lines 3,193 → 3,491; nonblank 2,777 → 3,046;
+handwritten excluding blank lines, standalone comments and docstrings
+2,679 → 2,931 (+252, 9.4%). The generalized constraint solver, admission
+and explicit synthesis command are an architectural capability addition,
+not a net line reduction. The older fixed-space sampling policies still
+operate on one admitted structural witness per scalar target; the direct
+synthesizer likewise reports the first admitted witness. Enumerating
+multiple structural solutions under a shared sampling budget is a
+remaining direction for replacing more of that scaffolding.

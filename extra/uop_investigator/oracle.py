@@ -1,7 +1,8 @@
 """Independent, bounded integer/boolean evaluation of root replacements."""
 from __future__ import annotations
 from tinygrad import UOp, dtypes
-from tinygrad.uop.ops import Ops
+from tinygrad.dtype import Invalid
+from tinygrad.uop.ops import Ops, UPat
 from tinygrad.uop.uir import render_uir
 from .integer import BINARY, ambiguous, assignments, evaluate, parameters
 from .rules import Row, validated
@@ -13,6 +14,16 @@ SUPPORTED = set(BINARY) | {Ops.PARAM, Ops.CONST, Ops.CAST, Ops.WHERE}
 def supported(u: UOp) -> bool:
     return u.dtype in SCALARS and all((n.op is Ops.STACK and not n.src) or
                (n.op in SUPPORTED and n.dtype in SCALARS and (n.op is not Ops.CONST or isinstance(n.arg,(int,bool)))) for n in u.toposort())
+
+
+def potentially_supported(p: UPat, op: Ops | None=None) -> bool:
+    """Conservative structural exclusion, never callback/value evidence. A repeated source may be empty."""
+    ops = (op,) if op is not None else p.op
+    if ops is not None and not any(k in SUPPORTED or k is Ops.STACK for k in ops): return False
+    if ops == (Ops.CONST,) and p.arg is Invalid: return False
+    if p.is_any: return any(potentially_supported(c,op) for c in p.src[0])
+    if p._in_src is None or isinstance(p._in_src,UPat): return True
+    return all(potentially_supported(c) for c in p._in_src)
 
 
 def compare(before: UOp, after: UOp | None, limit: int) -> Row:

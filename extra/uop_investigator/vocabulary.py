@@ -6,7 +6,7 @@ from tinygrad import UOp, dtypes
 from tinygrad.dtype import DType
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from . import SELECTABLE, read_uir
-from .domains import construct, hint, subpatterns
+from .domains import subpatterns, synthesize
 from .guards import BOUNDS, atoms, bounded_param, inadmissible, main as study_main, studies
 from .rules import Row, validated
 
@@ -55,7 +55,7 @@ class Miner:
             if any(set(t.op or ())&self.excluded for t in parts): continue
             for part in parts:
                 for op in sorted(set(part.op or ())&BINARY,key=lambda o:o.name):
-                    try: root = next(construct(part,op,hint(part) or dtypes.weakint,2,False)).root
+                    try: root = synthesize(part,op,None,lambda _:None,limit=32,profile=2).root
                     except (ValueError,RuntimeError,AssertionError,TypeError,ArithmeticError) as exc:
                         self.skipped[type(exc).__name__] += 1
                         continue

@@ -7,6 +7,7 @@ COMMANDS = {
     "inspect": ("inspect_graph", "inspect native graphs, rules, coverage, and compiler workloads"),
     "fuzz": ("campaign", "run a bounded, coverage-guided scalar rewrite campaign"),
     "replay": ("replay", "replay a single saved campaign probe against the current matcher"),
+    "synthesize": ("rules", "synthesize native structural witnesses against a specification"),
     "rules": ("rules", "generate structural hits and near misses, replay saved plans"),
     "guards": ("guards", "compare uniform and guided guard-boundary search"),
     "vocabulary": ("vocabulary", "mine compiler inputs and compare graph vocabularies"),
@@ -29,6 +30,7 @@ def main() -> int:
     if args.command=="fuzz": return module.main(args.args)
     sys.argv = [f"{parser.prog} {args.command}",*args.args]
     if args.command=="replay": return module.main()
+    if args.command=="synthesize": return module.synthesis_main()
     if args.command in ("comparisons","partition"):
         from . import fuzz
         fuzz.main(module.campaign,module.__doc__,getattr(module,"review",None))
