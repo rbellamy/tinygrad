@@ -807,3 +807,18 @@ The implementation fell from 22 to 18 modules and from 3,032 to 2,599
 handwritten lines. This leaves 477 lines above the 30% target. See the
 [comparison and reproduction steps](../../test/testextra/uop_investigator/CONSOLIDATION.md)
 for timing, coverage by configuration, and the remaining gaps.
+
+## Frozen 2,599-line control
+
+The new control is `bd973cca5a637a22c7196a6775256dd225b1792c`. The next pass
+shares the bounded assignment stream across rule plans and synthesis, keeps
+sampling inside the guard search and checks both sides of a rewrite in one
+fresh environment per assignment. A completed binding enters the peer pool
+after its children. Inserting it when construction starts changes the order
+of choices under a finite budget. There is a synthetic test for that invariant
+and a separate control for empty shape operands in the scalar evaluator.
+
+The implementation now has 2,441 handwritten lines in 13 modules. The
+[comparison](../../test/testextra/uop_investigator/REDUCTION.md) checks the
+complete cold reports and the three-way union of earlier evidence. The
+frozen scorer, compiler, Viz and bundled inputs remain unchanged.

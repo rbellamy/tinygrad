@@ -216,20 +216,28 @@ The synthetic tests detect intentionally wrong rewrites, stale writers, bad corp
 
 The guided, ranked, replay, prefix and mutation policies use one scheduler and
 one verifier/dispatch loop. The older sampling ablation functions have been
-replaced by `sampling.search` with `POLICIES`; explicit archive entries are
+replaced by `guards.search` with `POLICIES`; explicit archive entries are
 replayed independently of the prefix policy. `corpus.Curator` is the only
 retention policy. The `guards` and `vocabulary` commands share their study
 runner and include concrete contrast UIR under `witnesses` in saved reports.
 The literal sweep in `rules --explore` uses the same loop with a single axis.
 Search rankings and outcomes are local to a run. Canonical UIR round trips and
-topology lookups each cache at most 4,096 entries in memory. They can hold graphs
-until eviction or process exit. Neither cache supplies examples to a new search.
+topology lookups each cache at most 4,096 entries in memory. The integer
+checker uses the same limit for each of its parameter, cardinality, support
+and predicate queries. Those caches can hold graphs until eviction or process
+exit. They supply no examples to a new search. The checker shares intermediate
+values between both sides of a comparison for one assignment only.
 
 The package entry point still exposes all ten commands. Code importing internal
 helpers can find graph inspection in `__main__`, campaign replay in `campaign`,
 graph probes in the package and workload construction in `pipeline`.
-See the [measured comparison](../../test/testextra/uop_investigator/CONSOLIDATION.md)
-for the union of the two v1 baselines and the differences by seed.
+The internal modules for sampling, integer evaluation and relation generation
+have merged into `guards`, `oracle` and `vocabulary`, respectively. The
+`primitives` command and comparison contracts share `comparisons`. Structural
+synthesis and rule plans both enumerate `domains.assignments`. Only the rule
+planner requests deliberately broken examples.
+See the [four-version comparison](../../test/testextra/uop_investigator/REDUCTION.md)
+for the pooled coverage, seed differences, replay and timings.
 
 ### Interpreting inspection signals
 
