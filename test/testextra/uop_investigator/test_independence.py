@@ -4,7 +4,7 @@ import pytest
 from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from extra.uop_investigator.campaign import run, targets
-from extra.uop_investigator.guards import Space, contrasts
+from extra.uop_investigator.rules import Space, contrasts
 from extra.uop_investigator.oracle import ambiguous, assignments, evaluate, varies
 from extra.uop_investigator.oracle import compare
 from extra.uop_investigator.rules import action
@@ -96,7 +96,7 @@ def test_identity_is_not_a_decline():
 
 def test_restored_axes_are_replay_only():
     from extra.uop_investigator import read_uir
-    from extra.uop_investigator.corpus import Entry
+    from extra.uop_investigator.vocabulary import Entry
     from extra.uop_investigator.rules import validated
     pm = PatternMatcher([(P,lambda x,k:x.maximum(k)+0 if k.arg>=0 else None)])
     selected = targets(pm,"control",{Ops.MAX},[],["weakint"])
@@ -119,7 +119,7 @@ def test_restored_axes_are_replay_only():
 
 
 def test_native_slot_instantiation_and_roundtrip(monkeypatch):
-    from extra.uop_investigator import guards
+    from extra.uop_investigator import rules as guards
     from extra.uop_investigator.oracle import evidence
     from extra.uop_investigator.rules import Trace, validated
 
@@ -207,3 +207,12 @@ def test_native_fixed_prefix_outside_alu():
     root = next(construct(pattern,Ops.AFTER,dtypes.weakint,False)).root
     assert pattern.match(root,{}) and validated(root)
     assert not supported(root)
+
+
+def test_indexed_contrasts_respect_source_order_and_duplicate_points():
+    space = Space(UPat(Ops.MAX,src=[UPat.var("x"),UPat.cvar("c")]),Ops.MAX,solutions=2)
+    # The first component selects a different source order. The last two select actual operand values.
+    pts = [(0,0,0),(0,0,1),(1,0,0),(1,1,0),(0,0,0),(0,1,0)]
+    labels = ["replace","decline","decline","replace","decline","replace"]
+    edges = list(contrasts(space,pts,labels))
+    assert [(j,k,rank[2]) for j,k,rank in edges]==[(1,0,1),(3,2,0),(5,4,0)]

@@ -3,8 +3,8 @@ import pytest
 from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from extra.uop_investigator.campaign import run, targets
-from extra.uop_investigator.corpus import Entry
-from extra.uop_investigator.guards import Space
+from extra.uop_investigator.vocabulary import Entry
+from extra.uop_investigator.rules import Space
 from extra.uop_investigator.oracle import compare
 from extra.uop_investigator.rules import validated
 

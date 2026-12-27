@@ -25,8 +25,7 @@ def literal_domain(dt: DType, extent: int=EXTENT, *, full: bool=False) -> tuple[
   if not (dtypes.is_int(dt) or dtypes.is_float(dt)): return ()
   lo,hi = (int(dt.min),int(dt.max)) if dtypes.is_int(dt) else (-extent-1,extent+1)
   centers = {sign<<i for i in range(dt.bitsize if full else extent.bit_length()) for sign in (-1,1)}
-  if full: centers.update((lo,hi))
-  return tuple(neighborhood(centers,lo,hi))
+  return tuple(neighborhood(centers|{lo,hi} if full else centers,lo,hi))
 
 @cache
 def intervals(dt: DType) -> tuple[tuple[int,int],...]:
@@ -34,12 +33,11 @@ def intervals(dt: DType) -> tuple[tuple[int,int],...]:
   if dt==dtypes.bool: return ((0,1),)
   if not (dtypes.is_int(dt) or dtypes.is_float(dt)): return ()
   n = EXTENT
-  domains = [(0,n-1),(1,n-1),(-n,n-1),(-n,-1),(-1,1)]
+  domains = [(0,n-1),(1,n-1),(-n,n-1),(-n,-1),(-1,1),
   # The smallest dyadic prefixes and the quarter-to-end subranges provide
   # narrow positive domains; the next two scales probe larger cardinalities.
-  domains += [(0,(1<<i)-1) for i in range(1,n.bit_length()-2)]
-  domains += [(1<<(i-2),(1<<i)-1) for i in range(2,n.bit_length())]
-  domains += [(0,4*n-1),(1,4*n-1),(0,n*n-1),(-n*n//2,n*n//2-1)]
+             *((0,(1<<i)-1) for i in range(1,n.bit_length()-2)), *((1<<(i-2),(1<<i)-1) for i in range(2,n.bit_length())),
+             (0,4*n-1),(1,4*n-1),(0,n*n-1),(-n*n//2,n*n//2-1)]
   return tuple((lo,hi) for lo,hi in domains if dt.min<=lo<hi<=dt.max)
 
 def bounded_param(slot: int, dt: DType, lo: int, hi: int) -> UOp:
@@ -56,14 +54,13 @@ def scalar_atoms(slot: int, dt: DType, literal: bool) -> tuple[UOp,...]:
   if literal: return constants
   variables = [bounded_param(slot,dt,lo,hi) for lo,hi in intervals(dt)]
   if dt==dtypes.bool:
-    flag = variables[0]
     # A small signed and unsigned predicate domain, both sides of every
     # nearby threshold, derived from comparison symmetry.
     gates = (UOp(op,src) for lo,hi in intervals(dtypes.weakint) if (lo==-hi and hi==1 or lo==0 and hi==3)
         for v in (bounded_param(slot,dtypes.weakint,lo,hi),)
         for k in neighborhood((0,1),-1,2) for c in (UOp.const(k),)
         for op in sorted(GroupOp.Comparison) for src in ((v,c),(c,v)) if src[0] is v or op not in GroupOp.Commutative)
-    return tuple(dedup((*constants,flag,flag.logical_not(),*gates)))
+    return tuple(dedup((*constants,variables[0],variables[0].logical_not(),*gates)))
   # Generate growth terms from non-idempotent native reduction productions.
   terms = (UOp(op,(u,UOp.const(n))) for u in variables[:2] for op in GROWTH
       for n in range(2,(1<<2)+1) if dt.min<=n<=dt.max)
@@ -79,9 +76,8 @@ def schema(op: Ops, pattern: UPat | None=None) -> UPat:
   """Pick the native fixed source signature, falling back to the target's arity."""
   fixed = {p.required_len:p for p,_,_ in reversed(spec_tensor.pdict.get(op,[])) if p.strict_length}
   n = ARITY.get(op,next(iter(fixed)) if len(fixed)==1 else None)
-  if n is None:
-    if pattern is None or not (pattern.strict_length or pattern.required_len): raise ValueError(f"{op.name} has no fixed arity")
-    n = pattern.required_len
+  if n is None and pattern and (pattern.strict_length or pattern.required_len): n = pattern.required_len
+  if n is None: raise ValueError(f"{op.name} has no fixed arity")
   return fixed.get(n) or UPat(op,src=(UPat(),)*n)
 
 def arity(op: Ops) -> int: return schema(op).required_len
@@ -191,8 +187,8 @@ class Constraints:
     self.decide,self.reverse,self.spec = decide,reverse,spec
     self.holes = [Hole(ops=(op,))]
     self.names,self.pending = dict[tuple[object,str],Hole](),deque[tuple[Hole,UPat,object]]()
-    self.obligations,self.target_scope = 0,object()
-    self.add(self.holes[0],pattern,self.target_scope)
+    self.obligations = 0
+    self.add(self.holes[0],pattern,None)
     self.expand()
 
   def grow(self, h: Hole, n: int) -> None:
@@ -221,12 +217,11 @@ class Constraints:
     for child in h.children: self.add(child,p,scope)
 
   def add(self, h: Hole, p: UPat, scope: object) -> None:
-    h = h.root()
     self.obligations += 1
     if self.obligations>4096: raise ValueError("constraint obligation budget exhausted")
-    if p.name is not None: h = self.join(self.names.setdefault((scope,p.name),h),h)
+    h = self.join(self.names.setdefault((scope,p.name),h),h) if p.name is not None else h.root()
     h.constrain(p)
-    if scope is self.target_scope: h.target.append(p)
+    if scope is None: h.target.append(p)
     if isinstance(p._in_src,UPat): self.repeat(h,p._in_src,scope)
     elif p.src is not None:
       if not p.is_any: self.grow(h,p.required_len)
@@ -268,7 +263,7 @@ class Constraints:
       self.grow(h,h.length)
       self.resolve()
 
-  def materialize(self, dtype: DType, choose: Decisions | None, prefer: DType | None, broad: bool) -> tuple[Candidate,list[Edit]]:
+  def materialize(self, dtype: DType, vary: bool, prefer: DType | None, broad: bool) -> tuple[Candidate,list[Edit]]:
     names,active,slots,edits = dict[Hole,UOp](),set[Hole](),count(),list[Edit]()
     def build(h: Hole, dt: DType, path: Address) -> UOp:
       h = h.root()
@@ -283,16 +278,16 @@ class Constraints:
       kind = h.ops[0] if h.ops else None
       if kind is None:
         node = UOp(Ops.NOOP) if dt==dtypes.void else param(next(slots),dt)
-        if choose is not None and dt!=dtypes.void:
+        if vary and dt!=dtypes.void:
           one = UOp.const(1,dt)
           peers = [v for v in names.values() if v.dtype==dt]
-          node = choose.pick(dedup([node,*peers,UOp.const(0,dt),one,*(UOp(op,(node,one)) for op in GROWTH)]))
+          node = self.decide.pick(dedup([node,*peers,UOp.const(0,dt),one,*(UOp(op,(node,one)) for op in GROWTH)]))
         if broad:
           # Pure terminal forms, including the native empty shape argument.
           choices = [node,UOp(Ops.STACK),UOp(Ops.NOOP)] + ([UOp.const(0,dt)] if dt!=dtypes.void else [])
           node = self.decide.pick(dedup(x for x in choices if not h.types or x.dtype in h.types))
       elif kind is Ops.CONST:
-        value = h.arg if h.arg is not None else choose.pick([1,0,*(v for v in literal_domain(dt) if 1<v<=EXTENT)]) if choose else 1
+        value = h.arg if h.arg is not None else self.decide.pick([1,0,*(v for v in literal_domain(dt) if 1<v<=EXTENT)]) if vary else 1
         node = UOp.const(dt.const(value))
         edits.append((path,"nonconstant",dt))
         if dt != node.dtype: edits.append((path,"cast",UOp.const(value,dt)))
@@ -307,9 +302,9 @@ class Constraints:
           if prefer is not None and any(prefer in (p.match_dtype or ()) for p in targets): child_dt = prefer
         src = tuple(build(c,child_dt,path+(j,)) for j,c in enumerate(h.children))
         # Native associative productions can nest at independent wildcard operands.
-        if choose and kind in GroupOp.Associative and len(src)==2:
+        if vary and kind in GroupOp.Associative and len(src)==2:
           free = {v for c in h.children if not ((v:=c.root()).ops or v.children or v.arg is not None)}
-          if len(free)==2 and (nested:=UOp(kind,src)).dtype==src[0].dtype: src = choose.pick([src,(nested,src[0])])
+          if len(free)==2 and (nested:=UOp(kind,src)).dtype==src[0].dtype: src = self.decide.pick([src,(nested,src[0])])
         if kind is Ops.RANGE and h.arg is None: node = UOp.range(src[0],next(slots),AxisType.LOOP,dtype=src[0].dtype)
         elif kind is Ops.PARAM and h.arg is None: node = param(next(slots),dt).replace(src=src)
         else: node = UOp(kind,src,arg=h.arg if h.arg is not None else dt if kind in GroupOp.Elementwise-GroupOp.ALU else None)
@@ -324,10 +319,10 @@ class Constraints:
     root = build(self.holes[0],dtype,())
     # Each solved equivalence class defines one coordinate, even for equal interned literals.
     axes: dict[Hole,list[Address]] = {}
-    def visit(h: Hole, node: UOp, path: Address) -> None:
-      if node.op in (Ops.PARAM,Ops.CONST) and h.arg is None: axes.setdefault(h,[]).append(path)
-      for j,c in enumerate(h.children): visit(c.root(),node.src[j],path+(j,))
-    if choose is None and not broad: visit(self.holes[0].root(),root,())
+    def visit(h: Hole, path: Address) -> None:
+      if h.arg is None and names[h].op in (Ops.PARAM,Ops.CONST): axes.setdefault(h,[]).append(path)
+      for j,c in enumerate(h.children): visit(c.root(),path+(j,))
+    if not (vary or broad): visit(self.holes[0].root(),())
     return Candidate(root,True,"permutation" if self.reverse else "construct",tuple(map(tuple,axes.values()))),edits
 
 def assignments(p: UPat, op: Ops, starts: Iterable[tuple[DType,bool]], *, prefer: DType | None=None, limit: int=128,
@@ -341,7 +336,7 @@ def assignments(p: UPat, op: Ops, starts: Iterable[tuple[DType,bool]], *, prefer
     decide = Decisions(path)
     try:
       graph = Constraints(p,op,decide,reverse,spec if spec is not None else spec_tensor)
-      c,edits = graph.materialize(dtype,decide if vary else None,prefer,broad)
+      c,edits = graph.materialize(dtype,vary,prefer,broad)
       yield replace(c,attempts=attempt)
       if controls and not (vary and path):
         for addr,reason,v in edits:

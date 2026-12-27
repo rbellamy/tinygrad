@@ -1,18 +1,24 @@
 """Investigate native UOp graphs, compiler behavior, specifications and execution."""
 from __future__ import annotations
-from typing import Any, Callable, Iterable, Iterator, Mapping
+from typing import Any, Callable, Iterable, Iterator, Mapping, TYPE_CHECKING
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from itertools import cycle, product
-import re, traceback
+import traceback
+from contextlib import ExitStack, contextmanager
+from time import perf_counter_ns
+from hashlib import sha256
+from unittest.mock import patch
+import tinygrad.codegen as cg
+from tinygrad.codegen import compile as compiler, prepare, rangeify
+from tinygrad.engine.realize import run_linear
+from tinygrad import Tensor
 from functools import lru_cache
 
-from tinygrad.codegen import pm_implicit_barriers
 from tinygrad.codegen.multi import multi_pm
-from tinygrad.codegen.prepare import pm_inline_calls
 from tinygrad.dtype import AddrSpace, dtypes
-from tinygrad.helpers import CHECK_OOB, SPEC
+from tinygrad.helpers import CHECK_OOB, SPEC, Context
 from tinygrad.uop.movement import mop_cleanup
 from tinygrad.uop.ops import UOp, AxisType, ParamArg, shape_to_shape_arg, GroupOp, Ops, PatternMatcher, UPat, exec_alu, graph_rewrite, python_alu
 from tinygrad.uop.spec import spec_program, spec_tensor, type_verify
@@ -22,7 +28,7 @@ from tinygrad.uop.uir import render_uir, parse_uir
 from .domains import signature
 
 PASSES = {"movement": mop_cleanup, "simple": sym_simple, "symbolic": sym, "invalid": pm_data_invalid,
-     "inline": pm_inline_calls, "barriers": pm_implicit_barriers}
+     "inline": prepare.pm_inline_calls, "barriers": cg.pm_implicit_barriers}
 # The multi-device pass requires a prepared input. Keep it opt-in for arbitrary UIR.
 SELECTABLE = {**PASSES, "multi":multi_pm}
 Subject = Ops | UPat | UOp | str
@@ -38,8 +44,7 @@ class Case:
 def axes_of(node: UOp) -> str:
   """Track original axis labels. Equal extents conceal an incorrectly composed permutation."""
   axes = tuple(range(len(node.shape)))
-  while node.op is Ops.PERMUTE:
-    axes,node = tuple(node.marg[i] for i in axes),node.src[0]
+  while node.op is Ops.PERMUTE: axes,node = tuple(node.marg[i] for i in axes),node.src[0]
   return str(axes)
 
 def examples() -> Iterator[Case]:
@@ -109,25 +114,23 @@ def source(p: UPat) -> str:
   return f"tinygrad/{path.split('/tinygrad/')[-1]}:{line}" if "/tinygrad/" in path else f"{Path(path).name}:{line}"
 
 def describe(op: Ops) -> dict[str, Any]:
-  doc,term = ROOT/"spec/tinyspec.tex",re.compile(r"\\op\{"+re.escape(op.name)+r"\}",re.I)
-  lines = [i for i, line in enumerate(doc.read_text().splitlines(), 1) if term.search(line)] if doc.is_file() else []
+  doc,term = ROOT/"spec/tinyspec.tex",r"\op{"+op.name.lower()+"}"
   return dict(groups=sorted(n for n, group in vars(GroupOp).items() if isinstance(group, (set, frozenset, tuple)) and op in group),
-        tex=lines,
+        tex=[i for i,line in enumerate(doc.read_text().splitlines(),1) if term in line.lower()] if doc.is_file() else [],
         rules={name: {i:source(p) for i,(p,_) in enumerate(pm.patterns) if p.op and op in p.op}
            for name, pm in {**SELECTABLE, "tensor":spec_tensor, "program":spec_program}.items() if op in pm.pdict})
 
 def scalar(root: UOp) -> str | None:
   """Evaluate a closed scalar fragment with explicit conversion at every step, without invoking a simplifier."""
-  vals: dict[UOp, Any] = {}
+  vals: dict[UOp,Any] = {}
   v: Any
   for u in root.toposort():
     if u.op is Ops.CONST and isinstance(u.arg, (int, float)): v = u.arg
     elif u.op is Ops.CAST: v = vals[u.src[0]]
     elif u.op is Ops.STACK: v = tuple(u.dtype.const(vals[x]) for x in u.src)
-    elif u.op is Ops.INDEX and len(u.src) == 2 and u.src[0].op is Ops.STACK:
-      i = vals[u.src[1]]
-      if type(i) is not int or not 0 <= i < len(u.src[0].src): return None
-      v = vals[u.src[0]][i]
+    elif u.op is Ops.INDEX and len(u.src)==2 and isinstance(xs:=vals[u.src[0]],tuple):
+      if type(i:=vals[u.src[1]]) is not int or not 0<=i<len(xs): return None
+      v = xs[i]
     elif u.op in GroupOp.ALU and u.op in python_alu: v = exec_alu(u.op,u.dtype,[vals[x] for x in u.src])
     else: return None
     vals[u] = v if isinstance(v,tuple) else u.dtype.const(v)
@@ -153,20 +156,16 @@ def observe(root: UOp, oracle: Callable[[UOp],str] | None = None) -> Observation
   def get(name: str, f: Callable[[],Any], limit: int=150) -> Any:
     try: return f()
     except Exception as exc: errors[name] = f"{type(exc).__name__} {str(exc)[:limit]}"
-  def verify(pm: PatternMatcher) -> str | None:
-    get("verify",lambda:type_verify(root,pm),180)
-    return errors.pop("verify",None)
   def access(u: UOp) -> str | None:
     buf = u.src[0].buf_uop
     if buf.op not in (Ops.PARAM, Ops.REFPARAM, Ops.EXTERN, Ops.BUFFER, Ops.ALLOC): return None
     return ("volatile " if getattr(buf.arg,"volatile",False) else "")+f"{u.op.name} {buf.op.name}[{buf.arg.slot}]"
   accesses = Counter(k for u in nodes if u.op in (Ops.LOAD, Ops.STORE) and (k:=get("access", lambda: access(u))))
   barriers = [str(u.arg) if u.arg is not None else "workgroup" for u in nodes if u.op is Ops.BARRIER]
-  return Observation(root.op.name, get("dtype", lambda: str(root.dtype)), get("shape", lambda: str(root._shape)),
-           errors.pop("shape", None), verify(spec_tensor),verify(spec_program),
-           get("scalar", lambda: scalar(root)), get("oracle", lambda: oracle(root)) if oracle else None,
-           dict(accesses), barriers,
-           get("uir", lambda: render_uir(root, color=False)) or "", errors)
+  for name,pm in (("tensor",spec_tensor),("program",spec_program)): get(name,lambda:type_verify(root,pm),180)
+  return Observation(root.op.name,get("dtype",lambda:str(root.dtype)),get("shape",lambda:str(root._shape)),
+      errors.pop("shape",None),errors.pop("tensor",None),errors.pop("program",None),get("scalar",lambda:scalar(root)),
+      get("oracle",lambda:oracle(root)) if oracle else None,dict(accesses),barriers,get("uir",lambda:render_uir(root,False)) or "",errors)
 
 def differences(before: Observation, after: Observation, root: UOp, stage: str) -> list[str]:
   flags = [name for name,lost in (("invalid-shape-erased",before.shape_error and not after.shape_error),
@@ -277,7 +276,101 @@ def investigate(subject: Subject, *, cases: Iterable[Case] | None = None, passes
                bindings=[{k:positions[v] for k,v in b.items()} for b in bindings]))
     if not found: continue
     matches[case.name],before = found,observe(case.root,case.oracle)
-    for name,pm in (passes or {s:SELECTABLE[s] for s in case.passes}).items():
-      trials.extend(replay(case,name,pm,order,before,focus) for order in (False,True))
+    selected = passes or {s:SELECTABLE[s] for s in case.passes}
+    trials.extend(replay(case,n,pm,order,before,focus) for (n,pm),order in product(selected.items(),(False,True)))
   if only and not matches: raise ValueError(f"No matching graph for {only}")
   return Report({o.name:describe(o) for o in sorted(ops)}, dict(SPEC=SPEC.value,CHECK_OOB=CHECK_OOB.value), matches, trials)
+
+@contextmanager
+def harvest(focus: UPat | None=None, matcher: PatternMatcher | None=None) -> Iterator[list[tuple[str,UOp,UOp]]]:
+  """Capture a preparation matcher, or all named compilation boundaries."""
+  graphs: list[tuple[str,UOp,UOp]] = []
+  def record(name: str, src: UOp, dst: UOp) -> UOp:
+    if focus is None and name or focus is not None and any(focus.match(u,{}) for r in (src,dst) for u in r.toposort()): graphs.append((name,src,dst))
+    return dst
+  rewrite,coalesce = cg.graph_rewrite,cg.memory_coalescing
+  def capture(sink: UOp, pm: PatternMatcher, *args: Any, **kw: Any) -> UOp:
+    result = rewrite(sink,pm,*args,**kw)
+    return record(kw.get("name",""),sink,result) if matcher is None or pm is matcher else result
+  with ExitStack() as stack:
+    if matcher is None: stack.enter_context(patch.object(cg,"memory_coalescing",lambda u,r:record("memory_coalescing",u,coalesce(u,r))))
+    for m in (cg,compiler,prepare,rangeify) if matcher is None else (prepare,): stack.enter_context(patch.object(m,"graph_rewrite",capture))
+    yield graphs
+
+def snapshot(root: UOp, focus: UPat) -> dict[str, Any]:
+  nodes = root.toposort()
+  counts = Counter(u.op.name+(str(u._shape) if u.op in (Ops.LOAD,Ops.STORE) else "") for u in nodes if focus.match(u,{}))
+  return dict(nodes=len(nodes), matches=dict(counts))
+
+def trace(focus: UPat, workload: str, size: int = 0, measure: int = 0, *,
+     on_input: Callable[[str,UOp],None] | None = None) -> dict[str, Any]:
+  samples,boundaries = list[dict[str,float]](),list[dict[str,Any]]()
+  def one(timed: bool=False, observe: bool=False) -> dict[str,Any]:
+    output, expected = example(workload,size)
+    fn, ext = output.export()
+    with ExitStack() as stack, patch.object(cg,"to_program_cache",{}), patch.object(compiler,"to_program_cache",cg.to_program_cache):
+      graphs = stack.enter_context(harvest()) if observe else []
+      start = perf_counter_ns()
+      program = Tensor.compile(fn)
+      compiled,hashes = perf_counter_ns()-start,fingerprint()
+      if not hashes["BINARY"] or len(hashes["SOURCE"]) != len(hashes["BINARY"]): raise RuntimeError("Missing source or binary for workload")
+    for name,src,dst in graphs:
+      if on_input: on_input(name,src)
+      a,b = snapshot(src,focus),snapshot(dst,focus)
+      if a["matches"] or b["matches"]: boundaries.append(dict(stage=name,before=a,after=b,changed=src is not dst))
+    linked = Tensor.link(program,ext)
+    run_linear(linked,input_uops=ext,update_stats=False,wait=True)
+    if timed:
+      start = perf_counter_ns()
+      for _ in range(12): run_linear(linked,input_uops=ext,update_stats=False,wait=True)
+      samples.append(dict(compile_ms=compiled/1e6, run_us=(perf_counter_ns()-start)/12000))
+    validate(workload,output,expected)
+    return hashes
+
+  with Context(PARALLEL=0, SCACHE=0, CCACHE=0, CACHELEVEL=0, BEAM=0):
+    baseline = one()
+    if one(observe=True)!=baseline: raise RuntimeError("Tracing changed emitted source or binary")
+    for _ in range(measure):
+      if one(True)!=baseline: raise RuntimeError("Emitted code changed during measurement")
+  return dict(samples=samples, workload=workload, size=size, baseline=baseline, boundaries=boundaries, numpy_checked=True)
+
+if TYPE_CHECKING: import numpy as np
+
+CASES = ("map", "window", "softmax", "matmul", "symbolic", "conv")
+
+def example(case: str, i: int) -> tuple[Tensor, np.ndarray]:
+  import numpy as np
+  rng,n = np.random.default_rng(7100+i),64+8*i
+  def data(*shape: int) -> tuple[Tensor, np.ndarray]:
+    a = rng.integers(-8, 9, size=shape).astype(np.float32) / 8
+    return Tensor(a, device="CPU").realize(), a
+  if case == "conv":
+    (x,a),(w,b) = data(1,4,16+i,24),data(8,4,3,3)
+    windows = np.lib.stride_tricks.sliding_window_view(np.pad(a, ((0,0),(0,0),(1,1),(1,1))), (3,3), axis=(2,3))
+    return x.conv2d(w, padding=1).relu(), np.maximum(0, np.einsum("nchwrs,ocrs->nohw", windows, b))
+  x, a = data(n, 128)
+  if case == "map":
+    y, b = data(128)
+    return (x * y + 0.5).relu(), np.maximum(0, a*b + 0.5)
+  if case == "window":
+    y = x.T.pad(((1,3),(2,1))).shrink(((0,131),(1,n+3)))
+    return (y+0.25).sum(axis=1),(np.pad(a.T,((1,3),(2,1)))[:131,1:n+3]+0.25).sum(axis=1)
+  if case == "softmax":
+    b = np.exp(a - a.max(axis=-1, keepdims=True))
+    return x.softmax(axis=-1), b / b.sum(axis=-1, keepdims=True)
+  if case=="matmul":
+    y,b = data(128,64)
+    return x@y,a@b
+  if case == "symbolic": return x.shrink(((0,UOp.variable("rows",1,n).bind(n-3)),None)).square().sum(axis=0),(a[:n-3]**2).sum(axis=0)
+  raise ValueError(case)
+
+def fingerprint() -> dict[str, list[str]]:
+  return {op.name: [sha256(u.arg if isinstance(u.arg, bytes) else str(u.arg).encode()).hexdigest()
+           for p in cg.to_program_cache.values() for u in p.src if u.op is op] for op in (Ops.SOURCE, Ops.BINARY)}
+
+def validate(case: str, out: Tensor, expected: np.ndarray) -> None:
+  import numpy as np
+  actual = out.numpy()
+  assert actual.shape == expected.shape and actual.dtype == expected.dtype
+  if case == "softmax": np.testing.assert_allclose(actual,expected,rtol=1e-5,atol=1e-7)
+  else: np.testing.assert_array_equal(actual,expected)

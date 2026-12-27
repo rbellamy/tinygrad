@@ -2,7 +2,7 @@
 from tinygrad.uop.ops import Ops
 from tinygrad.uop.symbolic import sym
 from extra.uop_investigator.campaign import read_bundled, run, targets
-from extra.uop_investigator.corpus import unique
+from extra.uop_investigator.vocabulary import unique
 
 # Replay positions from the frozen restart scores; each pair was independently
 # classified in the historical study. This test checks the exact input graphs

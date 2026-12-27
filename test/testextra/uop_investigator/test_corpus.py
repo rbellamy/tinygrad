@@ -2,10 +2,10 @@ from pathlib import Path
 import pytest
 from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
-from extra.uop_investigator.corpus import Corpus, Curator, Entry, unique
+from extra.uop_investigator.vocabulary import Corpus, Curator, Entry, unique
 from extra.uop_investigator.oracle import certify
 from extra.uop_investigator.rules import Trace
-from extra.uop_investigator.guards import POLICIES, checked, make_space, search
+from extra.uop_investigator.rules import POLICIES, checked, make_space, search
 
 
 def test_snapshot_and_stale_writer(tmp_path: Path) -> None:

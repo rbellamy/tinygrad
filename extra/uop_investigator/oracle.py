@@ -7,7 +7,6 @@ from functools import lru_cache
 from typing import Callable, Iterator
 import itertools, math, operator
 from .rules import Row, validated
-from . import roundtrip
 
 def quot(a: int, b: int) -> int: return (-1 if (a<0)!=(b<0) else 1)*(abs(a)//abs(b))
 
@@ -26,9 +25,10 @@ def evaluate(u: UOp, env: dict[UOp,int]) -> int:
     left,right = evaluate(a,env),evaluate(b,env)
     if u.op in (Ops.SHL,Ops.SHR) and not 0<=right<64: raise ValueError("unbounded shift")
     v = BINARY[u.op](left,right)
-  if u.dtype==dtypes.bool: v = int(bool(v))
-  if u.dtype in dtypes.uints: v &= int(u.dtype.max)
-  if (u.dtype in dtypes.sints or u.dtype==dtypes.weakint) and not u.dtype.min<=v<=u.dtype.max: raise OverflowError(u)
+  dt = u.dtype
+  if dt==dtypes.bool: v = int(bool(v))
+  elif dt in dtypes.uints: v &= int(dt.max)
+  elif (dt==dtypes.weakint or dt in dtypes.sints) and not dt.min<=v<=dt.max: raise OverflowError(u)
   env[u] = v
   return v
 
@@ -103,21 +103,19 @@ def compare(before: UOp, after: UOp | None, limit: int) -> Row:
   except ValueError as exc: reason = f"ValueError: {exc}"
   return dict(status="unchecked", assignments=count, reason=reason) if reason else dict(status="equal", assignments=count)
 
-def evidence(root: UOp, isolated: UOp | None, ordered: UOp | None, limit: int=4096, *, uir: str | None=None) -> Row:
+@lru_cache(4096)
+def render(u: UOp | None) -> str | None:
+  try: return render_uir(u,False) if u is not None else None
+  except Exception: return None
 
-  def render(u: UOp | None) -> str | None:
-    if u is None: return None
-    try: return roundtrip(u)
-    except Exception:
-      try: return render_uir(u,False)
-      except Exception: return None
+def evidence(root: UOp, isolated: UOp | None, ordered: UOp | None, limit: int=4096, *, uir: str | None=None) -> Row:
   a,single = render(isolated),compare(root,isolated,limit)
   b,full = (a,single) if ordered is isolated else (render(ordered),compare(root,ordered,limit))
   return dict(uir=uir if uir is not None else validated(root),isolated_uir=a,ordered_uir=b,isolated_check=single,ordered_check=full,
               ambiguous_binding=ambiguous(root))
 
 def certify(u: UOp) -> str | None:
-  from .guards import hazards
+  from .rules import hazards
   reason,overflow = hazards(u,signed=True)
   if reason or not overflow: return reason
   try:

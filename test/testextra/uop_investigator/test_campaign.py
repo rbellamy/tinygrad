@@ -5,8 +5,8 @@ from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from tinygrad.uop.symbolic import sym
 from extra.uop_investigator.campaign import TYPES, catalog, domain, pattern_id, read_bundled, restore, run, statistics, targets
-from extra.uop_investigator.corpus import Corpus, Entry
-from extra.uop_investigator.guards import inadmissible, random_codes
+from extra.uop_investigator.vocabulary import Corpus, Entry
+from extra.uop_investigator.rules import inadmissible, random_codes
 from extra.uop_investigator.oracle import compare
 from extra.uop_investigator.rules import validated
 from extra.uop_investigator.vocabulary import Vocabulary

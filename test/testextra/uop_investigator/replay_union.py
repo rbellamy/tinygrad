@@ -7,7 +7,7 @@ from tinygrad.uop.ops import Ops
 from tinygrad.uop.symbolic import sym
 from extra.uop_investigator import read_uir
 from extra.uop_investigator.campaign import TYPES, admissible, catalog, domain, pattern_id
-from extra.uop_investigator.guards import dispatch
+from extra.uop_investigator.rules import dispatch
 from extra.uop_investigator.rules import Trace, validated
 from extra.uop_investigator.vocabulary import Vocabulary
 from test.testextra.uop_investigator.bench.score import FAMILIES

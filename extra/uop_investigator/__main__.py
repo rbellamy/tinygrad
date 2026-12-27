@@ -8,10 +8,8 @@ from tinygrad import Device, UOp, dtypes
 from tinygrad.helpers import getenv
 from tinygrad.uop.ops import Ops, UPat
 from tinygrad.uop.spec import spec_tensor, spec_program, spec_full, type_verify
-from . import SELECTABLE, PASSES, Case, Report, Trial, campaign, domains, examples, guards, investigate, pattern, read_uir, roundtrip, source
-from . import comparisons, partition, rules, vocabulary
-from .pipeline import CASES, trace
-from .corpus import Corpus
+from . import SELECTABLE, PASSES, Case, Report, Trial, campaign, domains, examples, investigate, pattern, read_uir, roundtrip, source
+from . import CASES, trace, fuzz as device, rules, vocabulary
 from .oracle import supported
 from .rules import Row
 
@@ -26,12 +24,12 @@ def publish(path: Path | None, report: Row, summary: Row, *, new: bool=False) ->
   if path: save(path,report,new=new)
   print(json.dumps(summary,indent=2,sort_keys=True))
 
-def show(report: Report, detail: bool, listing: bool, pipeline: Row | None) -> None:
-  trials = report.trials
-  print("Coverage",json.dumps(report.coverage(pipeline)))
-  print("Inventory",json.dumps(report.operations) if detail or len(report.operations)<=3 else f"{len(report.operations)} opcodes, details in --json")
+def show(r: Report, detail: bool, listing: bool, pipeline: Row | None) -> None:
+  trials = r.trials
+  print("Coverage",json.dumps(r.coverage(pipeline)))
+  print("Inventory",json.dumps(r.operations) if detail or len(r.operations)<=3 else f"{len(r.operations)} opcodes, details in --json")
   if detail or listing:
-    for case,matches in report.matches.items(): print(case,json.dumps(matches) if detail else f"{len(matches)} matched nodes")
+    for case,ms in r.matches.items(): print(case,json.dumps(ms) if detail else f"{len(ms)} matched nodes")
   errors = Counter(t.error.split()[0] for t in trials if t.error)
   print("Signals",dict(Counter(flag for t in trials for flag in t.flags)),"Rewrite errors",dict(errors))
   print("Changed",sum(t.changed for t in trials),"Focused",sum(t.focused for t in trials),"Invalid",sum(bool(t.before.tensor_error) for t in trials))
@@ -41,10 +39,10 @@ def show(report: Report, detail: bool, listing: bool, pipeline: Row | None) -> N
     for label in t.flags+([t.error.split()[0]] if t.error else []): examples.setdefault(label,t)
   if trials and not examples: examples["sample"] = next((t for t in trials if t.changed),trials[0])
   for t in trials if detail else {id(t):t for t in examples.values()}.values():
-    before,after = asdict(t.before),asdict(t.after) if t.after else {}
-    changes = {k:(v,after[k]) for k,v in before.items() if k in after and k!="uir" and after[k]!=v}
-    print(t.case,t.stage,"bottom_up",t.bottom_up,t.error or t.flags,dict(changes=changes,fired=list(dict.fromkeys(t.fired)),failure_at=t.failure_at,
-          input_errors={k:v for k,v in before.items() if k.endswith("_error") and v}))
+    before,after = vars(t.before),vars(t.after) if t.after else {}
+    print(t.case,t.stage,"bottom_up",t.bottom_up,t.error or t.flags,dict(fired=list(dict.fromkeys(t.fired)),failure_at=t.failure_at,
+        changes={k:(before[k],v) for k,v in after.items() if k!="uir" and v!=before[k]},
+        input_errors={k:v for k,v in before.items() if k.endswith("_error") and v}))
     if detail: print(t.before.uir,after.get("uir","") if t.changed else "",sep="\n")
   if pipeline:
     print(pipeline["workload"],"NumPy check passed, matching source and binary hashes")
@@ -77,13 +75,13 @@ def inspect(args: argparse.Namespace) -> int:
   if sum(map(bool,(args.scan,args.rule,args.op)))>1 or args.uir and (args.scan or args.case): raise ValueError("conflicting inputs")
   root = read_uir(args.uir.read_text()) if args.uir else None
   stage = args.stage
-  subject: UOp | UPat | Ops
+  subject: UOp | UPat | Ops | str
   if args.rule:
     key,num = args.rule.split(":")
     if not num.isdecimal(): raise ValueError("invalid registration")
     stage,subject = stage or key,SELECTABLE[key].patterns[int(num)][0]
   elif args.scan: subject = UPat()
-  elif args.op: subject = Ops[args.op.upper()]
+  elif args.op: subject = args.op
   elif root is not None: subject = root
   else: raise ValueError("Supply an opcode, --scan, --rule or --uir")
   cases = [Case("input",root,tuple(PASSES))] if root is not None and (args.op or args.rule) else None
@@ -128,10 +126,10 @@ def synthesize(a: argparse.Namespace, chosen: list[campaign.Target]) -> int:
 
 def fuzz(a: argparse.Namespace, chosen: list[campaign.Target]) -> int:
   if a.list:
-    for t in chosen: print(t.key,t.location)
+    print(*(f"{t.key} {t.location}" for t in chosen),sep="\n")
     return 0
   if a.report and a.corpus and a.report.resolve()==a.corpus.resolve(): raise ValueError("report must be separate from corpus")
-  db = Corpus(a.corpus) if a.corpus else None
+  db = vocabulary.Corpus(a.corpus) if a.corpus else None
   snapshot = (campaign.read_bundled() if a.bundled else {}) | (db.data if db else {})
   catalog = None if a.no_vocabulary else json.loads(a.catalog.read_text()) if a.catalog else campaign.catalog(a.pm,{Ops[t.op] for t in chosen})
   opts = dict(seeds=a.seed or [19],**{k:vars(a)[k] for k in ("budget","keep","relations","transfer","mutate_replay","solutions")})
@@ -177,7 +175,7 @@ def study(a: argparse.Namespace, ids: list[int]) -> int:
     return int(any(s["errors"] for g in graphs.values() for s in g.values()) or any(r.get("errors") for r in summary["rules"].values()))
   vocab = a.command=="vocabulary"
   data = (vocabulary.compare(a.pm,ids,json.loads(a.catalog.read_text()),a.seeds,a.budget,a.solutions) if vocab
-          else guards.run(a.pm,ids,a.seeds,a.budget,a.solutions))
+          else rules.run(a.pm,ids,a.seeds,a.budget,a.solutions))
   if a.save: save(a.save,dict(stage=a.stage,budget=a.budget,groups=data))
   for key,g in data.items():
     print(key,g.get("unsupported",""))
@@ -190,22 +188,23 @@ def study(a: argparse.Namespace, ids: list[int]) -> int:
 def main() -> int:
   parser = argparse.ArgumentParser(prog="python -m extra.uop_investigator",description=__doc__)
   sub = parser.add_subparsers(dest="command")
-  devices = {"partition":partition,"comparisons":comparisons,"primitives":comparisons}
-  commands = dict(**devices,fuzz=campaign,synthesize=domains,rules=rules,guards=guards,vocabulary=vocabulary)
-  for name,m in commands.items():
-    p = sub.add_parser(name,help="check primitive ALU operations" if name=="primitives" else m.__doc__)
+  devices = {"partition":"check two-device reductions","comparisons":"check comparison masks","primitives":"check primitive ALU operations"}
+  for name,help_text in dict(devices,fuzz=campaign.__doc__,synthesize=domains.__doc__,rules=rules.__doc__,
+                             guards="compare uniform and guided sampling",vocabulary=vocabulary.__doc__).items():
+    p = sub.add_parser(name,help=help_text)
     if name not in ("fuzz","synthesize"): p.add_argument("--save",type=Path)
     if name in devices:
       p.add_argument("--seed",type=int,default=0)
-      if name=="primitives": p.add_argument("ops",nargs="+",choices=sorted(op.name for op in comparisons.REFERENCES))
+      if name=="primitives": p.add_argument("ops",nargs="+",choices=sorted(op.name for op in device.REFERENCES))
       else: p.add_argument("--rounds",type=int,default=6)
       continue
     p.add_argument("--stage",choices={**SELECTABLE,**(SPECS if name=="synthesize" else {})},default="symbolic")
     sel = p if name=="vocabulary" else p.add_mutually_exclusive_group(required=name!="rules")
     sel.add_argument("--ops",nargs="+",choices=Ops.__members__,required=name=="vocabulary")
     sel.add_argument("--rule",type=int,action="append",help="registration index, repeatable")
+    if name in ("guards","vocabulary","fuzz","synthesize"):
+      p.add_argument("--limit" if name=="synthesize" else "--budget",type=int,default=128)
     if name in ("guards","vocabulary","fuzz"):
-      p.add_argument("--budget",type=int,default=128,help="accepted probes per selection and seed")
       p.add_argument("--solutions",type=int,default=4 if name=="fuzz" else 1)
     if name in ("synthesize","fuzz"):
       p.add_argument("--dtype",nargs="+",choices=TYPES if name=="synthesize" else campaign.TYPES,default=["weakint","int8"])
@@ -219,13 +218,10 @@ def main() -> int:
     if name=="rules":
       sel.add_argument("--replay",type=Path)
       for path in ("plan","explore","graphs"): p.add_argument("--"+path,type=Path)
-    if name=="synthesize":
-      p.add_argument("--spec",choices=SPECS)
-      p.add_argument("--limit",type=int,default=128)
+    if name=="synthesize": p.add_argument("--spec",choices=SPECS)
     if name=="fuzz":
+      for k,n in (("oracle-limit",4096),("keep",32)): p.add_argument("--"+k,type=int,default=n)
       p.add_argument("--seed",type=int,action="append",help="repeat for independent runs from the same snapshot")
-      p.add_argument("--oracle-limit",type=int,default=4096)
-      p.add_argument("--keep",type=int,default=32)
       p.add_argument("--corpus",type=Path,help="read and atomically refresh this explicit local file")
       p.add_argument("--relations",action=argparse.BooleanOptionalAction,default=True)
       for flag in ("bundled","read-only","transfer","mutate-replay","list"): p.add_argument("--"+flag,action="store_true")
@@ -252,13 +248,13 @@ def main() -> int:
   if a.command in devices:
     if a.command=="primitives":
       if a.save: a.save.mkdir()
-      r = comparisons.fill_gaps({"opcodes":{op:dict(before=0,after=0) for op in a.ops}},a.seed,a.save)
+      r = device.fill_gaps({"opcodes":{op:dict(before=0,after=0) for op in a.ops}},a.seed,a.save)
       report = dict(device=Device.DEFAULT,seed=a.seed,**r)
       status = 2 if r["errors"] or r["missing"] or r["unobserved"] else int(bool(r["mismatches"]))
     else:
-      report = devices[a.command].campaign(a.seed,a.rounds,a.save)
+      report = (device.comparisons if a.command=="comparisons" else device.partition)(a.seed,a.rounds,a.save)
       print(len(report["cases"]),"cases",len(report["captures"]),"unique pass replays")
-      status = max(2 if report["missing"] else int(bool(report["witnesses"])),comparisons.review(report) if a.command=="comparisons" else 0)
+      status = max(2 if report["missing"] else int(bool(report["witnesses"])),device.review(report) if a.command=="comparisons" else 0)
     hide = {"cases","captures","specification","directed","arity","rows"}
     publish(a.save/"report.json" if a.save else None,report,{k:v for k,v in report.items() if k not in hide})
     return status
