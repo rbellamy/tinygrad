@@ -79,3 +79,38 @@ def test_no_inconclusive_kills():
 def test_lock_files():
   assert hashlib.sha256(v2.LOCK.read_bytes()).hexdigest()=="7901fd12d9d5b2d7b2692cf62023a1403696543068f365b457a8032c8cf04e0a"
   assert design.digest(design.PLAN)=="b6af6abb6f21b30cbe0fa78688bd86cf60953a58159acf1062254d9d67a6c7ee"
+
+def test_result_identities():
+  root = Path(__file__).parent
+  factorial,full = (json.loads((root/f"coverage-{name}.json").read_text()) for name in ("attribution","crosscheck"))
+  assert factorial["manifest"]["study"]==full["manifest"]["study"]==design.digest(design.PLAN)
+  assert full["manifest"]["script"]==design.digest(design.HERE/"crosscheck.py")
+  assert set(factorial["manifest"]["cells"])==set(design.CELLS)
+  for metric in design.METRICS:
+    def ids(seed:str, index:int) -> set[str]:
+      mask = int(factorial[seed]["masks"][metric][index],16)
+      assert mask.bit_count()==factorial[seed]["values"][metric][index]
+      return {name for i,name in enumerate(factorial[seed]["ids"][metric]) if mask&(1<<i)}
+    for i in range(64): assert ids("pooled",i)==set.union(*(ids(str(seed),i) for seed in design.SEEDS))
+    for arm in full.keys()-{"manifest"}:
+      assert set(full[arm]["pooled"]["ids"][metric])==set.union(*(set(full[arm][str(s)]["ids"][metric]) for s in full["manifest"]["seeds"]))
+
+def test_added_observations():
+  from test.testextra.uop_investigator.bench.replay import STOCK
+  root = Path(__file__).parent
+  data,full,new = (json.loads((root/f"coverage-{name}.json").read_text()) for name in ("attribution","crosscheck","additions"))
+  assert data["manifest"]["cells"][new["arm"]]["sha256"]==new["hash"]
+  for k in ("equal","checked_unit"):
+    key, = set(data["pooled"]["ids"][k])-set(full["111110"]["pooled"]["ids"][k])
+    rows = new["evidence"][key]
+    assert [r["action"] for r in rows]==(["replace"] if k=="equal" else ["replace","decline"])
+    roots = [reference.read(r["input"]) for r in rows]
+    for u,r in zip(roots,rows):
+      base = STOCK.verified(u)
+      assert not base.error and base.actions[int(key.split("/")[0])]==r["action"]
+      if r["action"]=="replace":
+        assert reference.check(u,base.result)[0]=="equal" and render_uir(base.result,False)==r["output"]
+        assert compare(u,base.result,256)==dict(status="equal",assignments=r["assignments"])
+    if k=="checked_unit":
+      (a,x),(b,y) = map(reference.geometry,roots)
+      assert a==b and reference.adjacent(x,y)
