@@ -49,13 +49,59 @@ python -m extra.uop_investigator inspect --uir graph.uir --pass symbolic --repro
 
 Replay recomputes the decisions and scalar checks. It refuses an index whose structural pattern no longer matches. The `inspect --repro` route emits Python using only native tinygrad, suitable for reducing a proposed regression to a standalone test.
 
+### See why a rule fired or declined
+
+Open a recorded root dispatch in tinygrad Viz with `replay --viz`. Add
+`--compare-probe` to inspect another input for the same target and seed.
+For example, this cold run finds a signed overflow boundary in rule 136.
+
+```sh
+report=$(mktemp -d)/mul.json
+python -m extra.uop_investigator fuzz --rule 136 --dtype int8 --seed 137 --budget 32 \
+  --no-vocabulary --no-relations --oracle-limit 256 --report "$report"
+python -m extra.uop_investigator replay "$report" --target symbolic/136/MUL/int8/9a1724e4b6d86f7e \
+  --seed 137 --probe 1 --compare-probe 25 --oracle-limit 256 --viz
+```
+
+Open the printed loopback URL, usually `http://127.0.0.1:8000`. Select
+**symbolic · rule 136**. Set `PORT` to change the port. Ctrl+C stops the
+server and returns the replay exit status.
+
+| Select | What to look for |
+| --- | --- |
+| Probe 1 · replace | Press → for the replacement, its UIR diff and winning pattern. Press ← to return to the input. |
+| Probe 25 · decline | The graph stays at the input. No rule won this dispatch. |
+| Compare decisions | See isolated and ordered outcomes, actual callback order, winner, scalar check, drift and observed boolean returns. |
+| Input diff | The only input change is the multiplier, from −4 to −5. |
+
+Here the left summand ranges from 2 to 30. Distributing the multiply
+would create an intermediate of 30 × −4 = −120 in the first probe and
+30 × −5 = −150 in the second. Signed i8 spans −128 to 127. The second
+`fits` call returns false at −150 and `all` stops. That leaves two
+unexecuted checks. The first probe's replacement agrees on all 15 inputs.
+
+Each graph records one ordered root dispatch. If an earlier rule wins,
+the graph shows that winner and the selected rule can be skipped. A
+single probe has a **Decision** step. Compared probes print a JSON array
+in the requested order. Both contribute to the exit status.
+
+Boolean returns come from named Python calls in the callback's source
+file during that registration's ordered execution. They show what ran,
+including retries. Some helpers may be incidental. Inline conditions,
+builtins and calls outside that file may leave no evidence. Viz reports
+`unknown` when it has none, including when a profiler is already active.
+It never evaluates a guard a second time to fill a gap. The native trace
+includes instrumentation time. Use ordinary campaigns for performance
+comparisons. [Frozen results](../../test/testextra/uop_investigator/VIZ.md)
+cover runs with `VIZ=0` and without `--viz`.
+
 ## What the tool does
 
 | Command | Purpose |
 | --- | --- |
 | `inspect` | Inventory native groups, registered rules, UPat bindings, use slots, graph-level observation and fixed-point rewrites in both traversal orders. Accepts opcodes, `PASS:INDEX`, UIR and built-in fixtures. |
 | `fuzz` | Generate a scalar search space from registered UPats, mine vocabulary, vary numeric boundaries and relationships, prioritize sparse observed outcomes, and preserve one-slot contrasts. |
-| `replay` | Re-run an individual recorded root dispatch against the live matcher, with drift and independent-oracle reporting. |
+| `replay` | Replay saved inputs with drift and independent scalar checks. Use `--viz` for graphs, guard calls and probe comparisons. |
 | `synthesize` | Construct native structural witnesses from pass or spec registrations, with explicit unresolved/domain coverage. |
 | `rules` | Generate structural hits and near misses, save a plan before dispatch, score isolated and ordered dispatch, explore contrasts and traversal order. |
 | `guards` | Compare uniform versus guided search for matching callbacks that replace versus decline. |
