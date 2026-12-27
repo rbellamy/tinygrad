@@ -9,9 +9,8 @@ from tinygrad.helpers import getenv
 from tinygrad.uop.ops import Ops, UPat
 from tinygrad.uop.spec import spec_tensor, spec_program, spec_full, type_verify
 from . import SELECTABLE, PASSES, Case, Report, Trial, campaign, domains, examples, investigate, pattern, read_uir, roundtrip, source
-from . import CASES, trace, fuzz as device, rules, vocabulary
+from . import CASES, Row, trace, fuzz as device, rules, vocabulary
 from .oracle import supported
-from .rules import Row
 
 SPECS = {"tensor":spec_tensor,"program":spec_program,"full":spec_full}
 TYPES = {**campaign.TYPES,"weakfloat":dtypes.weakfloat,"float32":dtypes.float32,"bool":dtypes.bool}
@@ -73,8 +72,7 @@ for order in (False, True):
 def inspect(args: argparse.Namespace) -> int:
   if args.measure<0 or args.measure and not args.workload: raise ValueError("--measure needs --workload and a nonnegative count")
   if sum(map(bool,(args.scan,args.rule,args.op)))>1 or args.uir and (args.scan or args.case): raise ValueError("conflicting inputs")
-  root = read_uir(args.uir.read_text()) if args.uir else None
-  stage = args.stage
+  root,stage = read_uir(args.uir.read_text()) if args.uir else None,args.stage
   subject: UOp | UPat | Ops | str
   if args.rule:
     key,num = args.rule.split(":")
@@ -102,23 +100,21 @@ def inspect(args: argparse.Namespace) -> int:
 
 def synthesize(a: argparse.Namespace, chosen: list[campaign.Target]) -> int:
   spec = a.spec or (a.stage if a.stage in SPECS else "tensor")
-  counts = Counter(scalar_domain=0,outside_scalar_domain=0,unresolved=0)
   groups: Row = {}
   for t in chosen:
     p = a.pm.patterns[t.index][0]
-    def accept(root: UOp) -> None:
-      type_verify(root,SPECS[spec])
-      if not p.match(root,{}): raise ValueError("target pattern does not match")
-      _ = roundtrip(root),root._shape
+    def accept(u: UOp) -> None:
+      type_verify(u,SPECS[spec])
+      if not p.match(u,{}): raise ValueError("target pattern does not match")
+      _ = roundtrip(u),u._shape
     try:
       c = domains.synthesize(p,Ops[t.op],TYPES[t.dtype],accept,spec=SPECS[spec],limit=a.limit,broad=True)
-      scalar = c.root._shape==() and supported(c.root)
-      groups[t.key] = dict(status="witness",attempts=c.attempts,uir=roundtrip(c.root),dtype=str(c.root.dtype),shape=str(c.root._shape),
-                           scalar_domain=scalar)
-      counts["scalar_domain" if scalar else "outside_scalar_domain"] += 1
-    except domains.Unresolved as exc:
-      groups[t.key] = dict(status="unresolved",attempts=exc.attempts,reason=str(exc))
-      counts["unresolved"] += 1
+      u = c.root
+      groups[t.key] = dict(status="witness",attempts=c.attempts,uir=roundtrip(u),dtype=str(u.dtype),shape=str(u._shape),
+                           scalar_domain=u._shape==() and supported(u))
+    except domains.Unresolved as exc: groups[t.key] = dict(status="unresolved",attempts=exc.attempts,reason=str(exc))
+  counts = Counter(scalar_domain=0,outside_scalar_domain=0,unresolved=0)
+  counts.update("unresolved" if "reason" in g else "scalar_domain" if g["scalar_domain"] else "outside_scalar_domain" for g in groups.values())
   report = dict(version=1,revision=campaign.revision(),stage=a.stage,spec=spec,limit=a.limit,semantic_checked=False,
                 summary=dict(targets=len(chosen),**counts),groups=groups)
   publish(a.report,report,report["summary"] if a.report else report,new=True)
@@ -137,13 +133,12 @@ def fuzz(a: argparse.Namespace, chosen: list[campaign.Target]) -> int:
                               limit=a.oracle_limit,**opts)
   def digest(data: object) -> str: return hashlib.sha256(json.dumps(data,sort_keys=True).encode()).hexdigest()
   summary = campaign.statistics(report)
-  settings = dict(**opts,oracle_limit=a.oracle_limit,bundled=a.bundled,
-                  vocabulary="none" if a.no_vocabulary else "catalog" if a.catalog else "live-patterns")
+  mode = "none" if a.no_vocabulary else "catalog" if a.catalog else "live-patterns"
+  settings = dict(**opts,oracle_limit=a.oracle_limit,bundled=a.bundled,vocabulary=mode)
   report.update(version=1,revision=campaign.revision(),stage=a.stage,settings=settings,summary=summary,upat_compile=bool(getenv("UPAT_COMPILE",1)),
                 input_corpus_sha256=digest({k:list(map(asdict,v)) for k,v in snapshot.items()}),vocabulary_sha256=digest(catalog),
                 corpus=dict(path=str(a.corpus) if a.corpus else None,saved=False))
-  counts = summary["counts"]
-  failed = counts["dispatch_errors"] or counts["discrepancies"]
+  failed = any(summary["counts"][k] for k in ("dispatch_errors","discrepancies"))
   if db and not (a.read_only or failed):
     try:
       db.data.update(snapshot | updates)
@@ -151,12 +146,13 @@ def fuzz(a: argparse.Namespace, chosen: list[campaign.Target]) -> int:
       report["corpus"]["saved"] = True
     except (OSError,RuntimeError) as exc: report["corpus"]["error"],failed = str(exc),True
   for key,g in report["groups"].items():
-    runs = g["runs"].values()
     if "unsupported" in g: print(key,"unsupported:",g["unsupported"])
-    else: print(key,"probes",sum(len(r["probes"]) for r in runs),"first contrast",[r["ordered"].get("first") for r in runs],"kept",g["retained"])
+    else:
+      runs = g["runs"].values()
+      print(key,"probes",sum(len(r["probes"]) for r in runs),"first contrast",[r["ordered"].get("first") for r in runs],"kept",g["retained"])
   publish(a.report,report,summary,new=True)
   print("Corpus",report["corpus"].get("error","saved" if report["corpus"]["saved"] else "unchanged"))
-  return 1 if failed else 0 if counts["exercised"] else 2
+  return 1 if failed else 0 if summary["counts"]["exercised"] else 2
 
 def study(a: argparse.Namespace, ids: list[int]) -> int:
   if a.command=="rules":
@@ -202,10 +198,8 @@ def main() -> int:
     sel = p if name=="vocabulary" else p.add_mutually_exclusive_group(required=name!="rules")
     sel.add_argument("--ops",nargs="+",choices=Ops.__members__,required=name=="vocabulary")
     sel.add_argument("--rule",type=int,action="append",help="registration index, repeatable")
-    if name in ("guards","vocabulary","fuzz","synthesize"):
-      p.add_argument("--limit" if name=="synthesize" else "--budget",type=int,default=128)
-    if name in ("guards","vocabulary","fuzz"):
-      p.add_argument("--solutions",type=int,default=4 if name=="fuzz" else 1)
+    if name!="rules": p.add_argument("--limit" if name=="synthesize" else "--budget",type=int,default=128)
+    if name in ("guards","vocabulary","fuzz"): p.add_argument("--solutions",type=int,default=4 if name=="fuzz" else 1)
     if name in ("synthesize","fuzz"):
       p.add_argument("--dtype",nargs="+",choices=TYPES if name=="synthesize" else campaign.TYPES,default=["weakint","int8"])
       p.add_argument("--report",type=Path,help="write full evidence to a new file")
@@ -248,13 +242,12 @@ def main() -> int:
   if a.command in devices:
     if a.command=="primitives":
       if a.save: a.save.mkdir()
-      r = device.fill_gaps({"opcodes":{op:dict(before=0,after=0) for op in a.ops}},a.seed,a.save)
-      report = dict(device=Device.DEFAULT,seed=a.seed,**r)
-      status = 2 if r["errors"] or r["missing"] or r["unobserved"] else int(bool(r["mismatches"]))
+      coverage = {op:dict(before=0,after=0) for op in a.ops}
+      report = dict(device=Device.DEFAULT,seed=a.seed,**device.fill_gaps(dict(opcodes=coverage),a.seed,a.save))
     else:
       report = (device.comparisons if a.command=="comparisons" else device.partition)(a.seed,a.rounds,a.save)
       print(len(report["cases"]),"cases",len(report["captures"]),"unique pass replays")
-      status = max(2 if report["missing"] else int(bool(report["witnesses"])),device.review(report) if a.command=="comparisons" else 0)
+    status = device.review(report)
     hide = {"cases","captures","specification","directed","arity","rows"}
     publish(a.save/"report.json" if a.save else None,report,{k:v for k,v in report.items() if k not in hide})
     return status

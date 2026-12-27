@@ -10,11 +10,11 @@ from itertools import combinations, islice, permutations, product
 from typing import Callable, Iterable, Iterator
 from tinygrad.helpers import dedup
 from tinygrad.uop.ops import DType, UOp, dtypes, Ops, GroupOp, PatternMatcher, UPat, identity_element
-from . import CASES, SELECTABLE, read_uir, trace
+from . import CASES, SELECTABLE, Row, read_uir, trace, validated
 from .domains import EXTENT, GROWTH, at, bounded_param, instantiate, intervals, literal_domain, neighborhood, scalar_atoms, signature
 from .domains import subpatterns, synthesize
-from .oracle import SUPPORTED, BINARY as INTEGER_OPS, ambiguous, cardinality, evaluate, parameters, supported, varies
-from .rules import Chart, Point, ProbeResult, Row, Space, inadmissible, studies, topology, validated
+from .oracle import SUPPORTED, BINARY as INTEGER_OPS, ambiguous, cardinality, evaluate, inadmissible, parameters, supported, varies
+from .rules import Chart, Point, ProbeResult, Space, proposal_limit, studies, topology
 
 @dataclass(frozen=True)
 class Entry:
@@ -36,8 +36,8 @@ class Corpus:
       self.data[key] = []
       for e in items:
         match e:
-          case {"source":str(src),"graphs":[str(x)]} if x: self.data[key].append(Entry(src,(x,)))
-          case {"source":str(src),"graphs":[str(x),str(y)]} if x and y: self.data[key].append(Entry(src,(x,y)))
+          case {"source":str(src),"graphs":list(gs)} if 1<=len(gs)<=2 and all(isinstance(x,str) and x for x in gs):
+            self.data[key].append(Entry(src,tuple(gs)))
           case _: raise ValueError(f"invalid entry for {key}")
 
   def save(self) -> None:
@@ -63,15 +63,16 @@ class Curator:
     rows,sources = result["probes"],result.get("sources",[])
     roots,texts = zip(*result.inputs) if result.inputs else ((),())
     shapes = [topology(u) for u in roots]
-    def keep(key: tuple, cost: tuple, *indices: int) -> None:
+    def keep(key: tuple, cost: tuple, *indices: int) -> Entry:
       e = Entry(source,tuple(texts[j] for j in indices))
       score = (*cost,sum(map(len,e.graphs)),e.graphs,source)
       if key not in self.best or score<self.best[key][0]: self.best[key] = score,e
+      return e
     for j,(_,isolated,ordered,winner) in enumerate(rows):
       self.observed[texts[j]] = ordered
       if ordered=="error": continue
       # Keep broad parameter domains for later mutations even if an earlier rule took the graph.
-      width = max((int(v.vmax)-int(v.vmin) for v in roots[j].toposort() if v.op is Ops.PARAM),default=0)
+      width = max((int(v.vmax)-int(v.vmin) for v in parameters(roots[j])),default=0)
       keep(("decision",isolated,ordered,winner),(1,-width),j)
       keep(("shape",ordered,shapes[j]),(2,0),j)
     used,pairs = set[int](),list[Entry]()
@@ -81,9 +82,9 @@ class Curator:
       axis = rank[2]
       values = space.charts[chart].axes[axis].values
       sign = tuple((values[p[axis]].vmin<0,values[p[axis]].vmax>0) for p in (a,b))
-      keep(("edit",chart,axis,shapes[j],shapes[k],sign),(0,*rank),j,k)
+      pair = keep(("edit",chart,axis,shapes[j],shapes[k],sign),(0,*rank),j,k)
       if sources and {j,k}-used and all(sources[i] in ("mutation","replay") for i in (j,k)):
-        pairs.append(Entry(source,(texts[j],texts[k])))
+        pairs.append(pair)
         used.update((j,k))
     return pairs
 
@@ -177,8 +178,7 @@ class Vocabulary:
     def variants(n: int, expr: UOp) -> Iterator[UOp]:
       seen = set[UOp]()
       for step in range(len(intervals(dt))):
-        u = bind(expr,slot,dt,n+step*5)
-        if u not in existing and u not in seen and u.dtype==dt and not inadmissible(u):
+        if (u:=bind(expr,slot,dt,n+step*5)) not in existing and u not in seen and u.dtype==dt and not inadmissible(u):
           seen.add(u)
           yield u
     return tuple(dedup(u for n,expr in self.templates for u in islice(variants(n,expr),2)))
@@ -273,10 +273,9 @@ def correlated(chart: Chart, seed: int, budget: int) -> Iterator[Values]:
                 for j,bounds in enumerate(((0,split-1),(split,EXTENT-1))))
   elif simple and len(numeric)<=2 and not gate_axis and not (literals and len(numeric)==1 and plain[numeric[0]].dtype in dtypes.sints):
     yield plain
-    if literals:
-      for j,k in permutations(numeric,2):
-        if nodes[j].dtype==nodes[k].dtype:
-          for op in GROWTH: yield edit(plain,{j:UOp(op,(plain[k],UOp.const(identity_element(op,plain[k].dtype))))})
+    for j,k in permutations(numeric,2):
+      if literals and nodes[j].dtype==nodes[k].dtype:
+        for op in GROWTH: yield edit(plain,{j:UOp(op,(plain[k],UOp.const(identity_element(op,plain[k].dtype))))})
   for j in numeric:
     dt,vs = nodes[j].dtype,variables[j]
     if not literals or dt not in dtypes.sints or not vs: continue
@@ -287,12 +286,11 @@ def correlated(chart: Chart, seed: int, budget: int) -> Iterator[Values]:
       try:
         if not all(evaluate(repeated,{p:x})==0 for x in (dt.min,0,dt.max)): continue
       except (ArithmeticError,ValueError,KeyError,TypeError): continue
+      signs = (1,-1) if simple else (-1,1)
       for k,ls in literals.items():
-        others = [i for i in literals if i!=k]
-        signs = (1,-1) if simple else (-1,1)
-        choices = ([literals[i][n] for n in signs if n in literals[i]] for i in others)
+        others = {i:[ls[n] for n in signs if n in ls] for i,ls in literals.items() if i!=k}
         edges = (ls[n] for n in near(dt,int(dt.min),int(dt.max)) if n in ls)
-        for vsigns,v,term in product(product(*choices),edges,(repeated,*controls)):
+        for vsigns,v,term in product(product(*others.values()),edges,(repeated,*controls)):
           yield edit(default,{j:term,k:v,**dict(zip(others,vsigns))})
   if len(literals)==len(numeric)==1 and not gate_axis:
     # Repeated source bindings make the operand bounds informative inside a wider expression.
@@ -336,10 +334,9 @@ def correlated(chart: Chart, seed: int, budget: int) -> Iterator[Values]:
           for k,term in product(numeric,idempotents(x)):
             if j!=k and nodes[k].dtype==x.dtype: yield edit(plain,{j:UOp(op,(term,c)),k:term})
       for j,k in combinations(numeric,2):
-        dt = nodes[j].dtype
-        if dt==nodes[k].dtype:
-          x,y = (UOp.const(rng.choice(literal_domain(dt)),dt) for _ in range(2))
-          for delta in ({j:x,k:y},{j:x},{k:y}): yield edit(b,delta)
+        if (dt:=nodes[j].dtype)!=nodes[k].dtype: continue
+        x,y = (UOp.const(rng.choice(literal_domain(dt)),dt) for _ in range(2))
+        for delta in ({j:x,k:y},{j:x},{k:y}): yield edit(b,delta)
       for j,k in permutations(numeric,2):
         x,dt = b[j].cast(nodes[k].dtype),nodes[k].dtype
         yield edit(b,{k:x})
@@ -350,22 +347,21 @@ def correlated(chart: Chart, seed: int, budget: int) -> Iterator[Values]:
       if x.dtype==nodes[j].dtype: yield from (edit(base,{j:UOp.const(n,x.dtype)}) for n in near(x.dtype,int(x.vmin),int(x.vmax)))
 
 def project(chart: Chart, blocks: Iterable[Iterable[Projection]], quota: int, check: Callable[[UOp],str | None],
-      limit: int, conditional: bool=False) -> tuple[list[Point],int]:
-  """Solve one admissible context per relation. Both endpoints are charged to the same quota."""
-  selected,fallback,controls,tried = dict[Values,None](),dict[Values,None](),set[Values](),0
-  def result() -> tuple[list[Point],int]: return [tuple(a.index(u) for a,u in zip(chart.axes,p)) for p in list(selected or fallback)[:quota]],tried
+            limit: int, conditional: bool=False) -> tuple[list[Point],int]:
+  """Charge both ends to the same quota. Prefer variable predicates when a block has any."""
+  selected,fallback,seen,tried = list[Values](),list[Values](),set[Values](),0
+  def result() -> tuple[list[Point],int]: return [chart.encode(p) for p in (selected or fallback)[:quota]],tried
   for alternatives in blocks:
     for points,other in alternatives:
       if tried>=limit or len(selected)+len(points)>quota: return result()
-      if any(p in fallback or p in controls for p in (*points,*other)): continue
+      if not seen.isdisjoint(batch:=points+other): continue
       tried += 1
-      roots = [chart.instantiate(p) for p in (*points,*other)]
+      roots = [chart.instantiate(p) for p in batch]
       if any(check(u) is not None for u in roots): continue
-      fallback.update(dict.fromkeys(points))
-      controls.update(other)
+      seen.update(batch)
+      fallback.extend(unique_points:=dedup(points))
       try:
-        if not conditional or (roots[0].src[0].vmin!=roots[0].src[0].vmax and varies(roots[0].src[0],roots[0])):
-          selected.update(dict.fromkeys(points))
+        if not conditional or ((g:=roots[0].src[0]).vmin!=g.vmax and varies(g,roots[0])): selected.extend(unique_points)
       except (ArithmeticError,ValueError,KeyError,TypeError): pass
       break
   return result()
@@ -376,12 +372,11 @@ def propose(space: Space, seed: int, budget: int, check: Callable[[UOp],str | No
   quota,attempts,points = budget//4,0,list[Point]()
   for i,c in enumerate(space.charts):
     edits = donors.expand(c) if donors else []
-    q = min(quota-len(points),quota-quota//8 if i==0 and len(space.charts)>1 else quota)
-    if q<=0: continue
+    q = quota-len(points)-(quota//8 if i==0 and len(space.charts)>1 else 0)
     fresh = ((((u,),()),) for u in correlated(c,seed,budget)) if relations else ()
     for stream,gate in ((fresh,conditional(c)),(donor_blocks(c,edits,seed),False)):
       if not q: break
-      ps,n = project(c,stream,q,check,budget*24-attempts,gate)
+      ps,n = project(c,stream,q,check,proposal_limit(budget)-attempts,gate)
       attempts,q = attempts+n,q-len(ps)
       points.extend(space.pack(i,pt) for pt in ps)
   return points,attempts

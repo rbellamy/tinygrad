@@ -27,6 +27,8 @@ from tinygrad.uop.uir import render_uir, parse_uir
 
 from .domains import signature
 
+Row = dict[str,Any]
+
 PASSES = {"movement": mop_cleanup, "simple": sym_simple, "symbolic": sym, "invalid": pm_data_invalid,
      "inline": prepare.pm_inline_calls, "barriers": cg.pm_implicit_barriers}
 # The multi-device pass requires a prepared input. Keep it opt-in for arbitrary UIR.
@@ -104,10 +106,26 @@ def read_uir(text: str) -> UOp:
   return parse_uir(text)
 
 @lru_cache(4096)
+def render(root: UOp) -> str: return render_uir(root,False)
+
+@lru_cache(4096)
 def roundtrip(root: UOp) -> str:
-  text = render_uir(root,False)
+  text = render(root)
   if read_uir(text) is not root: raise ValueError("lossy UIR")
   return text
+
+@lru_cache(4096)
+def _validated(root: UOp, check_oob: int) -> str:
+  """The native tensor spec depends on the current CHECK_OOB context."""
+  type_verify(root,spec_tensor)
+  if root.shape!=(): raise ValueError("non-scalar")
+  return roundtrip(root)
+
+def validated(root: UOp) -> str: return _validated(root,CHECK_OOB.value)
+
+def canonical(text: str) -> UOp:
+  if validated(u:=read_uir(text))!=text: raise ValueError("noncanonical input")
+  return u
 
 def source(p: UPat) -> str:
   path, line = p.location
@@ -165,7 +183,7 @@ def observe(root: UOp, oracle: Callable[[UOp],str] | None = None) -> Observation
   for name,pm in (("tensor",spec_tensor),("program",spec_program)): get(name,lambda:type_verify(root,pm),180)
   return Observation(root.op.name,get("dtype",lambda:str(root.dtype)),get("shape",lambda:str(root._shape)),
       errors.pop("shape",None),errors.pop("tensor",None),errors.pop("program",None),get("scalar",lambda:scalar(root)),
-      get("oracle",lambda:oracle(root)) if oracle else None,dict(accesses),barriers,get("uir",lambda:render_uir(root,False)) or "",errors)
+      get("oracle",lambda:oracle(root)) if oracle else None,dict(accesses),barriers,get("uir",lambda:render(root)) or "",errors)
 
 def differences(before: Observation, after: Observation, root: UOp, stage: str) -> list[str]:
   flags = [name for name,lost in (("invalid-shape-erased",before.shape_error and not after.shape_error),
@@ -330,8 +348,7 @@ def trace(focus: UPat, workload: str, size: int = 0, measure: int = 0, *,
   with Context(PARALLEL=0, SCACHE=0, CCACHE=0, CACHELEVEL=0, BEAM=0):
     baseline = one()
     if one(observe=True)!=baseline: raise RuntimeError("Tracing changed emitted source or binary")
-    for _ in range(measure):
-      if one(True)!=baseline: raise RuntimeError("Emitted code changed during measurement")
+    if any(one(True)!=baseline for _ in range(measure)): raise RuntimeError("Emitted code changed during measurement")
   return dict(samples=samples, workload=workload, size=size, baseline=baseline, boundaries=boundaries, numpy_checked=True)
 
 if TYPE_CHECKING: import numpy as np
@@ -349,18 +366,15 @@ def example(case: str, i: int) -> tuple[Tensor, np.ndarray]:
     windows = np.lib.stride_tricks.sliding_window_view(np.pad(a, ((0,0),(0,0),(1,1),(1,1))), (3,3), axis=(2,3))
     return x.conv2d(w, padding=1).relu(), np.maximum(0, np.einsum("nchwrs,ocrs->nohw", windows, b))
   x, a = data(n, 128)
-  if case == "map":
-    y, b = data(128)
-    return (x * y + 0.5).relu(), np.maximum(0, a*b + 0.5)
+  if case in ("map","matmul"):
+    y,b = data(128) if case=="map" else data(128,64)
+    return ((x*y+0.5).relu(),np.maximum(0,a*b+0.5)) if case=="map" else (x@y,a@b)
   if case == "window":
     y = x.T.pad(((1,3),(2,1))).shrink(((0,131),(1,n+3)))
     return (y+0.25).sum(axis=1),(np.pad(a.T,((1,3),(2,1)))[:131,1:n+3]+0.25).sum(axis=1)
   if case == "softmax":
     b = np.exp(a - a.max(axis=-1, keepdims=True))
     return x.softmax(axis=-1), b / b.sum(axis=-1, keepdims=True)
-  if case=="matmul":
-    y,b = data(128,64)
-    return x@y,a@b
   if case == "symbolic": return x.shrink(((0,UOp.variable("rows",1,n).bind(n-3)),None)).square().sum(axis=0),(a[:n-3]**2).sum(axis=0)
   raise ValueError(case)
 
