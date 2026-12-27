@@ -216,28 +216,34 @@ The synthetic tests detect intentionally wrong rewrites, stale writers, bad corp
 
 The guided, ranked, replay, prefix and mutation policies use one scheduler and
 one verifier/dispatch loop. The older sampling ablation functions have been
-replaced by `guards.search` with `POLICIES`; explicit archive entries are
-replayed independently of the prefix policy. `corpus.Curator` is the only
+replaced by `rules.search` with `POLICIES`. Explicit archive entries replay
+independently of the prefix policy. `vocabulary.Curator` is the only
 retention policy. The `guards` and `vocabulary` commands share their study
 runner and include concrete contrast UIR under `witnesses` in saved reports.
 The literal sweep in `rules --explore` uses the same loop with a single axis.
 Search rankings and outcomes are local to a run. Canonical UIR round trips and
 topology lookups each cache at most 4,096 entries in memory. The integer
 checker uses the same limit for each of its parameter, cardinality, support
-and predicate queries. Those caches can hold graphs until eviction or process
+and predicate queries and for rendering evidence. The caches hold graphs until eviction or process
 exit. They supply no examples to a new search. The checker shares intermediate
 values between both sides of a comparison for one assignment only.
 
-The package entry point still exposes all ten commands. Code importing internal
-helpers can find graph inspection in `__main__`, campaign replay in `campaign`,
-graph probes in the package and workload construction in `pipeline`.
-The internal modules for sampling, integer evaluation and relation generation
-have merged into `guards`, `oracle` and `vocabulary`, respectively. The
-`primitives` command and comparison contracts share `comparisons`. Structural
-synthesis and rule plans both enumerate `domains.assignments`. Only the rule
-planner requests deliberately broken examples.
-See the [four-version comparison](../../test/testextra/uop_investigator/REDUCTION.md)
-for the pooled coverage, seed differences, replay and timings.
+The package entry point exposes all ten commands. The Python API examples
+above still apply. Code importing internal helpers from the 2,441-line control
+needs the following import updates.
+
+| Previous module | Current location |
+| --- | --- |
+| `pipeline` | Import `trace`, `harvest` and workload helpers directly from `extra.uop_investigator`. |
+| `guards` | `rules` owns search spaces, guard studies and dispatch. |
+| `corpus` | `vocabulary` owns `Entry`, `Corpus`, `Curator` and fragment transfer. |
+| `partition` | `fuzz.partition`, `fuzz.Partition`, `fuzz.PartitionResult` and `fuzz.check_partition`. |
+| `comparisons` | `fuzz.comparisons`, `fuzz.check_comparison`, `fuzz.audit` and `fuzz.fill_gaps`. |
+
+Structural synthesis and rule plans both enumerate `domains.assignments`.
+Only rule plans request negative controls. See the
+[five-version comparison](../../test/testextra/uop_investigator/UNIFICATION.md)
+for pooled coverage, per-seed differences, exact replay and timings.
 
 ### Interpreting inspection signals
 
