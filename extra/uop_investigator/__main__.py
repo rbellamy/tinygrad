@@ -219,8 +219,10 @@ def main() -> int:
       p.add_argument("--corpus",type=Path,help="read and atomically refresh this explicit local file")
       p.add_argument("--relations",action=argparse.BooleanOptionalAction,default=True)
       for flag in ("bundled","read-only","transfer","mutate-replay","list"): p.add_argument("--"+flag,action="store_true")
-  p = sub.add_parser("replay",help="replay one campaign probe")
+  p = sub.add_parser("replay",help="replay a campaign probe")
   p.add_argument("report",type=Path)
+  p.add_argument("--viz",action="store_true",help="inspect root dispatch in tinygrad Viz on localhost")
+  p.add_argument("--compare-probe",type=int,help="contrast another probe from this run in Viz")
   p.add_argument("--target",required=True)
   for field in ("seed","probe"): p.add_argument("--"+field,type=int,required=True)
   p.add_argument("--oracle-limit",type=int,default=4096)
@@ -252,11 +254,17 @@ def main() -> int:
     publish(a.save/"report.json" if a.save else None,report,{k:v for k,v in report.items() if k not in hide})
     return status
   if a.command=="replay":
-    if a.probe<0 or a.oracle_limit<0: raise ValueError("probe and oracle-limit must be nonnegative")
-    r = campaign.replay(json.loads(a.report.read_text()),a.target,a.seed,a.probe,a.oracle_limit)
-    print(json.dumps(r,indent=2))
-    return int(bool(r["errors"] or r["decision_changed"] or
-                    any(r["evidence"][k+"_check"]["status"] in campaign.FAILURES for k in ("isolated","ordered"))))
+    probes = [a.probe] if a.compare_probe is None else [a.probe,a.compare_probe]
+    if len(probes)>1 and (not a.viz or a.probe==a.compare_probe): raise ValueError("--compare-probe needs --viz and a distinct probe")
+    if min(*probes,a.oracle_limit)<0: raise ValueError("probe and oracle-limit must be nonnegative")
+    report = json.loads(a.report.read_text())
+    rows = [campaign.replay(report,a.target,a.seed,n,a.oracle_limit) for n in probes]
+    print(json.dumps(rows[0] if len(rows)==1 else rows,indent=2))
+    if a.viz:
+      from .viz import show
+      show(rows)
+    return int(any(r["errors"] or r["decision_changed"] or
+                   any(r["evidence"][k+"_check"]["status"] in campaign.FAILURES for k in ("isolated","ordered")) for r in rows))
   a.pm,ops = {**SELECTABLE,**SPECS}[a.stage],{Ops[n] for n in a.ops or []}
   if getattr(a,"mine",None):
     catalog = vocabulary.mine(a.stage,ops)
