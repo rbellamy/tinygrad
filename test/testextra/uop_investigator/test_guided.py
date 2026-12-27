@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from tinygrad import dtypes
 from tinygrad.uop.ops import GroupOp, Ops
-from extra.uop_investigator import ROOT, comparisons, domains, read_uir
+from extra.uop_investigator import ROOT, domains, fuzz as comparisons, read_uir
 
 
 class TestGuidance(unittest.TestCase):

@@ -86,7 +86,7 @@ class TestInvestigate(unittest.TestCase):
 
     def test_pipeline_preserves_caches(self):
         import tinygrad.codegen as cg
-        from extra.uop_investigator.pipeline import trace
+        from extra.uop_investigator import trace
         original = cg.to_program_cache, cg.graph_rewrite, cg.memory_coalescing
         data = trace(UPat(Ops.LOAD),"map",measure=1)
         self.assertTrue(data["numpy_checked"])

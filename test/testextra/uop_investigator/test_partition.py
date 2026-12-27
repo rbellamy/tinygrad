@@ -6,8 +6,9 @@ from tinygrad.uop.ops import Ops, UPat
 from tinygrad.uop.uir import render_uir
 
 from extra.uop_investigator import Case, investigate, read_uir
-from extra.uop_investigator.partition import Sample, Result, campaign, check, generate, shrink
-from extra.uop_investigator.pipeline import harvest
+from extra.uop_investigator.fuzz import Partition as Sample, PartitionResult as Result, partition as campaign, generate
+from extra.uop_investigator.fuzz import check_partition as check, shrink_partition as shrink
+from extra.uop_investigator import harvest
 
 
 class TestPartition(unittest.TestCase):
@@ -36,7 +37,7 @@ class TestPartition(unittest.TestCase):
         def fake(s, capture=None):
             x = s.expected()
             return Result(x,x,x+int(s.source=="f16" and s.op=="sum"),x)
-        with patch("extra.uop_investigator.partition.check",fake):
+        with patch("extra.uop_investigator.fuzz.check_partition",fake):
             report = campaign(0,2)
         self.assertEqual(report["missing"],24)
         self.assertEqual(report["mismatches"],dict(local=0,sharded=2,disabled=0))

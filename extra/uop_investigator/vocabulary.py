@@ -1,19 +1,111 @@
 """Discover reusable scalar UOp fragments and compare them with the fixed guard-search vocabulary."""
 from __future__ import annotations
-import random
+import random, json, os, tempfile
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from contextlib import ExitStack
 from collections import Counter
 from functools import lru_cache
-from itertools import combinations, permutations, product
+from itertools import combinations, islice, permutations, product
 from typing import Callable, Iterable, Iterator
 from tinygrad.helpers import dedup
 from tinygrad.uop.ops import DType, UOp, dtypes, Ops, GroupOp, PatternMatcher, UPat, identity_element
-from . import SELECTABLE, read_uir
+from . import CASES, SELECTABLE, read_uir, trace
 from .domains import EXTENT, GROWTH, at, bounded_param, instantiate, intervals, literal_domain, neighborhood, scalar_atoms, signature
 from .domains import subpatterns, synthesize
-from .corpus import Entry
 from .oracle import SUPPORTED, BINARY as INTEGER_OPS, ambiguous, cardinality, evaluate, parameters, supported, varies
-from .guards import Chart, Point, Space, inadmissible, studies
-from .rules import Row, validated
+from .rules import Chart, Point, ProbeResult, Row, Space, inadmissible, studies, topology, validated
+
+@dataclass(frozen=True)
+class Entry:
+  source: str
+  graphs: tuple[str,...]  # A single seed or both sides of a one-slot contrast, in replacement/decline order.
+
+def unique(entries: Iterable[Entry]) -> list[str]: return dedup(g for e in entries for g in e.graphs)
+
+class Corpus:
+  """Versioned snapshot. Write once per batch so one trial cannot teach another within a batch."""
+  def __init__(self, file: Path):
+    self.file,self.original = file,file.read_bytes() if file.exists() else None
+    self.data: dict[str,list[Entry]] = {}
+    if self.original is None: return
+    raw = json.loads(self.original)
+    if not isinstance(raw,dict) or raw.get("version")!=1 or not isinstance(raw.get("targets"),dict): raise ValueError("invalid corpus")
+    for key,items in raw["targets"].items():
+      if not isinstance(items,list): raise ValueError(f"invalid entries for {key}")
+      self.data[key] = []
+      for e in items:
+        match e:
+          case {"source":str(src),"graphs":[str(x)]} if x: self.data[key].append(Entry(src,(x,)))
+          case {"source":str(src),"graphs":[str(x),str(y)]} if x and y: self.data[key].append(Entry(src,(x,y)))
+          case _: raise ValueError(f"invalid entry for {key}")
+
+  def save(self) -> None:
+    blob = (json.dumps(dict(version=1,targets=self.data),default=asdict,sort_keys=True,indent=2)+"\n").encode()
+    self.file.parent.mkdir(parents=True,exist_ok=True)
+    with ExitStack() as cleanup:
+      with tempfile.NamedTemporaryFile(dir=self.file.parent,delete=False) as tmp:
+        cleanup.callback(Path(tmp.name).unlink,missing_ok=True)
+        tmp.write(blob)
+        tmp.flush()
+        os.fsync(tmp.fileno())
+      with (lock:=self.file.with_suffix(self.file.suffix+".lock")).open("x"):
+        cleanup.callback(lock.unlink)
+        if (self.file.read_bytes() if self.file.exists() else None)!=self.original: raise RuntimeError("corpus changed during this run")
+        os.replace(tmp.name,self.file)
+        self.original = blob
+
+class Curator:
+  """Preserve known witnesses, then keep compact representatives of diverse new edits and decisions."""
+  def __init__(self) -> None: self.best,self.observed = dict[tuple,tuple[tuple,Entry]](),dict[str,str]()
+
+  def observe(self, space: Space, result: ProbeResult, source: str) -> list[Entry]:
+    rows,sources = result["probes"],result.get("sources",[])
+    roots,texts = zip(*result.inputs) if result.inputs else ((),())
+    shapes = [topology(u) for u in roots]
+    def keep(key: tuple, cost: tuple, *indices: int) -> None:
+      e = Entry(source,tuple(texts[j] for j in indices))
+      score = (*cost,sum(map(len,e.graphs)),e.graphs,source)
+      if key not in self.best or score<self.best[key][0]: self.best[key] = score,e
+    for j,(_,isolated,ordered,winner) in enumerate(rows):
+      self.observed[texts[j]] = ordered
+      if ordered=="error": continue
+      # Keep broad parameter domains for later mutations even if an earlier rule took the graph.
+      width = max((int(v.vmax)-int(v.vmin) for v in roots[j].toposort() if v.op is Ops.PARAM),default=0)
+      keep(("decision",isolated,ordered,winner),(1,-width),j)
+      keep(("shape",ordered,shapes[j]),(2,0),j)
+    used,pairs = set[int](),list[Entry]()
+    for j,k,rank in sorted(result.edges,key=lambda edge:(edge[0],edge[2],edge[1])):
+      if rows[j][2]!="replace": j,k = k,j
+      (chart,a),(_,b) = (space.split(rows[i][0]) for i in (j,k))
+      axis = rank[2]
+      values = space.charts[chart].axes[axis].values
+      sign = tuple((values[p[axis]].vmin<0,values[p[axis]].vmax>0) for p in (a,b))
+      keep(("edit",chart,axis,shapes[j],shapes[k],sign),(0,*rank),j,k)
+      if sources and {j,k}-used and all(sources[i] in ("mutation","replay") for i in (j,k)):
+        pairs.append(Entry(source,(texts[j],texts[k])))
+        used.update((j,k))
+    return pairs
+
+  def select(self, prior: Iterable[Entry]=(), limit: int=32, *, importing: bool=False) -> list[Entry]:
+    """A pair is indivisible. Retire previously useful pairs whose fresh observations contradict them."""
+    result,used = list[Entry](),set[str]()
+    live = (e for _,e in sorted(self.best.values(),key=lambda item:item[0]))
+    old = (e for e in prior if len(e.graphs)==2 and (importing or self.confirmed(e)))
+    for entries,cap in ((old,limit if importing else limit//2),(live,limit)):
+      for e in entries:
+        if (new:=set(e.graphs)-used) and len(used)+len(new)<=cap:
+          result.append(e)
+          used.update(e.graphs)
+    return result
+
+  def confirmed(self, e: Entry) -> bool: return [self.observed.get(g) for g in e.graphs]==["replace","decline"]
+
+  def changes(self, prior: Iterable[Entry]) -> list[Row]:
+    """Report changed outcomes separately from unavailable or untested graphs."""
+    return [dict(source=e.source,uir=g,expected=label,observed=self.observed[g])
+        for e in prior if len(e.graphs)==2 for g,label in zip(e.graphs,("replace","decline"),strict=True)
+        if g in self.observed and self.observed[g]!=label]
 
 # Keep only binary integer operations whose input domains we can check. No harvested memory access survives.
 BINARY = {Ops.ADD,Ops.MUL,Ops.MAX,Ops.DIV,Ops.MOD,Ops.TRUNCDIV,Ops.TRUNCMOD,Ops.AND,Ops.OR,Ops.XOR}
@@ -54,12 +146,10 @@ class Miner:
     return self
 
   def catalog(self) -> Row:
-    entries = [dict(uir=validated(u),origins={k:sorted(v) for k,v in sorted(origins.items())}) for u,origins in self.origins.items()]
     return dict(excluded=sorted(op.name for op in self.excluded),skipped=dict(self.skipped),
-          entries=sorted(entries,key=lambda e:e["uir"]))
+        entries=[dict(uir=validated(u),origins={k:sorted(v) for k,v in sorted(self.origins[u].items())}) for u in sorted(self.origins,key=validated)])
 
 def mine(stage: str, excluded: set[Ops]) -> Row:
-  from .pipeline import CASES, trace
   miner,counts = Miner(excluded).patterns(SELECTABLE[stage]),Counter[str]()
   def record(name: str, root: UOp) -> None:
     counts[workload] += 1
@@ -84,16 +174,14 @@ class Vocabulary:
     if dt not in dtypes.ints+(dtypes.weakint,): return ()
     # Index variants by the full catalog so the combined arm is exactly the union of the two single-source arms.
     existing = set(scalar_atoms(slot,dt,False))
-    additions: dict[UOp,None] = {}
-    for n,expr in self.templates:
-      variants: set[UOp] = set()
+    def variants(n: int, expr: UOp) -> Iterator[UOp]:
+      seen = set[UOp]()
       for step in range(len(intervals(dt))):
         u = bind(expr,slot,dt,n+step*5)
-        if u in existing or u.dtype!=dt or inadmissible(u): continue
-        variants.add(u)
-        additions[u] = None
-        if len(variants)==2: break
-    return tuple(additions)
+        if u not in existing and u not in seen and u.dtype==dt and not inadmissible(u):
+          seen.add(u)
+          yield u
+    return tuple(dedup(u for n,expr in self.templates for u in islice(variants(n,expr),2)))
 
 def compare(pm: PatternMatcher, ids: list[int], catalog: Row, seeds: list[int], budget: int, solutions: int=1) -> Row:
   return studies(pm,ids,seeds,budget,{name:(None if name=="fixed" else Vocabulary(catalog,name),True) for name in ARMS},
@@ -128,7 +216,7 @@ class Fragments:
       self.roots.update((g,u) for g,u in zip(e.graphs,roots,strict=True) if not ambiguous(u))
       if len(roots)==2 and all(g in self.roots for g in e.graphs): self.pairs.extend(aligned(*roots))
     self.pairs = dedup(self.pairs)
-    self.nodes = dict.fromkeys(n for u in self.roots.values() for n in u.toposort() if n.op is not Ops.STACK)
+    self.nodes = dedup(n for u in self.roots.values() for n in u.toposort() if n.op is not Ops.STACK)
 
   def expand(self, chart: Chart) -> list[Edit]:
     edits: list[Edit] = []
@@ -144,8 +232,8 @@ def donor_blocks(chart: Chart, edits: list[Edit], seed: int) -> Iterator[Iterato
   def contexts(j: int, x: UOp, y: UOp) -> Iterator[Projection]:
     for _ in range(32):
       a,b = (tuple(rng.choice(vs) for vs in vals) for _ in range(2))
-      left,other,independent = edit(a,{j:x}),edit(a,{j:y}),edit(b,{j:y})
-      if other!=independent: yield (left,other),(independent,)
+      other,independent = edit(a,{j:y}),edit(b,{j:y})
+      if other!=independent: yield (edit(a,{j:x}),other),(independent,)
   for j,x,y in edits: yield contexts(j,*((y,x) if rng.getrandbits(1) else (x,y)))
 
 def conditional(chart: Chart) -> bool:
@@ -202,19 +290,17 @@ def correlated(chart: Chart, seed: int, budget: int) -> Iterator[Values]:
       for k,ls in literals.items():
         others = [i for i in literals if i!=k]
         signs = (1,-1) if simple else (-1,1)
-        choices = [[literals[i][n] for n in signs if n in literals[i]] for i in others]
-        for vsigns in product(*choices):
-          for n in near(dt,int(dt.min),int(dt.max)):
-            if n in ls:
-              for term in (repeated,*controls): yield edit(default,{j:term,k:ls[n],**dict(zip(others,vsigns))})
+        choices = ([literals[i][n] for n in signs if n in literals[i]] for i in others)
+        edges = (ls[n] for n in near(dt,int(dt.min),int(dt.max)) if n in ls)
+        for vsigns,v,term in product(product(*choices),edges,(repeated,*controls)):
+          yield edit(default,{j:term,k:v,**dict(zip(others,vsigns))})
   if len(literals)==len(numeric)==1 and not gate_axis:
     # Repeated source bindings make the operand bounds informative inside a wider expression.
     j,k = numeric[0],next(iter(literals))
     for v in variables[j]:
       for x in parameters(v):
         if x.vmin<0<x.vmax and sum(u.src.count(x) for u in v.toposort())>1:
-          for n in near(x.dtype,int(x.vmin),int(x.vmax)):
-            if n in literals[k]: yield edit(plain,{j:v,k:literals[k][n]})
+          yield from (edit(plain,{j:v,k:literals[k][n]}) for n in near(x.dtype,int(x.vmin),int(x.vmax)) if n in literals[k])
   for trial in range(max(1,budget//2)):
     base = tuple(rng.choice(variables.get(j) or vs) for j,vs in enumerate(vals))
     for j,gs in variables.items():
@@ -247,26 +333,21 @@ def correlated(chart: Chart, seed: int, budget: int) -> Iterator[Values]:
           yield edit(plain,{j:UOp(op,(c,x))})
           for k,ls in literals.items():
             if c.arg in ls: yield edit(plain,{k:ls[c.arg]})
-          for k in numeric:
-            if j==k or nodes[k].dtype!=x.dtype: continue
-            for term in idempotents(x): yield edit(plain,{j:UOp(op,(term,c)),k:term})
+          for k,term in product(numeric,idempotents(x)):
+            if j!=k and nodes[k].dtype==x.dtype: yield edit(plain,{j:UOp(op,(term,c)),k:term})
       for j,k in combinations(numeric,2):
         dt = nodes[j].dtype
         if dt==nodes[k].dtype:
           x,y = (UOp.const(rng.choice(literal_domain(dt)),dt) for _ in range(2))
           for delta in ({j:x,k:y},{j:x},{k:y}): yield edit(b,delta)
       for j,k in permutations(numeric,2):
-        x,dt = b[j],nodes[k].dtype
-        if x.dtype!=dt: x = x.cast(dt)
+        x,dt = b[j].cast(nodes[k].dtype),nodes[k].dtype
         yield edit(b,{k:x})
         for op in GROWTH:
           for c in near(dt,int(identity_element(op,dt))): yield edit(b,{k:UOp(op,(x,UOp.const(c)))})
-      for j in numeric:
-        for term in idempotents(b[j]): yield edit(b,{j:term})
-    for j,k in product(literals,variables):
-      x = base[k]
-      if x.dtype==nodes[j].dtype:
-        for n in near(x.dtype,int(x.vmin),int(x.vmax)): yield edit(base,{j:UOp.const(n,x.dtype)})
+      yield from (edit(b,{j:term}) for j in numeric for term in idempotents(b[j]))
+    for j,x in product(literals,(base[k] for k in variables)):
+      if x.dtype==nodes[j].dtype: yield from (edit(base,{j:UOp.const(n,x.dtype)}) for n in near(x.dtype,int(x.vmin),int(x.vmax)))
 
 def project(chart: Chart, blocks: Iterable[Iterable[Projection]], quota: int, check: Callable[[UOp],str | None],
       limit: int, conditional: bool=False) -> tuple[list[Point],int]:

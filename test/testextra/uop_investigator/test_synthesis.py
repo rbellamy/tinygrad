@@ -6,8 +6,8 @@ from tinygrad.uop.ops import Ops, PatternMatcher, UPat
 from tinygrad.uop.spec import spec_tensor, type_verify
 from extra.uop_investigator import roundtrip
 from extra.uop_investigator.domains import Unresolved, synthesize
-from extra.uop_investigator.guards import Space
-from extra.uop_investigator.guards import make_space, POLICIES
+from extra.uop_investigator.rules import Space
+from extra.uop_investigator.rules import make_space, POLICIES
 
 
 def admit(p: UPat, root: UOp) -> None:
@@ -106,7 +106,7 @@ def test_scalar_prefilter_is_conservative():
 
 def test_multiple_structures_share_budget_and_do_not_create_false_contrasts():
     from extra.uop_investigator.campaign import domain, run, targets
-    from extra.uop_investigator.guards import contrast
+    from extra.uop_investigator.rules import contrast
     # Second branch has a different number of free coordinates, so its point
     # must not be interpreted as a mutation of the first structural assignment.
     p = UPat(Ops.ADD,src=(UPat.any(
@@ -165,7 +165,7 @@ def test_fixed_native_literal_supplies_joint_value_constraints(anchor):
 
 
 def test_donor_pairs_use_same_projection_engine_without_callback_or_corpus_decisions():
-    from extra.uop_investigator.corpus import Entry
+    from extra.uop_investigator.vocabulary import Entry
     from extra.uop_investigator.campaign import admissible, domain
     from extra.uop_investigator.vocabulary import Fragments, propose
     from extra.uop_investigator.rules import validated

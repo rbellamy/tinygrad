@@ -1,10 +1,10 @@
 """Synthetic controls for adaptive sampling. No imports of held-out registrations."""
 from tinygrad import UOp, dtypes
 from tinygrad.uop.ops import Ops, PatternMatcher, UPat
-from extra.uop_investigator.guards import campaign
-from extra.uop_investigator.guards import POLICIES, Trace, boundaries, checked, make_space, search
+from extra.uop_investigator.rules import campaign
+from extra.uop_investigator.rules import POLICIES, Trace, boundaries, checked, make_space, search
 from extra.uop_investigator.rules import validated
-from extra.uop_investigator.corpus import Curator, unique
+from extra.uop_investigator.vocabulary import Curator, unique
 
 P = UPat(Ops.MAX,src=(UPat.var("x"),UPat.cvar("k")))
 
