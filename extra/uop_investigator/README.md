@@ -71,7 +71,7 @@ server and returns the replay exit status.
 | --- | --- |
 | Probe 1 · replace | Press → for the replacement, its UIR diff and winning pattern. Press ← to return to the input. |
 | Probe 25 · decline | The graph stays at the input. No rule won this dispatch. |
-| Compare decisions | See isolated and ordered outcomes, actual callback order, winner, scalar check, drift and observed boolean returns. |
+| Compare decisions | See isolated and ordered outcomes, actual callback order, winner, scalar check, drift, boolean returns and conditions. |
 | Input diff | The only input change is the multiplier, from −4 to −5. |
 
 Here the left summand ranges from 2 to 30. Distributing the multiply
@@ -85,15 +85,39 @@ the graph shows that winner and the selected rule can be skipped. A
 single probe has a **Decision** step. Compared probes print a JSON array
 in the requested order. Both contribute to the exit status.
 
-Boolean returns come from named Python calls in the callback's source
-file during that registration's ordered execution. They show what ran,
-including retries. Some helpers may be incidental. Inline conditions,
-builtins and calls outside that file may leave no evidence. Viz reports
-`unknown` when it has none, including when a profiler is already active.
-It never evaluates a guard a second time to fill a gap. The native trace
-includes instrumentation time. Use ordinary campaigns for performance
-comparisons. [Frozen results](../../test/testextra/uop_investigator/VIZ.md)
-cover runs with `VIZ=0` and without `--viz`.
+**Condition** rows follow executed Python branches. Read them in order
+within each probe. Short-circuiting can skip an operand, and the matcher
+can retry with different bindings. Each link of a chained comparison gets
+its own result. Viz shows the tested value before an outer `not` and
+normalizes specialized null tests to `is None`. Some branches choose an
+output rather than deciding whether the rule applies.
+
+**Bool return** rows show named helpers in the callback's file. A helper
+can return a boolean while converting data. That alone cannot explain a
+decision. Viz follows the selected callback and, when it has no conditional
+jump, its directly called named functions in the same file. Cached results,
+native code and deeper calls can leave no condition to show. If a debugger
+or profiler is attached, Viz leaves its hooks alone. Missing evidence stays
+`unknown`. No predicate is re-evaluated to fill gaps.
+
+#### Inline example with an operand retry
+
+```sh
+report=$(mktemp -d)/max.json
+python -m extra.uop_investigator fuzz --ops MAX --dtype weakint int8 \
+  --seed 29 --seed 71 --budget 128 --oracle-limit 256 --report "$report"
+python -m extra.uop_investigator replay "$report" --target symbolic/101/MAX/int8/6985556bd3baa5b2 \
+  --seed 71 --probe 85 --compare-probe 119 --oracle-limit 256 --viz
+```
+
+In **Compare decisions**, rule 101 returns `x` when `x.vmin >= y.vmax`.
+Here `x` ranges from 2 to 7. Probe 85 simplifies `max(x, 2)` to `x`
+because 2 ≥ 2. In probe 119 the constant increases to 3. Both 2 ≥ 3 and
+the reversed check 3 ≥ 7 fail. **Call order** shows 101 declining twice.
+
+The native trace includes observation time. See the [guard census and
+disabled comparisons](../../test/testextra/uop_investigator/INLINE.md)
+for measurements with `VIZ=0` and without `--viz`.
 
 ## What the tool does
 
