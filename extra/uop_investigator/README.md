@@ -214,19 +214,29 @@ The synthetic tests detect intentionally wrong rewrites, stale writers, bad corp
 
 ## Consolidated search
 
-The guided, ranked, replay, prefix and mutation policies use one scheduler and
-one verifier/dispatch loop. The older sampling ablation functions have been
-replaced by `rules.search` with `POLICIES`. Explicit archive entries replay
-independently of the prefix policy. `vocabulary.Curator` is the only
-retention policy. The `guards` and `vocabulary` commands share their study
-runner and include concrete contrast UIR under `witnesses` in saved reports.
-The literal sweep in `rules --explore` uses the same loop with a single axis.
-Search rankings and outcomes are local to a run. Canonical UIR round trips and
-topology lookups each cache at most 4,096 entries in memory. The integer
-checker uses the same limit for each of its parameter, cardinality, support
-and predicate queries and for rendering evidence. The caches hold graphs until eviction or process
-exit. They supply no examples to a new search. The checker shares intermediate
-values between both sides of a comparison for one assignment only.
+The scheduler in `rules.search` handles replay, retained prefixes, projected
+mutations, controls and fresh proposals in that order. Uniform studies and
+literal sweeps enter the same loop through `rules.campaign`. Each point is
+tried once. Distinct points can build the same graph, so the scheduler also
+checks graph identity across charts. Only admitted graphs consume probe slots
+and contribute feedback. A dispatch error is an observation. A rejected
+input is counted separately. Replay and retained prefixes share a quarter
+of the budget. Projections can propose up to another quarter. An archived
+pair needs space for both previously untried points.
+
+The `guards` and `vocabulary` commands share their study runner and save
+concrete contrast UIR under `witnesses`. The literal sweep in
+`rules --explore` uses the same loop with a single axis.
+`vocabulary.Curator` owns retention. Search rankings and outcomes stay
+local to each run. The campaign shares scalar admissibility checks across
+projection, restoration and dispatch in one batch.
+
+The in-memory caches for rendering, canonical round trips, scalar validation
+and topology hold up to 4,096 entries each. Scalar validation also keys on
+`CHECK_OOB`. The integer checker uses the same bound for its parameter,
+range, cardinality, support and predicate queries. Cached results supply no
+examples to a new search. The checker shares intermediate values between
+both sides of a comparison for one assignment only.
 
 The package entry point exposes all ten commands. The Python API examples
 above still apply. Code importing internal helpers from the 2,441-line control
@@ -244,6 +254,8 @@ Structural synthesis and rule plans both enumerate `domains.assignments`.
 Only rule plans request negative controls. See the
 [five-version comparison](../../test/testextra/uop_investigator/UNIFICATION.md)
 for pooled coverage, per-seed differences, exact replay and timings.
+The [scheduling comparison](../../test/testextra/uop_investigator/SCHEDULING.md)
+also covers the factorial study and the second mutation suite.
 
 ### Interpreting inspection signals
 
