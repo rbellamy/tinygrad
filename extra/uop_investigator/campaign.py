@@ -2,15 +2,15 @@
 from __future__ import annotations
 import hashlib, json, subprocess
 from collections import Counter
-from typing import Iterable
+from typing import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from functools import cache
+from functools import lru_cache
 from tinygrad.uop.ops import DType, UOp, dtypes, Ops, PatternMatcher, UPat
-from . import ROOT, SELECTABLE, read_uir, source
+from . import ROOT, SELECTABLE, Row, canonical, source, validated
 from .oracle import certify, evidence, supported
 from .domains import ERRORS
-from .rules import POLICIES, Row, Space, Trace, dispatch, make_space, search, validated
+from .rules import POLICIES, Space, Trace, dispatch, make_space, search
 from .vocabulary import Corpus, Curator, Entry, Fragments, Miner, Vocabulary, propose, unique
 
 HERE = Path(__file__).resolve().parent
@@ -41,24 +41,20 @@ class Target:
 
 def targets(pm: PatternMatcher, stage: str, ops: set[Ops], ids: list[int], types: Iterable[str]) -> list[Target]:
   types = tuple(types)
-  return [Target(stage,i,op.name,dt,pattern_id(p),source(p))
-      for i,(p,_) in enumerate(pm.patterns) if not ids or i in ids
-      for op in sorted(p.op or (),key=lambda o:o.name) if not ops or op in ops
-      for dt in types]
+  return [Target(stage,i,op.name,dt,pattern_id(p),source(p)) for i,(p,_) in enumerate(pm.patterns) if not ids or i in ids
+          for op in sorted(p.op or (),key=lambda o:o.name) if not ops or op in ops for dt in types]
 
 def domain(p: UPat, op: Ops, dtype: DType, vocab: Vocabulary | None, solutions: int=4) -> Space:
   return make_space(p,op,dtype,POLICIES["no_retain"],vocab,scalar=True,solutions=solutions)
 
 def admissible(u: UOp) -> str | None: return certify(u) if supported(u) else "unsupported-scalar-domain"
 
-def restore(space: Space, entries: Iterable[Entry]) -> Counter[str]:
+def restore(space: Space, entries: Iterable[Entry], check: Callable[[UOp],str | None]=admissible) -> Counter[str]:
   """Reconstruct the exact same graph from slot edits; never treat a changed pattern as equivalent."""
-  counts: Counter[str] = Counter()
+  counts = Counter[str]()
   for text in unique(entries):
     try:
-      root = read_uir(text)
-      if validated(root)!=text or admissible(root) is not None: raise ValueError("invalid prior graph")
-      if not space.pattern.match(root,{}): raise ValueError("pattern no longer matches")
+      if check(root:=canonical(text)) or not space.pattern.match(root,{}): raise ValueError("invalid prior graph")
       space.coordinates(root,extend=True)
       counts["restored"] += 1
     except ERRORS as exc: counts[type(exc).__name__] += 1
@@ -78,8 +74,8 @@ def run(pm: PatternMatcher, selected: list[Target], *, seeds: list[int], budget:
   """All runs in a batch consume the same snapshot. No updates are visible to later seeds or rules."""
   if budget<1 or not 1<=solutions<=16 or keep<2 or limit<0 or not seeds or len(set(seeds))!=len(seeds):
     raise ValueError("invalid campaign configuration")
-  full = Trace(pm)
-  groups,updates = dict[str,Row](),dict[str,list[Entry]]()
+  full,groups,updates = Trace(pm),dict[str,Row](),dict[str,list[Entry]]()
+  check = lru_cache(4096)(admissible)
   for t in selected:
     if pattern_id(p:=pm.patterns[t.index][0])!=t.pattern: raise ValueError(f"registration changed: {t.key}")
     op,entries,alone = Ops[t.op],prior.get(t.key,[]),Trace(pm,[t.index])
@@ -93,9 +89,9 @@ def run(pm: PatternMatcher, selected: list[Target], *, seeds: list[int], budget:
     fragments = Fragments((e for key,es in prior.items() if key!=t.key for e in es),{op}) if transfer else None
     curator,pairs = Curator(),list[Entry]()
     for seed in seeds:
-      space,check = base.fork(),cache(admissible)
+      space = base.fork()
       points,attempts = propose(space,seed,budget,check,relations,fragments)
-      fresh_sizes,restored = tuple(c.sizes for c in space.charts),restore(space,entries)
+      fresh_sizes,restored = space.sizes,restore(space,entries,check)
       if seed==seeds[0]:
         group.update(restored=dict(restored),fresh_sizes=fresh_sizes[0],space_size=space.size,axes=space.charts[0].describe())
         if len(space.charts)>1:
@@ -117,17 +113,16 @@ def statistics(report: Row) -> Row:
   for group in report["groups"].values():
     runs = group["runs"].values()
     counts.update(targets=1,unsupported=int("unsupported" in group),exercised=int(any(r["probes"] for r in runs)))
-    for label,key in (("replace","ordered_replacement"),("decline","ordered_decline")):
-      counts[key] += any(label in r["ordered"]["labels"] for r in runs)
-    counts["ordered_contrast"] += any("first" in r["ordered"] for r in runs)
+    labels = {k for r in runs for k in r["ordered"]["labels"]}
+    counts.update(ordered_replacement=int("replace" in labels),ordered_decline=int("decline" in labels),
+                  ordered_contrast=int(any("first" in r["ordered"] for r in runs)))
     for r in runs:
       counts.update(probes=len(r["probes"]),attempts=r["tried"],dispatch_errors=len(r["errors"]))
       for err in r["errors"]: counts[err["phase"]+"_errors"] += 1
       actions.update(r["ordered"]["labels"])
       for ev in r["evidence"]:
         counts["ambiguous_inputs"] += bool(ev.get("ambiguous_binding"))
-        for name in ("isolated_check","ordered_check"):
-          checked = ev[name]
+        for checked in (ev["isolated_check"],ev["ordered_check"]):
           oracle[checked["status"]] += 1
           counts.update(assignments=checked["assignments"],discrepancies=int(checked["status"] in FAILURES))
   return dict(counts=counts,ordered=actions,oracle=oracle)
@@ -138,8 +133,7 @@ def replay(report: Row, key: str, seed: int, probe: int, limit: int=4096) -> Row
   index,pm = target["index"],SELECTABLE[target["stage"]]
   if pattern_id(pm.patterns[index][0])!=target["pattern"]: raise ValueError(f"registration changed: {key}")
   text = next(e["uir"] for e in run["evidence"] if e["probe"]==probe)
-  if validated(root:=read_uir(text))!=text: raise ValueError("noncanonical recorded input")
-  results,errors,actual,ev = dispatch(root,text,index,Trace(pm,[index]),Trace(pm),
+  results,errors,actual,ev = dispatch(canonical(text),text,index,Trace(pm,[index]),Trace(pm),
                                    lambda u,s,o,uir:evidence(u,s,o,limit,uir=uir))
   expected = list(run["probes"][probe][1:])
   return dict(target=target,seed=seed,probe=probe,expected=expected,actual=actual,decision_changed=expected!=actual,

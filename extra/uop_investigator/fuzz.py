@@ -215,12 +215,15 @@ def comparisons(seed: int, rounds: int, save: Path | None = None) -> dict[str,An
               arity=domains.check_arity(COMPARISON.focus.op or ()))
 
 def review(report: dict[str,Any]) -> int:
+  if "directed" not in report:
+    if any(report.get(k) for k in ("missing","errors","unobserved")): return 2
+    return int(bool(report["witnesses"] if "witnesses" in report else report["mismatches"]))
   audit,directed,arity = report["specification"],report["directed"],report["arity"]
   print("Specification",audit.get("comparisons",audit.get("reason")))
   print("Directed probes",{k:v for k,v in directed.items() if k!="rows"})
   print(f"Raw verifier   {len(arity['accepted_invalid'])} invalid arities accepted, {len(arity['rejected_valid'])} valid rejected")
-  if audit["status"]!="scored" or directed["errors"] or directed["missing"] or directed["unobserved"]: return 2
-  return int(bool(audit["examples"] or directed["mismatches"] or arity["accepted_invalid"] or arity["rejected_valid"]))
+  if audit["status"]!="scored" or report["missing"]: return 2
+  return max(review(directed),int(bool(report["witnesses"] or audit["examples"] or arity["accepted_invalid"] or arity["rejected_valid"])))
 
 # A deliberately small transcription. Require the exact recipes before attributing results to tinyspec.
 # The reference comes from the adapter. Nothing here executes tinygrad or interprets arbitrary LaTeX.

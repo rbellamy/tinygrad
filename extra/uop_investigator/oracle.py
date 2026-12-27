@@ -2,11 +2,12 @@
 from __future__ import annotations
 from tinygrad.dtype import Invalid
 from tinygrad.uop.ops import UOp, dtypes, Ops, UPat
-from tinygrad.uop.uir import render_uir
-from functools import lru_cache
+from functools import lru_cache, partial
 from typing import Callable, Iterator
 import itertools, math, operator
-from .rules import Row, validated
+from . import Row, render, validated
+
+DIVISION = {Ops.DIV,Ops.MOD,Ops.TRUNCDIV,Ops.TRUNCMOD}
 
 def quot(a: int, b: int) -> int: return (-1 if (a<0)!=(b<0) else 1)*(abs(a)//abs(b))
 
@@ -41,6 +42,7 @@ def ambiguous(u: UOp) -> bool:
   params = parameters(u)
   return len(params)!=len({(v.arg.addrspace,v.arg.slot if v.arg.slot>=0 else v.arg.name) for v in params})
 
+@lru_cache(4096)
 def bounds(v: UOp) -> range:
   lo,hi = (v.arg.val,v.arg.val) if v.is_bound_var else v.arg.vmin_vmax or (v.dtype.min,v.dtype.max)
   if not v.dtype.min<=lo<=hi<=v.dtype.max: raise ValueError("unusable parameter bounds")
@@ -103,22 +105,32 @@ def compare(before: UOp, after: UOp | None, limit: int) -> Row:
   except ValueError as exc: reason = f"ValueError: {exc}"
   return dict(status="unchecked", assignments=count, reason=reason) if reason else dict(status="equal", assignments=count)
 
-@lru_cache(4096)
-def render(u: UOp | None) -> str | None:
-  try: return render_uir(u,False) if u is not None else None
-  except Exception: return None
-
 def evidence(root: UOp, isolated: UOp | None, ordered: UOp | None, limit: int=4096, *, uir: str | None=None) -> Row:
-  a,single = render(isolated),compare(root,isolated,limit)
-  b,full = (a,single) if ordered is isolated else (render(ordered),compare(root,ordered,limit))
+  def output(u: UOp | None) -> tuple[str | None,Row]:
+    try: text = render(u) if u is not None else None
+    except Exception: text = None
+    return text,compare(root,u,limit)
+  a,single = output(isolated)
+  b,full = (a,single) if ordered is isolated else output(ordered)
   return dict(uir=uir if uir is not None else validated(root),isolated_uir=a,ordered_uir=b,isolated_check=single,ordered_check=full,
               ambiguous_binding=ambiguous(root))
 
-def certify(u: UOp) -> str | None:
-  from .rules import hazards
-  reason,overflow = hazards(u,signed=True)
-  if reason or not overflow: return reason
-  try:
-    for env in assignments(u,limit=4096): evaluate(u,env)
-  except (ArithmeticError,ValueError,KeyError,TypeError): return "possible_overflow"
+def hazards(u: UOp, *, signed: bool=False, exact: bool=False) -> str | None:
+  """Division, shift and extent hazards always take precedence over imprecise signed bounds."""
+  overflow = False
+  for n in u.toposort():
+    if n.op in DIVISION:
+      a,b = n.src
+      if b.vmin<=0<=b.vmax: return "possible_zero"
+      if n.dtype in dtypes.sints and a.vmin<=n.dtype.min and b.vmin<=-1<=b.vmax: return "possible_overflow"
+    if n.op in (Ops.SHL,Ops.SHR) and (n.src[1].vmin<0 or n.src[1].vmax>=min(n.dtype.bitsize,64)): return "shift_out_of_range"
+    if n.op is Ops.RANGE and n.src[0].vmin<=0: return "bad_extent"
+    if signed and n.dtype in dtypes.sints and (n.vmin<n.dtype.min or n.vmax>n.dtype.max): overflow = True
+  if overflow:
+    if not exact: return "possible_overflow"
+    try:
+      for env in assignments(u,limit=4096): evaluate(u,env)
+    except (ArithmeticError,ValueError,KeyError,TypeError): return "possible_overflow"
   return None
+
+inadmissible,checked,certify = hazards,partial(hazards,signed=True),partial(hazards,signed=True,exact=True)
