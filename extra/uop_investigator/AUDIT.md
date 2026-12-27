@@ -822,3 +822,22 @@ The implementation now has 2,441 handwritten lines in 13 modules. The
 [comparison](../../test/testextra/uop_investigator/REDUCTION.md) checks the
 complete cold reports and the three-way union of earlier evidence. The
 frozen scorer, compiler, Viz and bundled inputs remain unchanged.
+
+## Frozen 2,441-line control
+
+The next control is `3ab488e6790fe3e09eb6ff55413282b37a39ba5c`. The
+[follow-up study](../../test/testextra/uop_investigator/UNIFICATION.md)
+compares all five clean subjects, then separately replays the four
+historical captures and checks the earlier bitwise plans.
+
+The sampler keeps its priority data local to the search. The contrast
+index groups points by source order and by all coordinates except the
+one being compared. Ranking uses that coordinate directly. A synthetic
+test covers repeated points and different source orders. Compiler hooks
+collect native graph pairs within a context. The workload check still
+compares generated code with tracing off and on and validates execution
+against the independent NumPy reference.
+
+The implementation totals 2,329 handwritten lines across eight modules.
+The 2,122-line target remains open. The original v1 evaluator and the
+historical measurement reports remain unchanged.
