@@ -1,0 +1,16 @@
+{
+  "boolean": {
+    "inline": 46,
+    "unconditional": 4
+  },
+  "counts": {
+    "cached": 8,
+    "delegated": 8,
+    "earlier_error": 12,
+    "inline": 236,
+    "selection": 4,
+    "skipped": 181,
+    "unconditional": 94
+  },
+  "sha256": "cce56d610c18218603a954f20fd75cf1d6c531c072ac44e4b8ce20e62c9a473e"
+}
