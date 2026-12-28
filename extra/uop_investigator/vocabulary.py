@@ -323,6 +323,18 @@ def correlated(chart: Chart, seed: int, budget: int) -> Iterator[Values]:
           for t in (j,k) for p in chart.axes[t].paths for q in chart.axes[i].paths)]
       center = rng.choice([v for v in shared if any(x.vmin<v<=x.vmax for x in peers)] or shared)
       windows.extend({j:literals[j][center],k:literals[k][w]} for w in (center,center-1,center+1) if w in literals[k])
+    if gate_axis and chart.base.src[0].op in GroupOp.Comparison:
+      # Pair a gate comparison threshold with a sibling constant arm via the shifted branch a + (arm - cmp).
+      for w in (w for w in windows if len(w)==2):
+        for a_idx,y_idx in permutations(numeric,2):
+          a_node,y_dt = base[a_idx],nodes[y_idx].dtype
+          if a_node.dtype!=y_dt or y_dt not in dtypes.sints+(dtypes.weakint,): continue
+          if not any(len(p)==2 and p[0]==0 for p in chart.axes[a_idx].paths): continue
+          if not any(len(p)==1 and p[0] in (1,2) for p in chart.axes[y_idx].paths): continue
+          cmp_lit = next((v.arg for idx,v in w.items() if any(len(p)==2 and p[0]==0 for p in chart.axes[idx].paths)),None)
+          arm_lit = next((v.arg for idx,v in w.items() if any(len(p)==1 and p[0] in (1,2) for p in chart.axes[idx].paths)),None)
+          if type(cmp_lit) is int and type(arm_lit) is int and cmp_lit!=arm_lit and y_dt.min<=arm_lit-cmp_lit<=y_dt.max:
+            yield edit(base,{**w,y_idx:a_node+UOp.const(arm_lit-cmp_lit,y_dt)})
     for window in windows or [{}]:
       yield (b:=edit(base,window))
       if not trial and len(numeric)<=2:
