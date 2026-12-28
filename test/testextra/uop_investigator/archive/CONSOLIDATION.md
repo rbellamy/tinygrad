@@ -22,7 +22,7 @@ The sampler, literal sweeps and replay use those coordinates. A single dispatch
 path records the isolated and ordered outcomes and checks the live matcher.
 Reports and corpus retention share the computed contrast pairs. The ten CLI
 commands now use one parser. Internal module locations changed as described
-in the [tool README](../../../extra/uop_investigator/README.md).
+in the [tool README](../../../../extra/uop_investigator/README.md).
 
 ## Cold discovery
 
@@ -35,7 +35,7 @@ informed this work. They now serve as regression controls.
 A configuration is a registration, opcode and preferred dtype. The table
 unions the two seeds within each subject, then compares actual member IDs
 against the union of the two original subjects. A boundary always needs both
-sides within the same seed. The [recorded results](coverage-consolidated.json)
+sides within the same seed. The [recorded results](../coverage-consolidated.json)
 include set digests, additions, losses, first failure witnesses and raw timings.
 
 | Configurations | Values | Native | Union | Consolidated | Lost |
@@ -98,7 +98,7 @@ For each cohort, compare the sets of input UIR and the shapes returned by
 shapes than either original version in four cohorts. WHERE reached 1,609
 against 1,737 and 1,364. The exact input union alone exceeds the probe budget.
 
-After generation, [offline replay](replay_union.py) reproduced all
+After generation, [offline replay](../replay_union.py) reproduced all
 94,640 distinct configuration/input combinations across 115,756 recorded
 probes in 234 configurations, with no dispatch drift.
 

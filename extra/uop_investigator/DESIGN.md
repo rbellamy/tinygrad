@@ -74,6 +74,10 @@ Three separate Python interpreters exist intentionally so evaluation stays indep
 | Default assignment limit | `--oracle-limit` (`4096`) | `256` | `256` |
 | `weakint` intermediate bounds | Checked (`dt.min <= v <= dt.max`) | Checked (`dt.min <= v <= dt.max`) | Checked (`dt.min <= v <= dt.max`) |
 | Shift count range | `0 <= shift < min(64, bitsize)` | `0 <= shift < min(64, bitsize)` | `0 <= shift < min(64, bitsize)` |
+| `MOD` / `TRUNCMOD` on `(smin, -1)` | Returns `0` | Returns `0` | Raises `ArithmeticError` (strict UB) |
+| `DIV` / `TRUNCDIV` on `(smin, -1)` | Raises `OverflowError` | Raises `ValueError` | Raises `ArithmeticError` |
+| `WHERE` branch evaluation | Short-circuits unselected arm | Short-circuits unselected arm | Evaluates all nodes eagerly (UB in dead arm → `undefined`) |
+| Empty `STACK` operand | Raises `ValueError` | Raises `ValueError` | Raises `KeyError` |
 | Truncated division helper | Integer `quot()` | Integer `trunc()` | `int(Fraction(a, b))` |
 | Undefined assignment handling | Records reason, keeps scanning for mismatches | Marks `undefined`, keeps scanning for mismatches | Returns `undefined` immediately (strict grid) |
 | Ambiguous binding check | Rejects as `ambiguous-binding` | Rejects as `ambiguous` | Rejects as `ambiguous` |

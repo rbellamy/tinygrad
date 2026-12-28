@@ -40,14 +40,14 @@ a guard search. Relation proposals share the vocabulary module. The finite
 integer oracle evaluates shared subexpressions once per assignment and both
 sides use the same parameter bindings. Comparison contracts and direct ALU
 probes live alongside the comparison campaign. All ten CLI commands remain.
-See the [module changes](../../../extra/uop_investigator/README.md#consolidated-search)
+See the [module changes](../../../../extra/uop_investigator/README.md#consolidated-search)
 for Python imports.
 
 ## Frozen coverage
 
 The [v1 protocol](COVERAGE.md), compiler and seed files are unchanged.
 The two original captures were rescored and the control and candidate were
-captured and scored afresh. The [results](coverage-reduction.json) include
+captured and scored afresh. The [results](../coverage-reduction.json) include
 tree IDs, per-set hashes, missing IDs, failures and individual timings.
 For each metric, union the registration/opcode/preferred-dtype IDs from all
 three earlier versions after pooling seeds 29 and 71. Each contrast still
