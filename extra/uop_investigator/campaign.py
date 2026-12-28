@@ -10,7 +10,8 @@ from tinygrad.uop.ops import DType, UOp, dtypes, Ops, PatternMatcher, UPat
 from . import ROOT, SELECTABLE, Row, canonical, source, validated
 from .oracle import certify, evidence, supported
 from .domains import ERRORS
-from .rules import POLICIES, Space, Trace, dispatch, make_space, search
+from .dispatch import Trace, dispatch
+from .search import POLICIES, Space, make_space, search
 from .vocabulary import Corpus, Curator, Entry, Fragments, Miner, Vocabulary, propose, unique
 
 HERE = Path(__file__).resolve().parent
