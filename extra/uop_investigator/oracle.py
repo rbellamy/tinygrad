@@ -24,7 +24,7 @@ def evaluate(u: UOp, env: dict[UOp,int]) -> int:
   else:
     a,b = u.src
     left,right = evaluate(a,env),evaluate(b,env)
-    if u.op in (Ops.SHL,Ops.SHR) and not 0<=right<64: raise ValueError("unbounded shift")
+    if u.op in (Ops.SHL,Ops.SHR) and not 0<=right<min(64,u.dtype.bitsize): raise ValueError("unbounded shift")
     v = BINARY[u.op](left,right)
   dt = u.dtype
   if dt==dtypes.bool: v = int(bool(v))

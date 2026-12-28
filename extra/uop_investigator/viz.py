@@ -1,4 +1,9 @@
-"""Opt-in native Viz views for one or two ordered root dispatches."""
+"""Opt-in native Viz views for one or two ordered root dispatches.
+
+Bytecode condition labels are tested on CPython 3.11 (pinned environment);
+guards for CPython 3.12 (`f_trace_opcodes`) and 3.13 (`TO_BOOL`, local hook order)
+are best-effort. Existing trace/profile hooks always take priority.
+"""
 from __future__ import annotations
 import ast, difflib, dis, linecache, sys
 from functools import cache

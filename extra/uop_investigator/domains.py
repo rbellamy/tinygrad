@@ -41,7 +41,7 @@ def intervals(dt: DType) -> tuple[tuple[int,int],...]:
   return tuple((lo,hi) for lo,hi in domains if dt.min<=lo<hi<=dt.max)
 
 def bounded_param(slot: int, dt: DType, lo: int, hi: int) -> UOp:
-  # Use a separate namespace from historical corpus bindings.
+  # Reserved parameter slots 300000+ keep fresh bounded inputs separate from corpus, donor (10000+), and relation (20000+) slots.
   index = intervals(dt).index((lo,hi))
   return UOp.variable(f"d{slot}_{lo}_{hi}",lo,hi) if dt==dtypes.weakint else UOp.param(300000+slot*64+index,dt,(),vmin_vmax=(lo,hi))
 

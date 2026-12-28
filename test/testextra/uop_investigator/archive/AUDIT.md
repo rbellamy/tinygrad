@@ -782,7 +782,7 @@ forward, reverse and individual seed execution. No upstream or Viz changes.
 
 ## Independent coverage baseline
 
-The [frozen v1 evaluation](../../test/testextra/uop_investigator/COVERAGE.md) replays
+The [frozen v1 evaluation](COVERAGE.md) replays
 both value-domain versions against the same compiler. It supersedes the aggregate
 coverage interpretation above. It records actual winners, independent arithmetic,
 unit boundaries, graph traversal, mutation sensitivity, failure signatures and updated
@@ -805,7 +805,7 @@ design, so v1 now measures regression coverage.
 
 The implementation fell from 22 to 18 modules and from 3,032 to 2,599
 handwritten lines. This leaves 477 lines above the 30% target. See the
-[comparison and reproduction steps](../../test/testextra/uop_investigator/CONSOLIDATION.md)
+[comparison and reproduction steps](CONSOLIDATION.md)
 for timing, coverage by configuration, and the remaining gaps.
 
 ## Frozen 2,599-line control
@@ -819,14 +819,14 @@ of choices under a finite budget. There is a synthetic test for that invariant
 and a separate control for empty shape operands in the scalar evaluator.
 
 The implementation now has 2,441 handwritten lines in 13 modules. The
-[comparison](../../test/testextra/uop_investigator/REDUCTION.md) checks the
+[comparison](REDUCTION.md) checks the
 complete cold reports and the three-way union of earlier evidence. The
 frozen scorer, compiler, Viz and bundled inputs remain unchanged.
 
 ## Frozen 2,441-line control
 
 The next control is `3ab488e6790fe3e09eb6ff55413282b37a39ba5c`. The
-[follow-up study](../../test/testextra/uop_investigator/UNIFICATION.md)
+[follow-up study](UNIFICATION.md)
 compares all five clean subjects, then separately replays the four
 historical captures and checks the earlier bitwise plans.
 
