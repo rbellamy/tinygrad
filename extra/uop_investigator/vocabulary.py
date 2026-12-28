@@ -201,7 +201,7 @@ def aligned(a: UOp, b: UOp) -> Iterator[tuple[UOp,UOp]]:
     for x,y in zip(a.src,b.src): yield from aligned(x,y)
 
 def rename(root: UOp, slot: int) -> UOp:
-  """Separate donor parameters by slot while preserving sharing within the transplanted expression."""
+  """Separate donor parameters (slots 10000+) by slot while preserving sharing within the transplanted expression."""
   return instantiate(root,{u: UOp.variable(f"donor{slot}p{i}",int(u.vmin),int(u.vmax)) if u.dtype==dtypes.weakint else
               UOp.param(10000+slot*100+i,u.dtype,(),vmin_vmax=(u.vmin,u.vmax))
               for i,u in enumerate(parameters(root))})
@@ -264,6 +264,7 @@ def correlated(chart: Chart, seed: int, budget: int) -> Iterator[Values]:
     # Compare a small common range against the same operand widened within its declared type.
     yield plain
     for j in numeric:
+      # Reserved parameter slots 20000+ keep correlated relation probes separate from chart (300000+) and donor (10000+) slots.
       if (dt:=nodes[j].dtype) in dtypes.ints: yield edit(plain,{j:UOp.param(20000+j,dt,(),vmin_vmax=(1,int(dt.max)//EXTENT))})
       yield edit(plain,{j:plain[1-j].cast(dt)})
   elif binary and not simple: yield plain[::-1]
