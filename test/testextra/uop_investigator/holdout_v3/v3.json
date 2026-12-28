@@ -1,0 +1,316 @@
+{
+  "budget": 128,
+  "compiler": "91bb7ed2e3902aceb4439c9d14071fa813d76699",
+  "controls": {
+    "bitwise/and-two-stage-drop": {
+      "controls": [
+        {
+          "assignment": [
+            4
+          ],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = and %0 6\n%2 = and %1 3",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = and %0 6",
+          "status": "killed"
+        },
+        {
+          "assignment": [],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = and %0 2\n%2 = and %1 6",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = and %0 2",
+          "status": "neutral"
+        }
+      ],
+      "site": 49
+    },
+    "bitwise/or-two-stage-xor": {
+      "controls": [
+        {
+          "assignment": [
+            0
+          ],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = or %0 3\n%2 = or %1 1",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = xor 3 1\n%2 = or %0 %1",
+          "status": "killed"
+        },
+        {
+          "assignment": [],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = or %0 2\n%2 = or %1 1",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = xor 2 1\n%2 = or %0 %1",
+          "status": "neutral"
+        }
+      ],
+      "site": 48
+    },
+    "bitwise/xor-two-stage-or": {
+      "controls": [
+        {
+          "assignment": [
+            0
+          ],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = xor %0 3\n%2 = xor %1 1",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = or 3 1\n%2 = xor %0 %1",
+          "status": "killed"
+        },
+        {
+          "assignment": [],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = xor %0 2\n%2 = xor %1 1",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = or 2 1\n%2 = xor %0 %1",
+          "status": "neutral"
+        }
+      ],
+      "site": 47
+    },
+    "bool/absorb-drop-rhs": {
+      "controls": [
+        {
+          "assignment": [
+            -4,
+            4
+          ],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0\n%2 = cmpeq %1 false\n%3 = param [] slot=-1 dtype=weakint vmin_vmax=[1 6] name=v3y addrspace=ALU\n%4 = cmplt %3 4\n%5 = or %2 %4\n%6 = and %5 %1",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0",
+          "status": "killed"
+        },
+        {
+          "assignment": [],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0\n%2 = cmpeq %1 false\n%3 = cmplt %0 3\n%4 = or %2 %3\n%5 = and %4 %1",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0",
+          "status": "neutral"
+        }
+      ],
+      "site": 80
+    },
+    "bool/and-ignore-const": {
+      "controls": [
+        {
+          "assignment": [
+            -4
+          ],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0\n%2 = and %1 false",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0",
+          "status": "killed"
+        },
+        {
+          "assignment": [],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0\n%2 = and %1 true",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0",
+          "status": "neutral"
+        }
+      ],
+      "site": 24
+    },
+    "bool/max-keep-rhs": {
+      "controls": [
+        {
+          "assignment": [
+            -4,
+            4
+          ],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[1 6] name=v3y addrspace=ALU\n%3 = cmplt %2 4\n%4 = max %1 %3",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 6] name=v3y addrspace=ALU\n%1 = cmplt %0 4",
+          "status": "killed"
+        },
+        {
+          "assignment": [],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0\n%2 = cmplt %0 3\n%3 = max %1 %2",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 3",
+          "status": "neutral"
+        }
+      ],
+      "site": 52
+    },
+    "bool/where-ne-zero": {
+      "controls": [
+        {
+          "assignment": [
+            -4,
+            2
+          ],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[1 6] name=v3y addrspace=ALU\n%3 = mul 2 -1\n%4 = add %2 %3\n%5 = where %1 %4 0\n%6 = cmpeq %5 0\n%7 = cmpeq %6 false",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0",
+          "status": "killed"
+        },
+        {
+          "assignment": [],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[1 6] name=v3y addrspace=ALU\n%3 = where %1 %2 0\n%4 = cmpeq %3 0\n%5 = cmpeq %4 false",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0",
+          "status": "neutral"
+        }
+      ],
+      "site": 92
+    },
+    "compare/lt-neg-const-flip": {
+      "controls": [
+        {
+          "assignment": [
+            -4
+          ],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = mul %0 2\n%2 = cmplt %1 -3",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = mul %0 1\n%2 = cmplt %1 -1\n%3 = cmpeq %2 false",
+          "status": "killed"
+        },
+        {
+          "assignment": [],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = mul %0 2\n%2 = cmplt %1 5",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = mul %0 1\n%2 = cmplt %1 3",
+          "status": "neutral"
+        }
+      ],
+      "site": 107
+    },
+    "div/neg-one-max": {
+      "controls": [
+        {
+          "assignment": [
+            1
+          ],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 5] name=v3q addrspace=ALU\n%1 = div %0 -1",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 5] name=v3q addrspace=ALU\n%1 = mul %0 -1\n%2 = max %0 %1",
+          "status": "killed"
+        },
+        {
+          "assignment": [],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 -1] name=v3n addrspace=ALU\n%1 = div %0 -1",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 -1] name=v3n addrspace=ALU\n%1 = mul %0 -1\n%2 = max %0 %1",
+          "status": "neutral"
+        }
+      ],
+      "site": 20
+    },
+    "div/one-clamp-floor": {
+      "controls": [
+        {
+          "assignment": [
+            0
+          ],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = div %0 1",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = max %0 2",
+          "status": "killed"
+        },
+        {
+          "assignment": [],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[2 5] name=v3r addrspace=ALU\n%1 = div %0 1",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[2 5] name=v3r addrspace=ALU\n%1 = max %0 2",
+          "status": "neutral"
+        }
+      ],
+      "site": 19
+    },
+    "mul/clamp-floor": {
+      "controls": [
+        {
+          "assignment": [
+            0
+          ],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = mul %0 1",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = max %0 2",
+          "status": "killed"
+        },
+        {
+          "assignment": [],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[2 5] name=v3r addrspace=ALU\n%1 = mul %0 1",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[2 5] name=v3r addrspace=ALU\n%1 = max %0 2",
+          "status": "neutral"
+        }
+      ],
+      "site": 17
+    },
+    "select/sum-swap-arms": {
+      "controls": [
+        {
+          "assignment": [
+            -4,
+            1,
+            2
+          ],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[1 6] name=v3y addrspace=ALU\n%3 = where %1 %2 0\n%4 = param [] slot=-1 dtype=weakint vmin_vmax=[2 5] name=v3z addrspace=ALU\n%5 = where %1 0 %4\n%6 = add %3 %5",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[2 5] name=v3z addrspace=ALU\n%3 = param [] slot=-1 dtype=weakint vmin_vmax=[1 6] name=v3y addrspace=ALU\n%4 = where %1 %2 %3",
+          "status": "killed"
+        },
+        {
+          "assignment": [],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[1 6] name=v3y addrspace=ALU\n%3 = where %1 %2 0\n%4 = where %1 0 %2\n%5 = add %3 %4",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = cmplt %0 0\n%2 = param [] slot=-1 dtype=weakint vmin_vmax=[1 6] name=v3y addrspace=ALU\n%3 = where %1 %2 %2",
+          "status": "neutral"
+        }
+      ],
+      "site": 98
+    },
+    "shift/clamp-floor": {
+      "controls": [
+        {
+          "assignment": [
+            0
+          ],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = shl %0 0",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[0 5] name=v3p addrspace=ALU\n%1 = max %0 1",
+          "status": "killed"
+        },
+        {
+          "assignment": [],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 5] name=v3q addrspace=ALU\n%1 = shl %0 0",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 5] name=v3q addrspace=ALU\n%1 = max %0 1",
+          "status": "neutral"
+        }
+      ],
+      "site": 16
+    },
+    "xor/cancel-clamp-zero": {
+      "controls": [
+        {
+          "assignment": [
+            -4,
+            1
+          ],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[1 6] name=v3y addrspace=ALU\n%2 = xor %0 %1\n%3 = xor %2 %1",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[-4 5] name=v3x addrspace=ALU\n%1 = max %0 0",
+          "status": "killed"
+        },
+        {
+          "assignment": [],
+          "input": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 5] name=v3q addrspace=ALU\n%1 = param [] slot=-1 dtype=weakint vmin_vmax=[1 6] name=v3y addrspace=ALU\n%2 = xor %0 %1\n%3 = xor %2 %1",
+          "output": "%0 = param [] slot=-1 dtype=weakint vmin_vmax=[1 5] name=v3q addrspace=ALU\n%1 = max %0 0",
+          "status": "neutral"
+        }
+      ],
+      "site": 21
+    }
+  },
+  "environment": {
+    "CHECK_OOB": "0",
+    "DEV": "CPU:LLVM",
+    "PYTHONHASHSEED": "0",
+    "SPEC": "1",
+    "UPAT_COMPILE": "1",
+    "VIZ": "0"
+  },
+  "files": {
+    "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "__main__.py": "d715dc99f77c7d958f9731a486c6534fb388b02815e12264cc3e43dd6947611c",
+    "faults.py": "a6b36de55334912683a022d34c7245ab411486240a38508e9ff54e11635a344d"
+  },
+  "ops": [
+    "MAX",
+    "ADD",
+    "MUL",
+    "CMPEQ",
+    "CMPNE",
+    "WHERE",
+    "CMPLT",
+    "DIV",
+    "MOD",
+    "AND",
+    "OR",
+    "XOR",
+    "SHL",
+    "SHR"
+  ],
+  "seeds": [
+    613,
+    977
+  ],
+  "types": [
+    "weakint",
+    "int8"
+  ],
+  "version": 3
+}
