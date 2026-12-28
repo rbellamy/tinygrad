@@ -16,7 +16,7 @@ computes topology on demand and records a parent's outcome once when it
 queues related inputs. Corpus storage and fragment transfer live together.
 
 The ten CLI commands and the documented Python entry points remain.
-[Internal import paths](../../../extra/uop_investigator/README.md#consolidated-search)
+[Internal import paths](../../../../extra/uop_investigator/README.md#consolidated-search)
 changed. The compiler, Viz, dependency set, bundled seeds and v1 evaluator
 are unchanged.
 
@@ -56,7 +56,7 @@ after removing source metadata.
 Each configuration is a registration, opcode and preferred dtype. The union
 combines the observed IDs across four controls and pools seeds 29 and 71.
 Both endpoints of any credited contrast must still occur in the same run.
-The [data file](coverage-unification.json) includes set hashes, individual
+The [data file](../coverage-unification.json) includes set hashes, individual
 missing IDs, per-seed changes, failure examples and all timed samples.
 
 | Measure | Values | Native | 2,599 | 2,441 | Union | Candidate |
@@ -79,7 +79,7 @@ These mutations now measure regression coverage.
 The candidate matches the new control's 58,124 probes, 35,541 distinct UIR
 inputs and 11,951 typed topologies summed by cohort. The differences against
 the older graph inventories [remain](CONSOLIDATION.md#input-overlap).
-Separate [offline replay](replay_union.py) across all 232,004 historical
+Separate [offline replay](../replay_union.py) across all 232,004 historical
 observations reconstructed 122,954 distinct configuration/input pairs and
 reproduced every isolated action, ordered action and winner. Replay can add
 stored values to a chart. It earns no cold-search credit.

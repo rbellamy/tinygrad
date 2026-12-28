@@ -70,7 +70,7 @@ confirmed all 32 first witnesses in v1, one per mutation per seed.
 The [factorial design](ATTRIBUTION.md) compares all 64 settings at 32 probes
 per configuration per seed and four cold settings at 128. The ordered input
 hashes include attempt, projection, replay and mutation counts. The additional
-[observations](coverage-additions.json) at 136/MUL/int8 and 97/ADD/int8 were
+[observations](../coverage-additions.json) at 136/MUL/int8 and 97/ADD/int8 were
 found in arm `100110` with seed 137. They do not count toward the default v1
 score. The extra ADD case still exercises only one branch.
 
@@ -93,8 +93,8 @@ between this candidate and the 2,329-line control.
 ## First use of the second mutation suite
 
 The [candidate](https://github.com/rbellamy/tinygrad/commit/4fbfd3a7df3959794a90329b58d6934d92b7e30e)
-was frozen on the fork before starting the [v2 evaluator](heldout/v2.json).
-The evaluator verified the [control capture](heldout/control.json) and a fresh
+was frozen on the fork before starting the [v2 evaluator](../heldout/v2.json).
+The evaluator verified the [control capture](../heldout/control.json) and a fresh
 candidate capture. Only after both were locked did the evaluator score either
 subject. All five family hashes, status counts and first witnesses matched.
 
@@ -136,7 +136,7 @@ All coverage jobs finished before timing started. The timer includes imports
 and runs one campaign in a new Python process each time. MAX exercises the
 CLI with 5,632 probes on the current subjects. Common uses 16 configurations
 and 4,096 probes. Both use seeds 29 and 71. Each table entry is a median
-in seconds. The [data file](coverage-scheduling.json) includes the individual
+in seconds. The [data file](../coverage-scheduling.json) includes the individual
 wall and process CPU times.
 
 ### Three runs per version and workload
@@ -174,7 +174,7 @@ cannot establish a general speedup.
 
 Use Python 3.11 and the [pinned environment](COVERAGE.md#reproduce). Run
 from the report checkout. The original evaluator still checks its own control
-tree. The [candidate driver](compare_arms.py) checks the frozen candidate tree
+tree. The [candidate driver](../compare_arms.py) checks the frozen candidate tree
 and calls the original capture functions. All outputs go outside the checkouts.
 
 ```sh

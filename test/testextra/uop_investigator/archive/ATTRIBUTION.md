@@ -6,7 +6,7 @@ lost six. The v1 mutation score stayed perfect even when both were disabled and 
 boundaries disappeared.
 
 The six-factor experiment and the separate four-arm replication admitted **1,190,440 probes**.
-Neither scored the [second mutation suite](heldout/v2.json). The two studies exposed two
+Neither scored the [second mutation suite](../heldout/v2.json). The two studies exposed two
 capabilities outside the old full-budget baseline. Keep both in the next comparison.
 
 ## Full-budget check of the suspected overlap
@@ -78,7 +78,7 @@ difference between the two runs cannot be attributed to budget alone.
 
 ## Two additions to the preservation target
 
-The 32-probe arm `100110` with seed 137 supplied both [saved observations](coverage-additions.json).
+The 32-probe arm `100110` with seed 137 supplied both [saved observations](../coverage-additions.json).
 These are independent replay fixtures. No example was added to the training or bundled corpus.
 
 - **136/MUL/int8**. For x from 1 through 15, the original expression is (2x − 15) × k.
@@ -129,7 +129,7 @@ includes previously seen graphs. Cold results are the appropriate measure of dis
 
 The capture keeps input UIR, provenance counts and resource measurements. Offline replay checks
 canonical graphs against the native target pattern and compares dispatch with the stock matcher.
-The [v1 reference](bench/reference.py) checks scalar replacements with at most 256 assignments.
+The [v1 reference](../bench/reference.py) checks scalar replacements with at most 256 assignments.
 The primary outcome counts configurations with a checked unit boundary. The target has to replace
 one input and decline another without a dispatch error. Both inputs must be in the same run, with
 identical normalized typed structure and parameter sharing, differing by one unit in exactly one
@@ -157,20 +157,20 @@ Keep the [paired fresh-process timings](UNIFICATION.md#timing) for performance d
 
 ### Data
 
-[The factorial data](coverage-attribution.json) includes input hashes, randomized run order,
+[The factorial data](../coverage-attribution.json) includes input hashes, randomized run order,
 per-cell timings and both the pooled and single-seed results. Arrays follow binary order from
 `000000` to `111111` in SVCBGR order. For a metric, bit i of the hexadecimal mask identifies
 entry i in that block's ID list, starting at the least significant bit. Each effect lists the mean,
 positive contexts and negative contexts. The remaining contexts are ties. Topologies and UIR are
 deduplicated across the entire cell. Their totals can differ from sums of per-family counts.
-[The cold replication](coverage-crosscheck.json) lists the IDs directly.
+[The cold replication](../coverage-crosscheck.json) lists the IDs directly.
 
 ## Independent mutation holdout
 
 [The sealed evaluator](https://github.com/rbellamy/tinygrad/commit/aa81c46c7a3e2f018d48a39cec09b010fdd9b094)
 covers 20 distinct symbolic registrations outside the v1 mutation sites. Faults change one native
 callback at a time, spanning reassociation, affine arithmetic, boolean logic, conditional
-substitution, comparisons, casts, division and remainder. Its [manifest](heldout/v2.json) pins
+substitution, comparisons, casts, division and remainder. Its [manifest](../heldout/v2.json) pins
 the Python sources, compiler, fresh cold seeds 401 and 809, the full 128-probe budget and 40
 synthetic control graphs with expected outcomes. Each site has a discriminating input and one
 that reaches the site yet masks the change. The matcher has to reach that registration in order.
@@ -182,7 +182,7 @@ It checks all intermediate nodes, including unselected branches. Stock must agre
 and the changed result must disagree somewhere. It keeps inconclusive outcomes separate and
 records first witnesses by seed. This is a stricter definedness policy than v1.
 
-The [control input hashes](heldout/control.json) pin the fresh v2 capture. No measured arm was
+The [control input hashes](../heldout/control.json) pin the fresh v2 capture. No measured arm was
 scored against v2. The runner checks both captures before revealing paired results. The suite
 is held out by workflow, with readable sources on the fork. Keep its witnesses out of the
 generator, training snapshot and development loop. After first use for tuning, treat it as a

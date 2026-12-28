@@ -19,14 +19,16 @@ All manifests pin Python 3.11, `DEV=CPU:LLVM`, `SPEC=1`, `CHECK_OOB=0`, `UPAT_CO
 
 This branch modifies **only** `extra/uop_investigator/` and `test/testextra/uop_investigator/` — `tinygrad/` remains at `7fddbdc19`.
 
-| Metric | `tools/uop-inline-guards` (`56743d472`) | `tools/uop-investigator-docs` (with shifted-arm relation) |
+| Metric | `tools/uop-inline-guards` (`56743d472`) | `tools/uop-investigator-docs` (`3cff70256`) |
 | --- | ---: | ---: |
 | Production code (`extra/uop_investigator/*.py`) | 9 modules, 2,805 physical / 2,436 handwritten lines | 9 modules, 2,823 physical / 2,447 handwritten lines |
-| v1 configs called / replaced / equal / declined | 234 / 206 / 204 / 123 (of 310) | regression baseline |
-| v1 checked unit boundaries | 33 (34 with ablation arm `100110`) | regression baseline |
-| v1 accepted probes / unique UIR / typed topologies | 58,124 / 35,541 / 11,951 | regression baseline |
-| v1 mutations detected | 16/16 (saturated) | 16/16 |
-| v2 mutations detected (seeds `401` / `809` / pooled) | 18/20 / 19/20 / **19/20** | **20/20** (seeds `401` & `809` both kill `select/unshifted-clamp` on probe 0) |
+| v1 configs called / replaced / equal / declined | 234 / 206 / 204 / 123 (of 310) | **234 / 206 / 204 / 123** (of 310) |
+| v1 checked unit boundaries / legacy slot | 33 / 84 (34 with ablation arm `100110`) | **33 / 84** |
+| v1 completed default / bottom-up traversals | 137 / 151 (fired: 137 / 156) | **139 / 153** (fired: 139 / 158) |
+| v1 accepted probes / unique UIR / typed topologies | 58,124 / 35,541 / 11,951 | **58,124 / 35,537 / 11,962** |
+| v1 target-equal wins / ordered errors / bottom-up errors | 25,998 / 117 / 28 | **26,005 / 117 / 30** |
+| v1 mutations detected | 16/16 (saturated) | **16/16** |
+| v2 mutations detected (seeds `401` / `809` / pooled) | 18/20 / 19/20 / **19/20** | **20/20** (`401`: 20/20, `809`: 20/20; `select/unshifted-clamp` killed on probe 0, even with `vocabulary=None`) |
 | Viz guarded replays visible (`guard-census.json`) | **244/244 (100%)** vs. 46/244 (18.9%) before bytecode tracing | unchanged |
 | Attribution at budget `128` (unit boundaries) | 0 (neither) · 19 (guidance) · 27 (correlation) · **33 (both)** | unchanged |
 

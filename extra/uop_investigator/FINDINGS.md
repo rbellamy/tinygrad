@@ -24,13 +24,14 @@ A concise summary of what this investigation found about **tinygrad** and about 
 - **`v2` holdout now retired to regression:** After using `select/unshifted-clamp` to diagnose the missing shifted-arm relation in `correlated()`, `v2` detects **20/20** and should be treated as a regression suite. Reserve fresh unseen sites for any future blind holdout.
 - **Investigator CLI timings are noise:** Repeated fresh-process timing comparisons of the `fuzz` CLI (5–10 s including Python imports) swung from **−23.4% to +29.2%** on identical workloads (`coverage-inline.json`), reversing direction between 3-trial and 4-pair series. They should not be used to claim speedups.
 - **Historical corpus ambiguity:** 48 of the 480 target-specific graphs in `seeds/learned.json` contain distinct `PARAM` nodes with colliding names or slots. They are retained untouched for reproducibility and excluded from semantic equality credit.
+- **Rule 79's 4 unresolved `v1` targets are impossible arms:** `symbolic/79` matches `UPat((ADD, MUL, MAX, CMPNE, CMPEQ, XOR, OR, AND), dtypes.weakint)`. Its `CMPEQ`/`CMPNE` combinations (× `weakint`/`int8`) cannot be constructed because comparisons always produce `dtypes.bool`, never `dtypes.weakint`.
 - **Chasing line counts backfired:** Pursuing an arbitrary 30% LOC target (3,032 → 2,122 handwritten lines) drove five consolidation passes that landed at 2,299 (then 2,436 after Viz) and pushed code toward dense, hard-to-read one-liners without finding new compiler bugs.
 
 ## 3. Separate branches (not merged here)
 
 - **`origin/faster-rewrite` (`0dab17cda`):** A small standalone `tinygrad/uop/ops.py` optimization fast-pathing `new_n.src` slicing (needs real `graph_rewrite` / model-compile benchmarks before merging).
 - **`origin/fix/stack-index-dtype` (`da5bd5988`):** Separate dtype fix branch.
-- **`origin/experiment/blind-corpus-transfer` (`b9e2b0492`):** Archive of the earlier 423-file `extra/uop_spec_lab` exploration and the Phase 1 `upstream-*.diff` drafts.
+- **`origin/experiment/blind-corpus-transfer` (`b9e2b0492`):** Archive of the earlier 423-file `extra/uop_spec_lab` exploration and **13** Phase 1 `upstream-*.diff` drafts (3 curated in `upstream/README.md`: `expand`, `reshape`, `permute`; 10 additional drafts covering `access`, `after`, `allreduce`, `barrier`, `conversions`, `load-fallback`, `stack-index`, `stack-rebuild`, `window-args`, and `window-rank`).
 
 ## Related docs
 

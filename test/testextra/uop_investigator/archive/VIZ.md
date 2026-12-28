@@ -6,12 +6,12 @@ adds **93 handwritten Python lines** to the
 The [same count](CONSOLIDATION.md#size-and-design) gives 2,392 lines in nine modules
 and 2,756 physical lines. Only the CLI and a lazily imported module changed in
 production. The compiler, Viz client and server, campaign, corpus, scorers and
-dependencies are unchanged. [Measurements and hashes](coverage-viz.json) refer
+dependencies are unchanged. [Measurements and hashes](../coverage-viz.json) refer
 to the frozen candidate, before this documentation.
 
 ## What the replay shows
 
-[Run the rule 136 example](../../../extra/uop_investigator/README.md#see-why-a-rule-fired-or-declined).
+[Run the rule 136 example](../../../../extra/uop_investigator/README.md#see-why-a-rule-fired-or-declined).
 A native `TrackedPatternMatcher` records a single root dispatch, checked against
 the original matcher. Viz reconstructs the UOps, shows the winning UPat and
 computes the rewrite diff. The second probe gets its own graph. The input
@@ -22,7 +22,7 @@ does not establish causality for an arbitrary Python function.
 For registration 136 the source uses `all(fits(...))`. Probes 1 and 25 both
 reach 136 after 124 declines. Probe 1 returns a replacement and probe 25
 short-circuits at the first out-of-range product. Independent replay of
-the frozen [extra cases](coverage-additions.json) confirmed both decisions,
+the frozen [extra cases](../coverage-additions.json) confirmed both decisions,
 all 15 assignments for the replacement and all 96 for the extra rule 97 case.
 
 The Viz smoke check took the first example of each ordered action within
@@ -60,7 +60,7 @@ after removing subject metadata. All 32 v1 first witnesses were confirmed.
 Existing failures include 117 ordered errors and 28 bottom-up errors.
 Of 310 configurations, 72 remain excluded or failed and four unresolved.
 
-The [v2 protocol](heldout/v2.json) pins the 2,329-line control. We ran both
+The [v2 protocol](../heldout/v2.json) pins the 2,329-line control. We ran both
 the 2,299-line control and this candidate against that pin. The input hashes,
 outcome counts and first witnesses match. Seed 401 detected 18 mutations and
 809 detected 19. Both missed `select/unshifted-clamp` as in the
@@ -119,10 +119,10 @@ Use the [scheduling commands](SCHEDULING.md#reproduction) and original evaluator
 Keep the 2,329-line checkout as the v2 control. For v1 and timing use the
 2,299-line subject and candidate linked above. Run a separate `heldout capture`
 and `heldout pair` for each against the same v2 control capture. In a temporary
-copy of [compare_arms.py](compare_arms.py), set only `CANDIDATE` to
+copy of [compare_arms.py](../compare_arms.py), set only `CANDIDATE` to
 `f8b8e6d00c2aef3313316bb5120e1d39ac605012`. Run with six capture workers.
 Use five workers for attribution scoring and the four-worker replay in
-[crosscheck.py](attribution/crosscheck.py) for the full-budget arms.
+[crosscheck.py](../attribution/crosscheck.py) for the full-budget arms.
 Compare all non-manifest data after removing the pooled CPU values and CPU effects.
 
 For the historical replay, append the 2,299-line v1 capture to the six-subject

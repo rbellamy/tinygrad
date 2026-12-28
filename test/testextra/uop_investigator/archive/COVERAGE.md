@@ -4,7 +4,7 @@ This benchmark evaluates discovery by a fixed-budget cold search. Each subject r
 unchanged CLI in a clean checkout. The evaluator only reads its saved reports after generation.
 No mutation, positive control, graph from another generator, or score is supplied to search.
 
-[The frozen manifest](bench/v1.json) binds the scorer source hashes, compiler tree, symbolic
+[The frozen manifest](../bench/v1.json) binds the scorer source hashes, compiler tree, symbolic
 registration inventory, mutation IDs and campaign settings. Its SHA-256 is
 `e890e297edb63c34fc162d4c60aa222a6e48a75bc42fbc336ede1ec284c1f8da`.
 The pre-comparison freeze is `2b5be62c46cd3876d7d0ee7166efed12ef3eb968` on
@@ -79,7 +79,7 @@ directions. A cardinality increase can hide a lost member.
 
 ## First frozen comparison
 
-[Machine-readable baseline](coverage-v1.json). The control is `tools/uop-value-synthesis`
+[Machine-readable baseline](../coverage-v1.json). The control is `tools/uop-value-synthesis`
 and the candidate is `tools/uop-native-domains`. The evaluator ran on clean worktrees
 with Git trees `b48631f4` and `633b4250`. Local commit IDs differ from the fork commits.
 The report records the matching trees and published pins. The compiler was identical.

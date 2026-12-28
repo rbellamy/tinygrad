@@ -10,7 +10,7 @@ of the same 234 configurations, in saved seed and probe order. Each
 replay counts once. The selected callback ran 355 times in 350 replays,
 including five retries.
 
-The [census](guard_census.py) ran on the unchanged implementation. Its [digest and classification](guard-census.json)
+The [census](../guard_census.py) ran on the unchanged implementation. Its [digest and classification](../guard-census.json)
 were [frozen on the fork](https://github.com/rbellamy/tinygrad/commit/d835f48b1601a33d120ede63d22c0681d32ccaaf)
 before changing the observer. It verifies the five report hashes and
 counts executed conditional instructions independently of the Viz output.
@@ -48,7 +48,7 @@ determine which path ran. It labels the tested operand from Python source
 positions and splits chained comparisons into individual links. It never
 runs the expression to recover a value. When a jump lacks source metadata,
 the label falls back to a bytecode offset. Existing trace and profile hooks
-take priority. See the [MAX example](../../../extra/uop_investigator/README.md#inline-example-with-an-operand-retry)
+take priority. See the [MAX example](../../../../extra/uop_investigator/README.md#inline-example-with-an-operand-retry)
 for two operand orders with different bindings.
 
 The sample contained **479 condition outcomes across 248 replays**. Of
@@ -71,7 +71,7 @@ Both subjects ran with `VIZ=0` and without `--viz` on CPython 3.11.18,
 CPU LLVM, `SPEC=1`, `CHECK_OOB=0` and `UPAT_COMPILE=1`. A separate
 ordinary replay imported neither the optional adapter nor the Viz server.
 The candidate passed 118 tests and 304 subtests in each matcher mode.
-Ruff and mypy passed. [Measurements and hashes](coverage-inline.json)
+Ruff and mypy passed. [Measurements and hashes](../coverage-inline.json)
 include the raw timings in execution order.
 
 | Independent measure | 2,392 | 2,436 |
@@ -94,7 +94,7 @@ witnesses were confirmed. The existing 117 ordered errors and 28 bottom-up
 errors remain. Of 310 configurations, 72 were excluded or failed and four
 remain unresolved.
 
-Both subjects matched the [v2 control](heldout/v2.json) on input hashes,
+Both subjects matched the [v2 control](../heldout/v2.json) on input hashes,
 outcomes and first witnesses. Seed 401 detected 18 mutations and seed 809
 detected 19. The same mutation survived, `select/unshifted-clamp`.
 
@@ -169,7 +169,7 @@ python -m "$pkg.guard_census" "$capture" | diff -u test/testextra/uop_investigat
 
 To compare each view with that audit, run this on the candidate in the
 same environment. Expect 244 and the decision digest in
-[the measurements](coverage-inline.json). Use `UPAT_COMPILE=0` to repeat
+[the measurements](../coverage-inline.json). Use `UPAT_COMPILE=0` to repeat
 with the interpreted matcher.
 
 ```sh
