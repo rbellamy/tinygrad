@@ -12,6 +12,7 @@ All manifests pin Python 3.11, `DEV=CPU:LLVM`, `SPEC=1`, `CHECK_OOB=0`, `UPAT_CO
 | --- | --- | --- | --- |
 | **v1** | [`bench/v1.json`](bench/v1.json) | 310 symbolic configs (80 regs, 9 opcodes, `weakint`/`int8`), seeds `29`/`71`, budget `128`, 16 mutations | Regression suite (mutations saturate at 16/16) |
 | **v2** | [`heldout/v2.json`](heldout/v2.json), [`heldout/control.json`](heldout/control.json) | 20 symbolic mutation sites outside v1, fresh seeds `401`/`809`, budget `128` | Regression suite (retired from blind holdout after filling rule 100 gap) |
+| **v3** | [`holdout_v3/v3.json`](holdout_v3/v3.json) | 14 unseen sites disjoint from v1/v2 across **14 opcodes** (adds `AND`/`OR`/`XOR`/`SHL`/`SHR`), fresh seeds `613`/`977`, budget `128` | **Active blind holdout** (do not tune generator on it) |
 | **Attribution** | [`attribution/study.json`](attribution/study.json), [`coverage-attribution.json`](coverage-attribution.json) | 64-arm 2⁶ factorial (Structure, Vocab, Correlation, Width, Guidance, Replay) at budget `32`, plus 4-arm cold check at `128` | Mechanism ablation |
 | **Guard census** | [`guard-census.json`](guard-census.json), [`coverage-inline.json`](coverage-inline.json) | First example per ordered action across 234 supported v1 configs (543 replays) | Viz branch-visibility audit |
 
@@ -29,6 +30,7 @@ This branch modifies **only** `extra/uop_investigator/` and `test/testextra/uop_
 | v1 target-equal wins / ordered errors / bottom-up errors | 25,998 / 117 / 28 | **26,005 / 117 / 30** |
 | v1 mutations detected | 16/16 (saturated) | **16/16** |
 | v2 mutations detected (seeds `401` / `809` / pooled) | 18/20 / 19/20 / **19/20** | **20/20** (`401`: 20/20, `809`: 20/20; `select/unshifted-clamp` killed on probe 0, even with `vocabulary=None`) |
+| v3 blind holdout (seeds `613` / `977` / pooled, 444 targets) | 13/14 / 12/14 / **13/14** | **13/14** (`613`: 13/14, `977`: 12/14; `compare/lt-neg-const-flip` missed) |
 | Viz guarded replays visible (`guard-census.json`) | **244/244 (100%)** vs. 46/244 (18.9%) before bytecode tracing | unchanged |
 | Attribution at budget `128` (unit boundaries) | 0 (neither) · 19 (guidance) · 27 (correlation) · **33 (both)** | unchanged |
 
@@ -53,6 +55,11 @@ python3.11 -m "$pkg.heldout" verify
 python3.11 -m "$pkg.heldout" capture "$control" "$root/control-v2"
 python3.11 -m "$pkg.heldout" capture "$candidate" "$root/candidate-v2"
 python3.11 -m "$pkg.heldout" pair "$root/control-v2" "$root/candidate-v2" "$root/v2.json"
+
+# v3 blind holdout (14 unseen sites, 14 opcodes, seeds 613/977)
+python3.11 -m "$pkg.holdout_v3" verify
+python3.11 -m "$pkg.holdout_v3" capture "$candidate" "$root/candidate-v3"
+python3.11 -m "$pkg.holdout_v3" score "$root/candidate-v3"
 
 # 64-arm attribution & full-budget cross-check
 python3.11 -m "$pkg.attribution.capture" "$root/attr" -j 6

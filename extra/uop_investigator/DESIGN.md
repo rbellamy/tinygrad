@@ -13,7 +13,7 @@ User guide: [README.md](README.md) · Findings: [FINDINGS.md](FINDINGS.md) · Ba
 | `domains.py` | 430 | Bounded union-find constraint solver (`Hole`, `Constraints`, `Decisions`), `assignments`, `witnesses`, `synthesize`, parallel `instantiate`, native scalar atom domains, host value pools. |
 | `dispatch.py` | 86 | Cross-checked single-root matcher dispatch (`Trace`, `dispatch`, `action`, `Action`, `Record`, `BITWISE`). |
 | `search.py` | 550 | Search-space charts (`Axis`, `Chart`, `Space`), contrast index (`contrasts`, `report`), adaptive sampler (`local`, `proposals`), unified scheduler (`search`, `campaign`, `studies`, `run`). |
-| `rules.py` | 209 | Structural rule plans (`plan`, `score`, `metrics`), literal sweeps (`explore`), traversal replays (`traversals`), plus backwards-compatible re-exports from `dispatch` and `search`. |
+| `rules.py` | 210 | Structural rule plans (`plan`, `score`, `metrics`), literal sweeps (`explore`), traversal replays (`traversals`), plus backwards-compatible re-exports from `dispatch` and `search`. |
 | `vocabulary.py` | 395 | Versioned snapshot storage (`Corpus`), retention (`Curator`), pattern/trace fragment mining (`Miner`, `Vocabulary`), donor fragment transfer (`Fragments`), heuristic relation generator (`correlated`), projection admission (`propose`). |
 | `campaign.py` | 140 | Campaign orchestration (`Target`, `targets`, `restore`, `run`, `statistics`, `replay`). |
 | `oracle.py` | 136 | Independent bounded integer/Boolean evaluator (`evaluate`, `compare`, `evidence`), ambiguity check, hazard checks (`hazards`, `inadmissible`, `checked`, `certify`). |
