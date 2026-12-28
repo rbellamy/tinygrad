@@ -64,3 +64,15 @@ def test_cold_generation_recovers_unambiguous_both_arms():
                    and sum(m!=n for m,n in zip(r["probes"][j][0],r["probes"][k][0],strict=True))==1
                    and r["evidence"][j]["ordered_check"]["status"]=="equal"
                    for j,a in enumerate(roots) for k,b in enumerate(roots))
+
+
+def test_cold_generation_recovers_shifted_clamp_arm():
+    from tinygrad.uop.ops import PatternMatcher, UPat
+    # Synthetic conditional clamp with a shifted branch — no production rule or v2 witness referenced.
+    pat = (UPat.var("a") < UPat.cvar("b")).where(UPat.cvar("c"), UPat.var("y"))
+    pm = PatternMatcher([(pat, lambda a,b,c,y: y.maximum(c) if b.val!=c.val and y is a+(c.val-b.val) else None)])
+    selected = targets(pm,"custom",{Ops.WHERE},[0],["weakint"])
+    result,_ = run(pm,selected,seeds=[19,47],budget=32,prior={},vocabulary=None,limit=256)
+    for r in result["groups"][selected[0].key]["runs"].values():
+        assert "replace" in r["ordered"]["labels"]
+        assert any(e["ordered_check"]["status"]=="equal" for e in r["evidence"])

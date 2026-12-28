@@ -1,6 +1,6 @@
 # Architecture & Design
 
-This document describes the **current** architecture of `extra/uop_investigator` (9 production modules, 2,805 physical / 2,436 handwritten Python lines at the `tools/uop-inline-guards` baseline). Historical pass-by-pass notes live in [`test/testextra/uop_investigator/archive/`](../../test/testextra/uop_investigator/archive/README.md).
+This document describes the **current** architecture of `extra/uop_investigator` (9 production modules, 2,823 physical / 2,447 handwritten Python lines on `tools/uop-investigator-docs`). Historical pass-by-pass notes live in [`test/testextra/uop_investigator/archive/`](../../test/testextra/uop_investigator/archive/README.md).
 
 User guide: [README.md](README.md) · Findings: [FINDINGS.md](FINDINGS.md) · Baselines: [BENCHMARKS.md](../../test/testextra/uop_investigator/BENCHMARKS.md)
 
@@ -12,11 +12,11 @@ User guide: [README.md](README.md) · Findings: [FINDINGS.md](FINDINGS.md) · Ba
 | `__main__.py` | 289 | Unified CLI parser and entry points for all 10 commands. |
 | `domains.py` | 430 | Bounded union-find constraint solver (`Hole`, `Constraints`, `Decisions`), `assignments`, `witnesses`, `synthesize`, parallel `instantiate`, native scalar atom domains, host value pools. |
 | `rules.py` | 568 | Structural rule plans (`plan`, `score`, `metrics`), `Trace` dispatch cross-checking, literal sweeps (`explore`), traversal replays (`traversals`), `Chart`/`Space`, contrast index (`contrasts`), adaptive sampler (`local`), unified scheduler (`search`). |
-| `vocabulary.py` | 382 | Versioned snapshot storage (`Corpus`), retention (`Curator`), pattern/trace fragment mining (`Miner`, `Vocabulary`), donor fragment transfer (`Fragments`), heuristic relation generator (`correlated`), projection admission (`propose`). |
+| `vocabulary.py` | 395 | Versioned snapshot storage (`Corpus`), retention (`Curator`), pattern/trace fragment mining (`Miner`, `Vocabulary`), donor fragment transfer (`Fragments`), heuristic relation generator (`correlated`), projection admission (`propose`). |
 | `campaign.py` | 140 | Campaign orchestration (`Target`, `targets`, `restore`, `run`, `statistics`, `replay`). |
 | `oracle.py` | 136 | Independent bounded integer/Boolean evaluator (`evaluate`, `compare`, `evidence`), ambiguity check, hazard checks (`hazards`, `inadmissible`, `checked`, `certify`). |
 | `fuzz.py` | 329 | Device property campaigns (`partition`, `comparisons`, `fill_gaps`), shrinking, `tinyspec.tex` comparison-recipe audit. |
-| `viz.py` | 141 | Lazily imported tinygrad Viz adapter: single-root `TrackedPatternMatcher` capture, `Bool return` hook, bytecode conditional-jump tracer (`branches`, `observe`). |
+| `viz.py` | 146 | Lazily imported tinygrad Viz adapter: single-root `TrackedPatternMatcher` capture, `Bool return` hook, bytecode conditional-jump tracer (`branches`, `observe`). |
 
 ## Data flow
 
