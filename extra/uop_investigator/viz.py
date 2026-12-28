@@ -16,7 +16,7 @@ from tinygrad.helpers import Context, TracingKey, colored, getenv, printable
 from tinygrad.uop import ops
 from tinygrad.viz import serve
 from . import Row, SELECTABLE, canonical, render, source
-from .rules import Trace
+from .dispatch import Trace
 
 def argument(x: Any) -> str:
   if isinstance(x,UOp): return f"{x.op.name}.{x.dtype.name}"

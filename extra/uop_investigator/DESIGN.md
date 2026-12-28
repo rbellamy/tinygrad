@@ -1,6 +1,6 @@
 # Architecture & Design
 
-This document describes the **current** architecture of `extra/uop_investigator` (9 production modules, 2,823 physical / 2,447 handwritten Python lines on `tools/uop-investigator-docs`). Historical pass-by-pass notes live in [`test/testextra/uop_investigator/archive/`](../../test/testextra/uop_investigator/archive/README.md).
+This document describes the **current** architecture of `extra/uop_investigator` (11 production modules on `tools/uop-investigator-docs`). Historical pass-by-pass notes live in [`test/testextra/uop_investigator/archive/`](../../test/testextra/uop_investigator/archive/README.md).
 
 User guide: [README.md](README.md) · Findings: [FINDINGS.md](FINDINGS.md) · Baselines: [BENCHMARKS.md](../../test/testextra/uop_investigator/BENCHMARKS.md)
 
@@ -11,7 +11,9 @@ User guide: [README.md](README.md) · Findings: [FINDINGS.md](FINDINGS.md) · Ba
 | `__init__.py` | 390 | UIR helpers (`read_uir`, `render`, `roundtrip`, `validated`, `canonical`), `watch_graph`, `harvest`, `investigate`, compiler workload tracing (`trace`, `example`). |
 | `__main__.py` | 289 | Unified CLI parser and entry points for all 10 commands. |
 | `domains.py` | 430 | Bounded union-find constraint solver (`Hole`, `Constraints`, `Decisions`), `assignments`, `witnesses`, `synthesize`, parallel `instantiate`, native scalar atom domains, host value pools. |
-| `rules.py` | 568 | Structural rule plans (`plan`, `score`, `metrics`), `Trace` dispatch cross-checking, literal sweeps (`explore`), traversal replays (`traversals`), `Chart`/`Space`, contrast index (`contrasts`), adaptive sampler (`local`), unified scheduler (`search`). |
+| `dispatch.py` | 86 | Cross-checked single-root matcher dispatch (`Trace`, `dispatch`, `action`, `Action`, `Record`, `BITWISE`). |
+| `search.py` | 550 | Search-space charts (`Axis`, `Chart`, `Space`), contrast index (`contrasts`, `report`), adaptive sampler (`local`, `proposals`), unified scheduler (`search`, `campaign`, `studies`, `run`). |
+| `rules.py` | 209 | Structural rule plans (`plan`, `score`, `metrics`), literal sweeps (`explore`), traversal replays (`traversals`), plus backwards-compatible re-exports from `dispatch` and `search`. |
 | `vocabulary.py` | 395 | Versioned snapshot storage (`Corpus`), retention (`Curator`), pattern/trace fragment mining (`Miner`, `Vocabulary`), donor fragment transfer (`Fragments`), heuristic relation generator (`correlated`), projection admission (`propose`). |
 | `campaign.py` | 140 | Campaign orchestration (`Target`, `targets`, `restore`, `run`, `statistics`, `replay`). |
 | `oracle.py` | 136 | Independent bounded integer/Boolean evaluator (`evaluate`, `compare`, `evidence`), ambiguity check, hazard checks (`hazards`, `inadmissible`, `checked`, `certify`). |
@@ -31,7 +33,7 @@ vocabulary.Miner (out-of-family)      ──►  Axis value domains + correlated
         │                                          │
         └──────────────────┬───────────────────────┘
                            ▼
-             rules.search()  [single budget]
+             search.search()  [single budget]
              1. replay prior UIR (≤ ¼ budget)
              2. retained prefixes
              3. correlated / donor projections (≤ ¼ budget)
@@ -39,7 +41,7 @@ vocabulary.Miner (out-of-family)      ──►  Axis value domains + correlated
              5. fresh adaptive or uniform search
                            │
                            ▼
-             rules.Trace.dispatch()
+             dispatch.Trace.dispatch()
              isolated + ordered, each cross-checked against stock pm.rewrite()
                            │
               ┌────────────┴────────────┐

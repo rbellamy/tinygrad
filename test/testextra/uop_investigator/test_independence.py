@@ -119,7 +119,7 @@ def test_restored_axes_are_replay_only():
 
 
 def test_native_slot_instantiation_and_roundtrip(monkeypatch):
-    from extra.uop_investigator import rules as guards
+    from extra.uop_investigator import rules as guards, search as search_mod
     from extra.uop_investigator.oracle import evidence
     from extra.uop_investigator.rules import Trace, validated
 
@@ -141,7 +141,7 @@ def test_native_slot_instantiation_and_roundtrip(monkeypatch):
     def counted(root):
         calls.append(root)
         return validated(root)
-    monkeypatch.setattr(guards,"validated",counted)
+    monkeypatch.setattr(search_mod,"validated",counted)
     pm = PatternMatcher([(p,lambda x,a,b:None)])
     tracer = Trace(pm,[0])
     result = guards.campaign(space,0,tracer,tracer,19,64,False,record=lambda u,s,o,text:evidence(u,s,o,0,uir=text))

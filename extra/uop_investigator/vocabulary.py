@@ -14,7 +14,7 @@ from . import CASES, SELECTABLE, Row, read_uir, trace, validated
 from .domains import EXTENT, GROWTH, at, bounded_param, instantiate, intervals, literal_domain, neighborhood, scalar_atoms, signature
 from .domains import subpatterns, synthesize
 from .oracle import SUPPORTED, BINARY as INTEGER_OPS, ambiguous, cardinality, evaluate, inadmissible, parameters, supported, varies
-from .rules import Chart, Point, ProbeResult, Space, proposal_limit, studies, topology
+from .search import Chart, Point, ProbeResult, Space, proposal_limit, studies, topology
 
 @dataclass(frozen=True)
 class Entry:
